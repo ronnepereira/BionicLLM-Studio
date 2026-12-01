@@ -1008,7 +1008,11 @@ export function ChatInput({ onSend, onStop, isGenerating, waitingForLocalLane, p
             only the middle spacer giving way, das `flex: 0 0 auto` steckt
             seit der Composer-Grammatik im Rezept `.lu-control` (index.css),
             nicht mehr als `shrink-0` an jedem einzelnen Knopf. */}
-        <div data-testid="composer-toolbar" className="studio-composer-toolbar @container flex flex-nowrap items-center gap-1 px-2 py-1.5 min-h-[38px] border-t border-gray-200 dark:border-white/[0.05]">
+        <div
+          data-testid="composer-toolbar"
+          data-agent-tools={slashCommands === 'agent' || undefined}
+          className="studio-composer-toolbar @container flex flex-nowrap items-center gap-1 px-2 py-1.5 min-h-[38px] border-t border-gray-200 dark:border-white/[0.05] data-[agent-tools=true]:flex-wrap"
+        >
           {/* Clip button */}
           <button
             onClick={() => fileInputRef.current?.click()}
@@ -1110,7 +1114,7 @@ export function ChatInput({ onSend, onStop, isGenerating, waitingForLocalLane, p
           )}
 
           {/* View-specific actions (Docs · Plugins · Tools) */}
-          <div className="flex min-w-0 flex-nowrap items-center gap-1">{composerActions}</div>
+          <div className={slashCommands === 'agent' ? "flex flex-nowrap items-center gap-1 shrink-0" : "flex min-w-0 flex-nowrap items-center gap-1"}>{composerActions}</div>
 
           {/* Cloud is a money state and it is said here, in words, on the row
               the user looks at while typing. The tinted box around this row
