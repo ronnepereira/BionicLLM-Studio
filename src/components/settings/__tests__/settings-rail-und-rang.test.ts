@@ -143,7 +143,7 @@ describe('D-S27 / D-S48: die Inhaltsspalte schwebt nicht mehr frei', () => {
 
 // ── Die Rail zeigt auf das, was wirklich da ist ───────────────────────────
 
-const TABS: SettingsTab[] = ['general', 'backends', 'agent', 'voice-remote', 'about']
+const TABS: SettingsTab[] = ['general', 'backends', 'agent', 'voice-remote', 'data', 'updates', 'about']
 const ALL_ON: SettingsSectionFlags = {
   gpuPicker: true, builtinExpert: true, comfyui: true, agentMode: true, agentWorkflows: true,
   mediaTimeouts: true,

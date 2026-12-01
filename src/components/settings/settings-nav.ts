@@ -77,20 +77,14 @@ export function sectionsFor(tab: SettingsTab, flags: SettingsSectionFlags): stri
   switch (tab) {
     case 'general':
       return [
-        'Assistant identity',
         'Appearance',
         'Generation',
         flags.gpuPicker ? 'Hardware (GPU picker)' : 'Hardware',
-        'Import from other chatbots',
-        'Chat Backup',
         ...(flags.chatTimeout ? ['Chat Reply Timeout'] : []),
         ...(flags.mediaTimeouts ? ['Image / Video Generation Timeouts'] : []),
         // 3.0.8 (A2): local only, the same condition as the reply timeout.
         ...(flags.chatTimeout ? ['Pictures and Video from the Chat'] : []),
-        'Privacy',
         'Onboarding',
-        'Updates',
-        'Troubleshoot',
       ]
     case 'backends':
       return [
@@ -98,11 +92,13 @@ export function sectionsFor(tab: SettingsTab, flags: SettingsSectionFlags): stri
         'Storage',
         'CivitAI API key',
         'Hugging Face token',
-        ...(flags.builtinExpert ? ['LU Engine (expert)'] : []),
+        ...(flags.builtinExpert ? ['BU Engine (expert)'] : []),
         ...(flags.comfyui ? ['ComfyUI (Image & Video)', 'ComfyUI node packs'] : ['Local Media (Apple MLX)']),
       ]
     case 'agent':
       return [
+        'Assistant identity',
+        'Background work and external agent',
         'Personas',
         'Memory',
         ...(flags.agentMode ? ['Agent Permissions'] : []),
@@ -117,7 +113,11 @@ export function sectionsFor(tab: SettingsTab, flags: SettingsSectionFlags): stri
       ]
     case 'voice-remote':
       return ['Speech', 'Remote Access', 'Local API']
+    case 'data':
+      return ['Chat Backup', 'Import from other chatbots', 'Privacy']
+    case 'updates':
+      return ['App updates', 'Local engine source updates', 'Plugin updates']
     case 'about':
-      return ['About']
+      return ['About', 'Troubleshoot']
   }
 }

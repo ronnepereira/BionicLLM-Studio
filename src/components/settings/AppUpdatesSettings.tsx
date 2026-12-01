@@ -40,7 +40,6 @@ export function AppUpdatesSettings() {
     </>}
     <p className="t-micro text-gray-500">Windows e macOS sem certificado comercial. Linux e macOS são experimentais.</p>
     {publication.repository && <button className={button} onClick={update.openReleasePage}>Abrir downloads no GitHub</button>}
-    <p className="t-micro text-gray-500">Atualizações da engine e dos plugins estão disponíveis separadamente nas configurações.</p>
     <ConfirmAppUpdate
       version={canInstall && confirmVersion === update.latestVersion ? confirmVersion : null}
       onClose={() => setConfirmVersion(null)}

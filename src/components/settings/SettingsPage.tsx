@@ -10,7 +10,7 @@ import { withDetail } from '../../lib/error-text'
 // `X` steht hier weiterhin, obwohl der Sprachabschnitt mit seinen Symbolen
 // nach ./SpeechSettings.tsx gezogen ist: der Dismiss-Knopf der ComfyUI-Notiz
 // traegt ihn neben dem Wort.
-import { ArrowLeft, RotateCcw, Sun, Moon, Check, X, Loader2, Shield, ChevronRight, GraduationCap, Lock, Sliders, Plug, Bot, Phone, User, AlertTriangle, Info } from 'lucide-react'
+import { ArrowLeft, RotateCcw, Sun, Moon, Check, X, Loader2, Shield, ChevronRight, GraduationCap, Lock, Sliders, Plug, Bot, Phone, User, AlertTriangle, Info, RefreshCw, Database } from 'lucide-react'
 import { AboutSettings } from './AboutSettings'
 import { motion, AnimatePresence } from 'framer-motion'
 import { SETTINGS_TAB_RESET_KEYS, type SettingsTab } from '../../lib/settings-reset'
@@ -1468,25 +1468,15 @@ function CodexAgentSettings() {
 
 // ── Main Component ──────────────────────────────────────────────
 
-// P5 settings refactor: Top-level tabs replace the previous flat scroll of
-// 17 collapsibles. Each tab groups conceptually related Sections so users
-// don't have to scan the whole list to find one toggle. Mapping (kept in
-// sync with LU-Aufgaben.md / IMPLEMENTATION_NOTES.md):
-//
-//   General      → Appearance · Generation · Privacy · Onboarding · Updates
-//   AI Backends  → Providers · Storage · ComfyUI
-//   Agent        → Personas · Memory · Agent Permissions ·
-//                  Agent Workflows · MCP Servers · Search Provider
-//   Voice & Remote → Speech · Remote Access
-//
-// Tab choice is persisted in localStorage so the user's last-used view
-// survives reloads.
+// Remember the last settings tab across restarts.
 const SETTINGS_TAB_KEY = 'lu-settings-tab'
 const SETTINGS_TABS: { id: SettingsTab; label: string; icon: ReactNode }[] = [
   { id: 'general',      label: 'General',      icon: <Sliders size={11} /> },
   { id: 'backends',     label: 'AI Backends',  icon: <Plug size={11} /> },
   { id: 'agent',        label: 'Agent',        icon: <Bot size={11} /> },
   { id: 'voice-remote', label: 'Voice & Remote', icon: <Phone size={11} /> },
+  { id: 'data', label: 'Data & Privacy', icon: <Database size={11} /> },
+  { id: 'updates', label: 'Updates', icon: <RefreshCw size={11} /> },
   { id: 'about', label: 'About', icon: <Info size={11} /> },
 ]
 
@@ -1667,9 +1657,7 @@ export function SettingsPage() {
     if (entryFocus) return entryFocus.tab
     if (typeof window === 'undefined') return 'general'
     const stored = window.localStorage.getItem(SETTINGS_TAB_KEY)
-    return (stored === 'general' || stored === 'backends' || stored === 'agent' || stored === 'voice-remote' || stored === 'about')
-      ? stored
-      : 'general'
+    return SETTINGS_TABS.find(({ id }) => id === stored)?.id ?? 'general'
   })
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -1829,18 +1817,7 @@ export function SettingsPage() {
 
         {/* ── General tab ──────────────────────────────── */}
         {tab === 'general' && (<>
-            <Section title="Local engine source updates"><EngineSourceSettings /></Section>
-            <Section title="Plugin updates"><PluginUpdatesSettings /></Section>
-            <Section title="Background work and external agent"><StudioRuntimeSettings /></Section>
-            <Section title="Assistant identity"><AssistantIdentitySettings /></Section>
-          
-          {/* Dieselbe Einstellung wie in der Webanwendung, ueber dieselbe
-              Route. Zwei Kopien waeren zwei Wahrheiten. */}
-          
-          {/* Keys are minted and revoked on lu-labs.ai only; the desktop app
-              never sees the plaintext, so this section just points there. */}
-          
-          <Section title="Appearance">
+          <Section title="Appearance" defaultOpen>
             <LanguageSetting />
             {/* D-S30, zweite Haelfte des Befundes: „Dark" (ein ZUSTAND) und
                 „Upload" in AvatarSetting (eine AKTION) trugen beide
@@ -2026,18 +2003,6 @@ export function SettingsPage() {
             </Section>
           )}
 
-          {/* Feature CC v2.5.0, MikeS++ chatbot export importer. Parses
-              ChatGPT / Claude / Gemini export JSON (or .zip); since 3.0.8
-              (D26) every picked conversation becomes its own chat, the old
-              RAG-document path stays as the second button. */}
-          <Section title="Import from other chatbots">
-            <ChatbotImporter />
-          </Section>
-
-          <Section title="Chat Backup">
-            <ChatBackupSettings />
-          </Section>
-
           {/* Issue 177: the wait for the first byte of a local chat answer. */}
           {settings.appMode !== 'cloud' && (
           <Section title="Chat Reply Timeout">
@@ -2092,27 +2057,6 @@ export function SettingsPage() {
           </Section>
           )}
 
-          <Section title="Privacy">
-            <div className="space-y-3 py-1 t-body text-gray-500 dark:text-gray-400 leading-relaxed">
-              <div className="flex items-start gap-2">
-                <Lock size={12} className="mt-0.5 shrink-0 text-emerald-500" />
-                <div className="min-w-0 space-y-2">
-                  <p className="text-gray-700 dark:text-gray-300 font-medium">{uiText('Processing and connections')}</p>
-                  <p>{uiText('Local models run on this computer. When you choose a cloud provider, requests are sent to that provider using the configured connection.')}</p>
-                  <p>{uiText('App updates through the BionicLLM GitHub channel are not active yet. Engine, model and plugin downloads use their configured sources; automatic checks depend on the options you enable.')}</p>
-                  <p>{uiText('Web search, browser tools, external plugins, remote access and cloud services can use the network when configured or requested. Data sent depends on the selected provider and tools.')}</p>
-                </div>
-              </div>
-              <div className="flex items-start gap-2">
-                <Shield size={12} className="mt-0.5 shrink-0 text-emerald-500" />
-                <div className="min-w-0 space-y-2">
-                  <p className="text-gray-700 dark:text-gray-300 font-medium">{uiText('You own your data.')}</p>
-                  <PrivacyStoragePaths />
-                </div>
-              </div>
-            </div>
-          </Section>
-
           <Section title="Onboarding">
             <div className="flex items-center justify-between py-1">
               <div className="flex items-start gap-2">
@@ -2142,11 +2086,6 @@ export function SettingsPage() {
             </div>
           </Section>
 
-          <UpdateSection />
-
-          <Section title="Troubleshoot">
-            <TroubleshootSection />
-          </Section>
         </>)}
 
         {/* ── AI Backends tab ──────────────────────────── */}
@@ -2234,6 +2173,9 @@ export function SettingsPage() {
         {/* ── Agent tab ─────────────────────────────────── */}
         {tab === 'agent' && (<>
           <p className="t-micro text-gray-500 leading-relaxed">{uiText("Saved agents are profiles with instructions and an optional model, managed in the Agents window. Ask in chat to run one agent or a team: author first, reviewer last. The team shares results and returns review findings to the author until completion or a blocker. Stop cancels the execution.")}</p>
+          <Section title="Assistant identity"><AssistantIdentitySettings /></Section>
+          <Section title="Background work and external agent"><StudioRuntimeSettings /></Section>
+
           <Section title="Personas">
             
             <PersonaPanel />
@@ -2423,14 +2365,55 @@ export function SettingsPage() {
           </Section>
         </>)}
 
+        {tab === 'data' && (<>
+          <Section title="Chat Backup" defaultOpen>
+            <ChatBackupSettings />
+          </Section>
+
+          {/* Feature CC v2.5.0, MikeS++ chatbot export importer. Parses
+              ChatGPT / Claude / Gemini export JSON (or .zip); since 3.0.8
+              (D26) every picked conversation becomes its own chat, the old
+              RAG-document path stays as the second button. */}
+          <Section title="Import from other chatbots">
+            <ChatbotImporter />
+          </Section>
+
+          <Section title="Privacy">
+            <div className="space-y-3 py-1 t-body text-gray-500 dark:text-gray-400 leading-relaxed">
+              <div className="flex items-start gap-2">
+                <Lock size={12} className="mt-0.5 shrink-0 text-emerald-500" />
+                <div className="min-w-0 space-y-2">
+                  <p className="text-gray-700 dark:text-gray-300 font-medium">{uiText('Processing and connections')}</p>
+                  <p>{uiText('Local models run on this computer. When you choose a cloud provider, requests are sent to that provider using the configured connection.')}</p>
+                  <p>{uiText('The desktop app checks for new releases on GitHub. Engine, model and plugin downloads use their configured sources.')}</p>
+                  <p>{uiText('Web search, browser tools, external plugins, remote access and cloud services can use the network when configured or requested. Data sent depends on the selected provider and tools.')}</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-2">
+                <Shield size={12} className="mt-0.5 shrink-0 text-emerald-500" />
+                <div className="min-w-0 space-y-2">
+                  <p className="text-gray-700 dark:text-gray-300 font-medium">{uiText('You own your data.')}</p>
+                  <PrivacyStoragePaths />
+                </div>
+              </div>
+            </div>
+          </Section>
+        </>)}
+
+        {tab === 'updates' && (<>
+          <UpdateSection />
+          <Section title="Local engine source updates"><EngineSourceSettings /></Section>
+          <Section title="Plugin updates"><PluginUpdatesSettings /></Section>
+        </>)}
+
         {tab === 'about' && (<>
           <Section title="About" defaultOpen>
             <AboutSettings />
           </Section>
+          <Section title="Troubleshoot"><TroubleshootSection /></Section>
         </>)}
 
-        {/* Informational About page has no preferences to reset. */}
-        {tab !== 'about' && <ResetSection tab={tab} />}
+        {SETTINGS_TAB_RESET_KEYS[tab].length > 0 && <ResetSection tab={tab} />}
         </div>
       </div>
     </div>
@@ -2452,7 +2435,7 @@ export function lastCheckedText(ts: number, now: number = Date.now(), language: 
 }
 
 export function UpdateSection() {
-  return <Section title="Updates">
+  return <Section title="App updates" defaultOpen>
     <AppUpdatesSettings />
   </Section>
 }

@@ -2,7 +2,7 @@ import type { Settings } from '../types/settings'
 
 /** Settings page top-level tabs. Kept here (UI-free) so the per-tab reset
  *  scope can be unit-tested without pulling the whole SettingsPage in. */
-export type SettingsTab = 'general' | 'backends' | 'agent' | 'voice-remote' | 'about'
+export type SettingsTab = 'general' | 'backends' | 'agent' | 'voice-remote' | 'data' | 'updates' | 'about'
 
 // GitHub #59 — which settings keys each tab's reset restores.
 // Only PREFERENCES are listed: user CONTENT (custom personas, memories,
@@ -14,7 +14,6 @@ export type SettingsTab = 'general' | 'backends' | 'agent' | 'voice-remote' | 'a
 // against it).
 export const SETTINGS_TAB_RESET_KEYS: Record<SettingsTab, (keyof Settings)[]> = {
   general: [
-    'assistantName', 'assistantInstructions',
     'theme', 'language', 'buttonColor', 'interfaceScale', 'userAvatarDataUrl',
     'temperature', 'topP', 'topK', 'maxTokens', 'contextWindowOverride',
     'autoCompact', 'autoCompactThreshold', 'attachmentTokenLimit',
@@ -23,6 +22,7 @@ export const SETTINGS_TAB_RESET_KEYS: Record<SettingsTab, (keyof Settings)[]> = 
   ],
   backends: ['apiEndpoint', 'hfDownloadPathOverride', 'downloadLimitMBps', 'exclusiveVramMode', 'builtinEngine', 'engineIdleUnloadMinutes'],
   agent: [
+    'assistantName', 'assistantInstructions',
     'personasEnabled', 'defaultWorkspace',
     'agentMaxToolCalls', 'agentMaxIterations',
     'searchProvider', 'braveApiKey', 'tavilyApiKey', 'exaApiKey', 'searchUserAgent',
@@ -30,5 +30,7 @@ export const SETTINGS_TAB_RESET_KEYS: Record<SettingsTab, (keyof Settings)[]> = 
     'codexRepoMapEnabled', 'codexRepoMapLimit', 'codexAutoApply', 'codexReviewMode',
   ],
   'voice-remote': ['remotePageTitle', 'shareNewChatsWithPhone'],
+  data: [],
+  updates: [],
   about: [],
 }

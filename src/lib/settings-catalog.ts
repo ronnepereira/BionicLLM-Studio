@@ -44,6 +44,8 @@ const TAB_NAME: Record<SettingsTab, string> = {
   backends: 'Settings → Backends',
   agent: 'Settings → Agent',
   'voice-remote': 'Settings → Voice & Remote',
+  data: 'Settings → Data & Privacy',
+  updates: 'Settings → Updates',
   about: 'Settings → About',
 }
 export const tabName = (tab: SettingsTab) => TAB_NAME[tab]

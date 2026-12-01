@@ -24,7 +24,7 @@ import { ErrorBoundary } from '../ui/ErrorBoundary'
 import { CHAT_BASE_SYSTEM_PROMPT } from '../../lib/system-prompt'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { useDismissOnEscape } from '../../hooks/useDismissOnEscape'
-import { ChevronDown, Download, Wrench, Radio, RefreshCw, X } from 'lucide-react'
+import { Download, Wrench, Radio, RefreshCw, X } from 'lucide-react'
 import { PluginsDropdown } from './PluginsDropdown'
 import { ModelSelector } from '../models/ModelSelector'
 import { useConversationModelHint } from './ConversationModelNote'
@@ -878,14 +878,9 @@ export function ChatView() {
                       onClick={() => setToolsDropdownOpen(!toolsDropdownOpen)}
                       aria-expanded={toolsDropdownOpen}
                       aria-label={uiText("Tools")} title={uiText("Tools")}
-                      className="lu-control"
+                      className="lu-control lu-control--icon"
                     >
-                      {/* Kein eigener Gruenton mehr: das Icon erbt die
-                          Farbe des Controls, sonst traegt ein neutrales
-                          Control wieder einen Akzent von sich aus. */}
-                      <Wrench size={11} />
-                      <span className="@max-[38rem]:hidden">{uiText("Tools")}</span>
-                      <ChevronDown size={9} className={`transition-transform ${toolsDropdownOpen ? 'rotate-180' : ''}`} />
+                      <Wrench size={13} aria-hidden="true" />
                     </button>
                     {toolsDropdownOpen && (
                       <>
