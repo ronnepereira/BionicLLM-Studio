@@ -1059,6 +1059,7 @@ pub fn run() {
             commands::system::get_current_time,
             commands::system::backup_stores,
             commands::plugin_updates::plugin_source_stage,
+            commands::plugin_updates::plugin_source_installed,
             commands::engine_updates::engine_source_status,
             commands::engine_updates::engine_source_latest,
             commands::engine_packages::engine_package_catalog,

@@ -3,22 +3,13 @@ import { useState } from 'react'
 import { v4 as uuid } from 'uuid'
 import { Plus, Trash2, Power, PowerOff, Pencil } from 'lucide-react'
 import { useMCPStore } from '../../stores/mcpStore'
-import { toolRegistry } from '../../api/mcp'
+import { connectExternalServer, disconnectExternalServer } from '../../api/mcp/external-session'
 import type { MCPServerConfig } from '../../api/mcp/types'
-// `import type` und nicht `import`: die Klasse wird unten bewusst dynamisch
-// geladen, damit der Tauri-Import im Dev-Modus nicht mitkommt. Ein Typ-Import
-// wird beim Uebersetzen geloescht und erzeugt keine Laufzeit-Abhaengigkeit —
-// er kostet also nichts und deckt dafuer `client.disconnect()` mit ab, das
-// unter `any` ungeprueft war.
-import type { MCPExternalClient } from '../../api/mcp/external-client'
-
-// Active client instances (lazy-loaded to avoid Tauri import in dev mode)
-const clients = new Map<string, MCPExternalClient>()
 
 export function MCPServerSettings() {
   const uiText = useUiText()
 
-  const { servers, connectedServers, serverTools, addServer, updateServer, removeServer, setConnected, setServerTools, clearServerTools } = useMCPStore()
+  const { servers, connectedServers, serverTools, addServer, updateServer, removeServer } = useMCPStore()
   const [showAddForm, setShowAddForm] = useState(false)
   const [connecting, setConnecting] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -67,7 +58,7 @@ export function MCPServerSettings() {
       // Ein laufender Server traegt noch den alten Befehl. Ihn stehen zu
       // lassen waere die schlimmere Haelfte des Fehlers: die Zeile zeigte
       // dann den neuen Befehl, waehrend der alte Prozess weiterlaeuft.
-      if (connectedServers.includes(editingId)) await handleDisconnect(editingId)
+      if (connectedServers.includes(editingId)) await disconnectExternalServer(editingId)
       updateServer(editingId, felder)
     } else {
       addServer({ id: uuid(), ...felder, enabled: true })
@@ -79,33 +70,7 @@ export function MCPServerSettings() {
     setConnecting(server.id)
     setError(null)
     try {
-      const { MCPExternalClient } = await import('../../api/mcp/external-client')
-      // A server process can die on its own (crash, OOM kill, a bad config it
-      // quits on). Before this the panel stayed green and its tools stayed in
-      // the registry, so the model kept being offered a terminal that was not
-      // there and every call failed with "Not connected" until the app closed.
-      const client = new MCPExternalClient(server, {
-        onExit: (id) => {
-          toolRegistry.unregisterServer(id)
-          setConnected(id, false)
-          clearServerTools(id)
-          clients.delete(id)
-        },
-      })
-      const tools = await client.connect()
-      clients.set(server.id, client)
-      setConnected(server.id, true)
-      setServerTools(server.id, tools)
-      // Register tools with the global registry. The two-arg executor
-      // contract lets the registry bind each tool's name into its own
-      // closure — previously a single-arg hack tried to smuggle the name
-      // via `args.__toolName`, which was never populated, so MCP calls
-      // silently dispatched with an empty tool name and failed.
-      toolRegistry.registerExternal(
-        server.id,
-        tools,
-        async (toolName, args) => client.callTool(toolName, args)
-      )
+      await connectExternalServer(server)
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
     } finally {
@@ -113,19 +78,8 @@ export function MCPServerSettings() {
     }
   }
 
-  const handleDisconnect = async (id: string) => {
-    const client = clients.get(id)
-    if (client) {
-      await client.disconnect()
-      clients.delete(id)
-    }
-    toolRegistry.unregisterServer(id)
-    setConnected(id, false)
-    clearServerTools(id)
-  }
-
   const handleRemove = async (id: string) => {
-    await handleDisconnect(id)
+    await disconnectExternalServer(id)
     removeServer(id)
   }
 
@@ -170,7 +124,7 @@ export function MCPServerSettings() {
 
               {/* Connect/Disconnect */}
               <button
-                onClick={() => isConnected ? handleDisconnect(server.id) : handleConnect(server)}
+                onClick={() => isConnected ? disconnectExternalServer(server.id) : handleConnect(server)}
                 disabled={isLoading}
                 className={`p-1 rounded transition-colors ${
                   isConnected

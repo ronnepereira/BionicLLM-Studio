@@ -1,4 +1,4 @@
-import { PluginUpdatesSettings } from '../settings/PluginUpdatesSettings'
+import { pollComponentUpdates } from '../../stores/componentUpdateStore'
 import { useDesktopRuntime } from '../../hooks/useDesktopRuntime'
 import { ScheduleResultsHost } from '../agents/ScheduleResultsHost'
 import { singleModelSlot } from '../../lib/capabilities'
@@ -166,6 +166,12 @@ export function AppShell() {
   const isComparing = useCompareStore((s) => s.isComparing)
   const onboardingDone = useSettingsStore((s) => s.settings.onboardingDone)
   const [restoring, setRestoring] = useState(isTauri())
+  useEffect(() => {
+    if (restoring || !isTauri()) return
+    const firstCheck = window.setTimeout(() => { void pollComponentUpdates() }, 5_000)
+    const timer = window.setInterval(() => { void pollComponentUpdates() }, 5_000)
+    return () => { clearTimeout(firstCheck); clearInterval(timer) }
+  }, [restoring])
   // The one failure in this file the user has to be told about: a post-update
   // store restore that threw. Shown as a dismissible line in the shell, next
   // to the other shell-level notices.
@@ -1273,7 +1279,6 @@ export function AppShell() {
         <Header />
         <RadioHost />
         <StaleModelsBanner />
-        <PluginUpdatesSettings backgroundOnly />
         <BackgroundShutdownBanner />
         <RemoteCreateBar />
         <ScheduleResultsHost />

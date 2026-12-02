@@ -39,3 +39,13 @@ it('honors reduced motion before starting and when the preference changes', asyn
   act(() => preferenceChanged())
   await waitFor(() => expect(play).toHaveBeenCalled())
 })
+
+it('lets the user play and pause explicitly while reduced motion is enabled', async () => {
+  reduced = true
+  render(<ChatBackground />)
+  await waitFor(() => expect(pause).toHaveBeenCalled())
+  fireEvent.click(screen.getByRole('button', { name: 'Reproduzir fundo' }))
+  await waitFor(() => expect(play).toHaveBeenCalled())
+  fireEvent.click(screen.getByRole('button', { name: 'Pausar fundo' }))
+  expect(useSettingsStore.getState().settings.chatBackground?.paused).toBe(true)
+})

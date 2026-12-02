@@ -174,7 +174,7 @@ interface UpdateState {
    *  the download path when the Update handle is missing. */
   checkForUpdate: (force?: boolean) => Promise<void>
   downloadUpdate: () => Promise<void>
-  installAndRestart: () => Promise<void>
+  installAndRestart: (guard?: () => boolean) => Promise<void>
   dismissUpdate: () => void
   clearDismiss: () => void
   setAutoDownload: (on: boolean) => void
@@ -517,13 +517,14 @@ export const useUpdateStore = create<UpdateState>()(
         }
       },
 
-      installAndRestart: async () => {
+      installAndRestart: async (guard) => {
         if (!publication.updatesEnabled) return
         // The install method decides the lane, not whichever handle happens to
         // be lying around. checkForUpdate fills `_pendingUpdate` on every
         // install, this one included, so asking it instead would send an Arch
         // box back into `pkexec dpkg -i` the moment our own download failed.
         const ownInstall = installsItself(await get().refreshInstallMethod())
+        if (guard && !guard()) return
         const { downloadStatus } = get()
         if (_downloadInFlight || downloadStatus === 'downloading' || downloadStatus === 'installing') return
         const handle = _pendingUpdate

@@ -31,6 +31,6 @@ export const SETTINGS_TAB_RESET_KEYS: Record<SettingsTab, (keyof Settings)[]> = 
   ],
   'voice-remote': ['remotePageTitle', 'shareNewChatsWithPhone'],
   data: [],
-  updates: [],
+  updates: ['appAutoInstall', 'engineAutoUpdate', 'pluginAutoUpdate', 'managedPluginsAutoUpdate'],
   about: [],
 }

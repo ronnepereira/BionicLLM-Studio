@@ -8,6 +8,8 @@ import { formatBytes } from '../../lib/formatters'
 import { isTauri } from '../../api/backend'
 import { ICON_LG } from '../ui/icon-size'
 import { ConfirmAppUpdate } from './ConfirmAppUpdate'
+import { useComponentUpdateStore } from '../../stores/componentUpdateStore'
+import { useSettingsStore } from '../../stores/settingsStore'
 
 export function UpdateBadge() {
   const uiText = useUiText()
@@ -29,6 +31,8 @@ export function UpdateBadge() {
     dismissUpdate,
     openReleasePage,
   } = useUpdateStore()
+  const autoInstall = useSettingsStore(s => s.settings.appAutoInstall === true)
+  const installAt = useComponentUpdateStore(s => s.appInstallAt)
 
   const [open, setOpen] = useState(false)
   const [confirmVersion, setConfirmVersion] = useState<string | null>(null)
@@ -60,10 +64,11 @@ export function UpdateBadge() {
   // weeks after 2.5.7 shipped, on installs whose updater was working fine. So
   // the badge says what it wants in words. It still collapses to the icon on a
   // narrow window, where the header has no room for a label.
+  const restartingSoon = isDownloaded && autoInstall && !!installAt
   const label = isDownloaded
-    ? uiText('Update ready')
+    ? restartingSoon ? 'Atualização pronta · reinício em breve' : uiText('Update ready')
     : isDownloading
-      ? uiText('Downloading update... {v0}%', { v0: downloadProgress })
+      ? totalBytes ? uiText('Downloading update... {v0}%', { v0: downloadProgress }) : uiText('Downloading Update')
       : isInstalling
         ? uiText('Installing…')
         : isError
@@ -175,19 +180,19 @@ export function UpdateBadge() {
             {/* Download progress */}
             {(isDownloading || isDownloaded) && (
               <div className="px-3 pb-2">
-                <div className="w-full h-1 rounded-full bg-white/[0.06] overflow-hidden">
+                {isDownloading && !totalBytes ? <progress className="w-full" aria-label="Download da atualização" /> : <div className="w-full h-1 rounded-full bg-white/[0.06] overflow-hidden">
                   <motion.div
                     className={`h-full rounded-full ${isDownloaded ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-blue-600 dark:bg-blue-500'}`}
                     initial={{ width: 0 }}
                     animate={{ width: `${downloadProgress}%` }}
                     transition={{ duration: 0.3 }}
                   />
-                </div>
+                </div>}
                 <div className="flex items-center justify-between mt-1">
                   <span className="text-[0.55rem] text-gray-500">
                     {/* The steps of LU's own install have a name instead of a
                         percentage; the plugin's download has only the bar. */}
-                    {progressNote ?? (isDownloaded ? uiText("Download complete") : `${downloadProgress}%`)}
+                    {progressNote ?? (isDownloaded ? uiText("Download complete") : totalBytes ? `${downloadProgress}%` : uiText('Downloading...'))}
                   </span>
                   {totalBytes > 0 && (
                     <span className="text-[0.55rem] text-gray-600">
@@ -197,6 +202,7 @@ export function UpdateBadge() {
                 </div>
               </div>
             )}
+            {restartingSoon && <p role="status" className="px-3 pb-2 text-xs">O app reiniciará em até 30 segundos se continuar ocioso.</p>}
 
             {/* Error message */}
             {isError && errorMessage && (
@@ -245,7 +251,7 @@ export function UpdateBadge() {
                   >
                     <RefreshCw size={11} />{uiText("Restart Now")}</button>
                   <button
-                    onClick={() => { setOpen(false) }}
+                    onClick={() => { if (restartingSoon) dismissUpdate(); setOpen(false) }}
                     className="px-2 py-1.5 rounded-md text-[0.65rem] text-gray-500 hover:text-gray-300 hover:bg-white/[0.04] transition-colors"
                   >{uiText("Later")}</button>
                 </>

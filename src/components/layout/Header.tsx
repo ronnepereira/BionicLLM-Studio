@@ -566,6 +566,7 @@ export function Header() {
         }} className="rounded-md p-1 text-gray-500 hover:bg-gray-100 aria-pressed:text-blue-500 dark:hover:bg-white/5"><PanelRightOpen size={16} /></button>
         <DownloadBadge />
         <UpdateBadge />
+        <ComponentUpdateBadge />
         <button
           onClick={revealBrowser}
           className="p-1 rounded-md text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors aria-pressed:text-blue-500"
@@ -585,3 +586,4 @@ export function Header() {
     </header>
   )
 }
+import { ComponentUpdateBadge } from './ComponentUpdateBadge'

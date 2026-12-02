@@ -10,10 +10,12 @@ export function ChatBackground() {
   const [loaded, setLoaded] = useState<{ source: string; url: string; error?: string } | null>(null)
   const [visible, setVisible] = useState(() => !document.hidden)
   const [reduced, setReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [playOverride, setPlayOverride] = useState<string | null>(null)
+  const [blockedSource, setBlockedSource] = useState<string | null>(null)
   const video = useRef<HTMLVideoElement>(null)
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const changed = () => setReduced(media.matches)
+    const changed = () => { setReduced(media.matches); setPlayOverride(null) }
     const visibility = () => setVisible(!document.hidden)
     media.addEventListener('change', changed)
     document.addEventListener('visibilitychange', visibility)
@@ -34,13 +36,16 @@ export function ChatBackground() {
     return () => { alive = false; if (objectUrl) URL.revokeObjectURL(objectUrl) }
   }, [config.source, config.kind])
   const src = loaded?.source === config.source ? loaded.url : ''
-  const playing = visible && !config.paused && !reduced
+  const reducedPause = reduced && !config.paused && playOverride !== config.source
+  const paused = config.paused || reducedPause || blockedSource === src
   useEffect(() => {
     const el = video.current
     if (!el) return
-    if (playing) void el.play().catch(() => {})
+    let active = true
+    if (visible && !config.paused && !reducedPause) void el.play().catch(() => { if (active) setBlockedSource(src) })
     else el.pause()
-  }, [playing, src])
+    return () => { active = false }
+  }, [visible, config.paused, reducedPause, src])
   if (config.kind === 'none') return null
   const error = loaded?.source === config.source ? loaded.error : undefined
   return <>
@@ -51,17 +56,25 @@ export function ChatBackground() {
       <div className="absolute inset-0 bg-black" style={{ opacity: config.dim / 100 }} />
     </div>
     {(config.kind === 'video' || error) && <div className="relative z-20 mx-3 mt-2 mb-1 max-w-full shrink-0 self-end rounded-md bg-black/85 px-2 py-1 text-xs text-gray-200">
-      {error ? <span role="status" className="text-xs text-red-400">{error}</span> : reduced
-        ? <span className="text-xs text-gray-400">Vídeo pausado: movimento reduzido.</span>
-        : <button
+      {error ? <span role="status" className="text-xs text-red-400">{error}</span> : <div className="flex items-center gap-2">
+        {reducedPause && <span>Vídeo pausado pela preferência por movimento reduzido.</span>}
+        <button
         type="button"
         className="min-h-6 min-w-6 hover:bg-white/10"
-        onClick={() => update({ chatBackground: { ...config, paused: !config.paused } })}
-        aria-label={config.paused ? 'Reproduzir fundo' : 'Pausar fundo'}
-        title={config.paused ? 'Reproduzir fundo' : 'Pausar fundo'}
+        onClick={() => {
+          setPlayOverride(paused ? config.source : null)
+          update({ chatBackground: { ...config, paused: !paused } })
+          if (paused && video.current) {
+            setBlockedSource(null)
+            void video.current.play().catch(() => setBlockedSource(src))
+          }
+        }}
+        aria-label={paused ? 'Reproduzir fundo' : 'Pausar fundo'}
+        title={paused ? 'Reproduzir fundo' : 'Pausar fundo'}
       >
-          {config.paused ? <Play size={10} /> : <Pause size={10} />}
-        </button>}
+          {paused ? <Play size={10} /> : <Pause size={10} />}
+        </button>
+      </div>}
     </div>}
   </>
 }

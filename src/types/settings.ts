@@ -74,6 +74,9 @@ export interface Settings {
   agentFixedModel?: boolean
   externalAgentEnabled?: boolean
   pluginAutoUpdate?: boolean
+  managedPluginsAutoUpdate?: boolean
+  engineAutoUpdate?: boolean
+  appAutoInstall?: boolean
   chatBackground?: import('../lib/chat-background').ChatBackground
   externalImagePreviews?: boolean
   language: 'pt-BR' | 'en'

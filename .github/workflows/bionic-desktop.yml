@@ -43,7 +43,7 @@ jobs:
         run: npm run typecheck
       - name: Lint publication and updater code
         run: npx eslint scripts/bionic-*.mjs src/stores/updateStore.ts src/components/settings/AppUpdatesSettings.tsx src/components/settings/__tests__/bionic-app-updates.test.tsx src/stores/__tests__/bionic-private-updates.test.ts
-      - run: npx vitest run src/stores/__tests__/bionic-private-updates.test.ts src/components/settings/__tests__/bionic-app-updates.test.tsx src/stores/__tests__/updateStore.test.ts src/stores/__tests__/updateStore-autodownload.test.ts src/stores/__tests__/update-restarts-the-app.test.ts src/stores/__tests__/update-flushes-the-chats.test.ts
+      - run: npx vitest run src/stores/__tests__/bionic-private-updates.test.ts src/components/settings/__tests__/bionic-app-updates.test.tsx src/stores/__tests__/updateStore.test.ts src/stores/__tests__/updateStore-autodownload.test.ts src/stores/__tests__/update-restarts-the-app.test.ts src/stores/__tests__/update-flushes-the-chats.test.ts src/stores/__tests__/component-updates.test.ts src/components/chat/__tests__/chat-background.test.tsx src/components/settings/__tests__/engine-source-settings.test.tsx
 
   build:
     needs: verify

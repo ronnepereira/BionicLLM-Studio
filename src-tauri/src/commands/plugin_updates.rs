@@ -2,6 +2,7 @@
 //! from staging so the frontend can complete a real MCP handshake first.
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
+use tauri::Emitter;
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -47,14 +48,40 @@ fn store(path: &Path, m: &Manifest) -> Result<(), String> {
     drop(f);
     std::fs::rename(tmp, path).map_err(|e| e.to_string())
 }
+
+async fn download_package(
+    app: &tauri::AppHandle,
+    mut response: reqwest::Response,
+) -> Result<Vec<u8>, String> {
+    let total = response.content_length();
+    let _ = app.emit("bionic-plugin-download", (0u64, total));
+    let mut bytes = Vec::new();
+    let mut reported = 0;
+    while let Some(chunk) = response.chunk().await.map_err(|e| e.to_string())? {
+        if bytes.len() + chunk.len() > 64 * 1024 * 1024 {
+            return Err("O pacote excede 64 MB".into());
+        }
+        bytes.extend_from_slice(&chunk);
+        if total == Some(bytes.len() as u64) || bytes.len() - reported >= 256 * 1024 {
+            let _ = app.emit("bionic-plugin-download", (bytes.len() as u64, total));
+            reported = bytes.len();
+        }
+    }
+    Ok(bytes)
+}
+
 #[tauri::command]
 pub async fn plugin_source_stage(
+    app: tauri::AppHandle,
     id: String,
     package: String,
     source_kind: Option<String>,
+    check_only: Option<bool>,
+    expected_version: Option<String>,
 ) -> Result<Manifest, String> {
+    let check_only = check_only.unwrap_or(false);
     if source_kind.as_deref() == Some("pypi") {
-        return stage_pypi(id, package).await;
+        return stage_pypi(&app, id, package, check_only, expected_version.as_deref()).await;
     }
     if package.is_empty()
         || package.len() > 214
@@ -89,6 +116,7 @@ pub async fn plugin_source_stage(
     let body: serde_json::Value = metadata.json().await.map_err(|e| e.to_string())?;
     let version = body["version"].as_str().ok_or("Versão ausente")?;
     if version.len() > 100
+        || !version.starts_with(|c: char| c.is_ascii_digit())
         || !version
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || ".-+".contains(c))
@@ -107,7 +135,6 @@ pub async fn plugin_source_stage(
         .filter(|v| v.starts_with("sha512-"))
         .ok_or("Distribuição sem SHA-512")?;
     let target = dir.join("versions").join(version);
-    std::fs::create_dir_all(&target).map_err(|e| e.to_string())?;
     let m = Manifest {
         id: id.clone(),
         package: package.clone(),
@@ -124,21 +151,22 @@ pub async fn plugin_source_stage(
             .into(),
         runner: "npx".into(),
     };
+    if check_only {
+        return Ok(m);
+    }
+    if expected_version.is_some_and(|expected| expected != version) {
+        return Err("A versão do plugin mudou. Verifique as atualizações novamente.".into());
+    }
+    std::fs::create_dir_all(&target).map_err(|e| e.to_string())?;
     if !verified(&m) {
-        let mut response = client
+        let response = client
             .get(url)
             .send()
             .await
             .map_err(|e| e.to_string())?
             .error_for_status()
             .map_err(|e| e.to_string())?;
-        let mut bytes = Vec::new();
-        while let Some(chunk) = response.chunk().await.map_err(|e| e.to_string())? {
-            if bytes.len() + chunk.len() > 64 * 1024 * 1024 {
-                return Err("O pacote excede 64 MB".into());
-            }
-            bytes.extend_from_slice(&chunk);
-        }
+        let bytes = download_package(&app, response).await?;
         if super::plugin_rea::integrity_of(&bytes) != m.integrity {
             return Err("Integridade SHA-512 inválida; a versão atual foi preservada".into());
         }
@@ -150,7 +178,13 @@ pub async fn plugin_source_stage(
     Ok(m)
 }
 
-async fn stage_pypi(id: String, package: String) -> Result<Manifest, String> {
+async fn stage_pypi(
+    app: &tauri::AppHandle,
+    id: String,
+    package: String,
+    check_only: bool,
+    expected_version: Option<&str>,
+) -> Result<Manifest, String> {
     use sha2::{Digest, Sha256};
     if id == "rea"
         || package.is_empty()
@@ -178,6 +212,7 @@ async fn stage_pypi(id: String, package: String) -> Result<Manifest, String> {
         .map_err(|e| e.to_string())?;
     let version = body["info"]["version"].as_str().ok_or("Versão ausente")?;
     if version.len() > 100
+        || !version.starts_with(|c: char| c.is_ascii_digit())
         || !version
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || ".-+".contains(c))
@@ -207,7 +242,6 @@ async fn stage_pypi(id: String, package: String) -> Result<Manifest, String> {
         .as_str()
         .ok_or("SHA-256 ausente")?;
     let target = dir.join("versions").join(version);
-    std::fs::create_dir_all(&target).map_err(|e| e.to_string())?;
     let m = Manifest {
         id: id.clone(),
         package: package.clone(),
@@ -218,21 +252,22 @@ async fn stage_pypi(id: String, package: String) -> Result<Manifest, String> {
         node_range: String::new(),
         runner: "uvx".into(),
     };
+    if check_only {
+        return Ok(m);
+    }
+    if expected_version.is_some_and(|expected| expected != version) {
+        return Err("A versão do plugin mudou. Verifique as atualizações novamente.".into());
+    }
+    std::fs::create_dir_all(&target).map_err(|e| e.to_string())?;
     if !verified(&m) {
-        let mut response = client
+        let response = client
             .get(url)
             .send()
             .await
             .map_err(|e| e.to_string())?
             .error_for_status()
             .map_err(|e| e.to_string())?;
-        let mut bytes = Vec::new();
-        while let Some(chunk) = response.chunk().await.map_err(|e| e.to_string())? {
-            if bytes.len() + chunk.len() > 64 * 1024 * 1024 {
-                return Err("Pacote maior que 64 MB".into());
-            }
-            bytes.extend_from_slice(&chunk);
-        }
+        let bytes = download_package(app, response).await?;
         if format!("{:x}", Sha256::digest(&bytes)) != hash {
             return Err("Integridade SHA-256 inválida".into());
         }
@@ -243,6 +278,13 @@ async fn stage_pypi(id: String, package: String) -> Result<Manifest, String> {
     store(&dir.join("candidate.json"), &m)?;
     Ok(m)
 }
+#[tauri::command]
+pub fn plugin_source_installed(id: String, package: String, source_kind: String) -> Option<String> {
+    let manifest = active(&id)?;
+    let runner = if source_kind == "pypi" { "uvx" } else { "npx" };
+    (manifest.package == package && manifest.runner == runner).then_some(manifest.version)
+}
+
 #[tauri::command]
 pub fn plugin_source_activate(id: String, rollback: bool) -> Result<(), String> {
     let dir = directory(&id)?;

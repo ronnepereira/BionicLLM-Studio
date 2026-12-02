@@ -2,6 +2,7 @@
 use super::engine_updates::{self, EngineManifest};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use tauri::Emitter;
 use std::{
     collections::BTreeMap,
     io::{Read, Write},
@@ -168,7 +169,7 @@ pub async fn engine_package_catalog(tag: Option<String>) -> Result<PackageCatalo
     }
     Err("Nenhum pacote oficial compatível foi encontrado. Tente novamente após a publicação dos binários.".into())
 }
-fn download(a: &PackageAsset, path: &Path) -> Result<(), String> {
+fn download(a: &PackageAsset, path: &Path, mut progress: impl FnMut(u64)) -> Result<(), String> {
     if a.size > 2_000_000_000 {
         return Err("Pacote excede o tamanho permitido".into());
     }
@@ -186,6 +187,7 @@ fn download(a: &PackageAsset, path: &Path) -> Result<(), String> {
     let mut file = std::fs::File::create(path).map_err(|e| e.to_string())?;
     let mut hash = Sha256::new();
     let mut total = 0u64;
+    let mut reported = 0;
     let mut buffer = [0u8; 65536];
     loop {
         let n = response.read(&mut buffer).map_err(|e| e.to_string())?;
@@ -198,6 +200,10 @@ fn download(a: &PackageAsset, path: &Path) -> Result<(), String> {
         }
         hash.update(&buffer[..n]);
         file.write_all(&buffer[..n]).map_err(|e| e.to_string())?;
+        if total == a.size || total.saturating_sub(reported) >= 1024 * 1024 {
+            progress(total);
+            reported = total;
+        }
     }
     file.sync_all().map_err(|e| e.to_string())?;
     if total != a.size || format!("sha256:{:x}", hash.finalize()) != a.digest.to_ascii_lowercase() {
@@ -255,6 +261,7 @@ fn extract_runtime(archive: &Path, runtime: &Path) -> Result<(), String> {
 }
 #[tauri::command]
 pub async fn engine_package_download(
+    app: tauri::AppHandle,
     tag: String,
     backend: String,
 ) -> Result<EngineManifest, String> {
@@ -278,9 +285,16 @@ pub async fn engine_package_download(
             .join(format!("{tag}-{backend}-{}", uuid::Uuid::new_v4().simple()));
         let runtime = staging.join("runtime");
         std::fs::create_dir_all(&runtime).map_err(|e| e.to_string())?;
+        let mut completed = 0;
         for a in &selected.assets {
             let zip = staging.join(&a.name);
-            download(a, &zip)?;
+            download(a, &zip, |downloaded| {
+                let _ = app.emit("bionic-engine-download", (
+                    completed + downloaded,
+                    selected.bytes,
+                ));
+            })?;
+            completed += a.size;
             extract_runtime(&zip, &runtime)?;
             std::fs::remove_file(zip).map_err(|e| e.to_string())?;
         }
@@ -417,7 +431,7 @@ mod tests {
         std::fs::create_dir_all(&runtime).unwrap();
         for a in &selected.assets {
             let zip = dir.join(&a.name);
-            download(a, &zip).unwrap();
+            download(a, &zip, |_| {}).unwrap();
             extract_runtime(&zip, &runtime).unwrap();
         }
         engine_updates::check_runtime(&runtime, &dir.join("validation.log")).unwrap();

@@ -2402,8 +2402,8 @@ export function SettingsPage() {
 
         {tab === 'updates' && (<>
           <UpdateSection />
-          <Section title="Local engine source updates"><EngineSourceSettings /></Section>
-          <Section title="Plugin updates"><PluginUpdatesSettings /></Section>
+          <Section title="Local engine source updates" defaultOpen><EngineSourceSettings /></Section>
+          <Section title="Plugin updates" defaultOpen><PluginUpdatesSettings /></Section>
         </>)}
 
         {tab === 'about' && (<>
