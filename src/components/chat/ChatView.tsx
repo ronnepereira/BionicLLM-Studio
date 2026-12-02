@@ -54,7 +54,6 @@ import { useIsQueuedForLocalLane, useLocalLaneQueuePosition, useLocalLaneHolderW
 import { useRemoteStore } from '../../stores/remoteStore'
 import { modelDisplayLabel } from '../../lib/model-label'
 import { MONOGRAM, MONOGRAM_INVERT } from '../layout/brand'
-import { ChatBackground } from './ChatBackground'
 
 /** Was die Eingangsseite sagt und anbietet, je nach Lage. */
 interface Landing {
@@ -305,7 +304,6 @@ export function ChatView() {
 
   return (
     <div className={`h-full flex flex-col min-w-0 relative isolate ${hasChatBackground && chatMode !== 'codex' ? 'dark' : ''}`}>
-      {chatMode !== 'codex' && <ChatBackground />}
       {/* One composer, two places. The landing state used to render a logo and
           nothing else, so the screen you arrive on had no input field at all.
           sendMessage creates the conversation when none is active (useChat.ts),

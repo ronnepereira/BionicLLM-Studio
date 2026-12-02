@@ -22,6 +22,8 @@ import { RemoteCreateBar } from './RemoteCreateBar'
 import { StorageQuotaToast } from './StorageQuotaToast'
 import { Sidebar } from './Sidebar'
 import { ChatView } from '../chat/ChatView'
+import { ChatBackground } from '../chat/ChatBackground'
+import { useCodexStore } from '../../stores/codexStore'
 import { BackendSelector } from '../onboarding/BackendSelector'
 import { ErrorBoundary } from '../ui/ErrorBoundary'
 import { LazyView } from './LazyView'
@@ -159,6 +161,7 @@ export function AppShell() {
   // divider re-rendered Titlebar, Header, Sidebar and the whole active view at
   // pointer-event frequency. Only `currentView` matters to this component.
   const currentView = useUIStore((s) => s.currentView)
+  const chatMode = useCodexStore((s) => s.chatMode)
   const settings = useSettingsStore((s) => s.settings)
   const updateSettings = useSettingsStore((s) => s.updateSettings)
   // A/B Compare takes over the chat area; hide the left chat sidebar entirely
@@ -1298,7 +1301,9 @@ export function AppShell() {
         <div className="flex-1 flex overflow-hidden gap-2 p-2">
           {!isComparing && <Sidebar />}
           <div className={`flex min-w-0 min-h-0 flex-1 gap-2 ${sidePanelOpen && currentView === 'chat' ? 'max-[999px]:flex-col' : ''}`}>
-          <main className="min-w-0 min-h-0 flex-1 overflow-hidden rounded-xl bg-white dark:bg-[#1e1e1e] ring-1 ring-black/[0.04] dark:ring-white/[0.05]">
+          <main className="relative isolate flex min-w-0 min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-white dark:bg-[#1e1e1e] ring-1 ring-black/[0.04] dark:ring-white/[0.05]">
+            <ChatBackground shown={currentView === 'chat' && chatMode !== 'codex'} />
+            <div className="min-h-0 min-w-0 flex-1">
             {/* Boot-View: statisch, damit der Kaltstart sofort etwas zeigt. */}
             {currentView === 'chat' && <ErrorBoundary><ChatView /></ErrorBoundary>}
             {/* LazyView bringt seine eigene ErrorBoundary *um* die Suspense-
@@ -1312,6 +1317,7 @@ export function AppShell() {
             {currentView === 'skills' && <LazyView load={loadSkillsView} fallback={<SettingsSkeleton />} />}
             {currentView === 'agents' && <LazyView load={loadAgentsView} fallback={<SettingsSkeleton />} />}
             {currentView === 'schedules' && <LazyView load={loadSchedulesView} fallback={<SettingsSkeleton />} />}
+            </div>
           </main>
           <SidePanel visible={currentView === 'chat' && !isComparing} />
           </div>
