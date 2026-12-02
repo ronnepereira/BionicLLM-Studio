@@ -96,6 +96,7 @@ interface Props {
    * bar between Think and the model picker. Chat and Code pass different sets.
    */
   composerActions?: ReactNode
+  composerTools?: ReactNode
   /**
    * Do attached files reach the model's tools here (Agent mode, Code)? Then a
    * file is copied into the working folder on send. Without them (plain chat)
@@ -152,7 +153,7 @@ interface SendLock {
   message: string
 }
 
-export function ChatInput({ onSend, onStop, isGenerating, waitingForLocalLane, pendingApproval, onApprove, onApproveAll, onReject, disabled, modelReady, slashCommands, composerModel, composerActions, composerAbove, filesReachTools = false, draftScope = 'chat', enableMessageQueue = false }: Props) {
+export function ChatInput({ onSend, onStop, isGenerating, waitingForLocalLane, pendingApproval, onApprove, onApproveAll, onReject, disabled, modelReady, slashCommands, composerModel, composerActions, composerTools, composerAbove, filesReachTools = false, draftScope = 'chat', enableMessageQueue = false }: Props) {
   const uiText = useUiText()
   const [transcriptionOpen, setTranscriptionOpen] = useState(false)
 
@@ -1071,6 +1072,7 @@ export function ChatInput({ onSend, onStop, isGenerating, waitingForLocalLane, p
               den Behaelter. Vorher war Ein ein blaues Pill, dieselbe Farbe,
               die auch der Fokusring traegt, also zwei Bedeutungen auf einer
               Farbe (Audit §4, Chat mit Antwort). */}
+          <div className="flex shrink-0 items-center gap-1">
           {effortSteps.length > 0 && (canThink || thinkLockedOn) ? (
             <ReasoningEffortPicker thinking={thinkingIsOn} lockedOn={thinkLockedOn} levels={effortSteps} selected={effortNow} defaultSelected={effortWaits} allowDefault={effortLocal}
               onSelect={value => {
@@ -1099,6 +1101,8 @@ export function ChatInput({ onSend, onStop, isGenerating, waitingForLocalLane, p
             
           </button>
           )}
+          {composerTools}
+          </div>
 
           {showEffortGreyed && (
             <button
@@ -1113,7 +1117,7 @@ export function ChatInput({ onSend, onStop, isGenerating, waitingForLocalLane, p
             </button>
           )}
 
-          {/* View-specific actions (Docs · Plugins · Tools) */}
+          {/* View-specific actions (Docs · Plugins) */}
           <div className={slashCommands === 'agent' ? "flex flex-nowrap items-center gap-1 shrink-0" : "flex min-w-0 flex-nowrap items-center gap-1"}>{composerActions}</div>
 
           {/* Cloud is a money state and it is said here, in words, on the row

@@ -1944,6 +1944,12 @@ div + div > .lu-picker-head { margin-top: 2px; }
   padding: 0;
 }
 
+.studio-composer-toolbar .lu-control > svg.lucide:first-child {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
 /* The variant that shows its edge at rest. In a toolbar the controls stand in
    a row and the row is their container. Alone on a card (Stop, Remove, the
    size picker, Get on a model that does not fit this machine) a control

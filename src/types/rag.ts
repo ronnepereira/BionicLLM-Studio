@@ -1,6 +1,7 @@
 export interface DocumentMeta {
   id: string
   name: string
+  relativePath?: string
   type: 'pdf' | 'docx' | 'txt'
   size: number
   addedAt: number

@@ -76,6 +76,7 @@ export interface Settings {
   pluginAutoUpdate?: boolean
   managedPluginsAutoUpdate?: boolean
   engineAutoUpdate?: boolean
+  engineSkippedUpdateTag?: string
   appAutoInstall?: boolean
   chatBackground?: import('../lib/chat-background').ChatBackground
   externalImagePreviews?: boolean

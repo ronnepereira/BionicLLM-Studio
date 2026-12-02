@@ -88,7 +88,7 @@ function Documents({ chatId }: { chatId: string }) {
   const found = useRAGStore((s) => s.lastRetrievedChunks)
   const installPrompt = useRAGStore((s) => s.embeddingInstallPrompt)
   const pull = useRAGStore((s) => s.embeddingPullProgress)
-  const queued = useRAGStore((s) => s.embeddingQueuedFiles.length)
+  const queued = useRAGStore((s) => s.embeddingQueuedFiles[chatId]?.length ?? 0)
 
   // null: not asked yet. The card (C8.6) shows only once the answer is "missing".
   const [ready, setReady] = useState<boolean | null>(null)

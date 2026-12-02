@@ -90,7 +90,7 @@ interface RAGState {
   /** Files the user dropped while the embedding model was still missing —
    *  RAGPanel surfaces an Install-card; after the pull succeeds we replay
    *  these through uploadDocument so the user doesn't have to drag again. */
-  embeddingQueuedFiles: File[]
+  embeddingQueuedFiles: Record<string, File[]>
   /** Indicates the next document upload needs the user to confirm the
    *  embedding install first. RAGPanel renders the prompt card; uploads
    *  resume once `embeddingPullProgress` reaches completion. */
@@ -132,8 +132,8 @@ interface RAGState {
   setPullingEmbeddingModel: (pulling: boolean) => void
   setEmbeddingPullProgress: (p: { completed: number; total: number; status: string } | null) => void
   setEmbeddingInstallPrompt: (prompt: boolean) => void
-  queueEmbeddingFile: (file: File) => void
-  clearEmbeddingQueue: () => void
+  queueEmbeddingFile: (conversationId: string, file: File) => void
+  takeEmbeddingQueue: (conversationId: string) => File[]
 }
 
 export const useRAGStore = create<RAGState>()(
@@ -151,7 +151,7 @@ export const useRAGStore = create<RAGState>()(
       retrievalError: null,
       pullingEmbeddingModel: false,
       embeddingPullProgress: null,
-      embeddingQueuedFiles: [],
+      embeddingQueuedFiles: {},
       embeddingInstallPrompt: false,
       chunksLoaded: false,
 
@@ -320,6 +320,7 @@ export const useRAGStore = create<RAGState>()(
       setIndexingProgress: (progress) => set({ indexingProgress: progress }),
 
       clearConversationDocs: (conversationId) => {
+        get().takeEmbeddingQueue(conversationId)
         const docIds = (get().documents[conversationId] || []).map((d) => d.id)
         // Delete all from IndexedDB
         for (const docId of docIds) {
@@ -337,6 +338,7 @@ export const useRAGStore = create<RAGState>()(
       },
 
       removeConversation: (conversationId) => {
+        get().takeEmbeddingQueue(conversationId)
         const docIds = (get().documents[conversationId] || []).map((d) => d.id)
         for (const docId of docIds) {
           deleteChunks(docId).catch((err) =>
@@ -400,10 +402,16 @@ export const useRAGStore = create<RAGState>()(
 
       setEmbeddingInstallPrompt: (prompt) => set({ embeddingInstallPrompt: prompt }),
 
-      queueEmbeddingFile: (file) =>
-        set((state) => ({ embeddingQueuedFiles: [...state.embeddingQueuedFiles, file] })),
+      queueEmbeddingFile: (conversationId, file) =>
+        set(({ embeddingQueuedFiles }) => ({
+          embeddingQueuedFiles: { ...embeddingQueuedFiles, [conversationId]: [...(embeddingQueuedFiles[conversationId] ?? []), file] },
+        })),
 
-      clearEmbeddingQueue: () => set({ embeddingQueuedFiles: [] }),
+      takeEmbeddingQueue: (conversationId) => {
+        const { [conversationId]: queued, ...rest } = get().embeddingQueuedFiles
+        if (queued) set({ embeddingQueuedFiles: rest })
+        return queued ?? []
+      },
     }),
     {
       name: "rag-store",

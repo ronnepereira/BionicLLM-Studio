@@ -9,6 +9,7 @@ use std::{
 };
 
 pub(super) static UPDATE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+const BUNDLED_TAG: &str = "b9949";
 
 #[derive(Serialize, Deserialize)]
 pub struct EngineManifest {
@@ -53,7 +54,14 @@ pub fn active_directory() -> Option<PathBuf> {
 }
 #[tauri::command]
 pub fn engine_source_status() -> serde_json::Value {
-    serde_json::json!({"source":"https://github.com/ggml-org/llama.cpp","active":read("active.json"),"bundledTag":"b9949","bundledCommit":"049326a00025d00b08cc188ed716b681e984a3f8"})
+    let active = read("active.json");
+    let previous = read("previous.json");
+    let rollback = active.as_ref().and_then(|current| match previous.as_ref() {
+        Some(old) if old.directory == current.directory => None,
+        Some(old) => Some(serde_json::json!({"tag": old.tag, "backend": old.backend})),
+        None => Some(serde_json::json!({"tag": BUNDLED_TAG, "backend": "vulkan"})),
+    });
+    serde_json::json!({"source":"https://github.com/ggml-org/llama.cpp","active":active,"rollback":rollback,"bundledTag":BUNDLED_TAG,"bundledCommit":"049326a00025d00b08cc188ed716b681e984a3f8"})
 }
 #[tauri::command]
 pub async fn engine_source_latest() -> Result<String, String> {
@@ -237,21 +245,27 @@ pub async fn engine_source_activate(app: tauri::AppHandle, rollback: bool) -> Re
         .try_lock()
         .map_err(|_| "Aguarde a atualização do motor terminar")?;
     // The frontend also checks all run lanes; the backend refuses a hot swap.
+    let current = read("active.json");
     let m = if rollback {
-        read("previous.json")
+        let current = current.as_ref().ok_or("O motor original já está em uso")?;
+        let previous = read("previous.json");
+        if previous.as_ref().is_some_and(|old| old.directory == current.directory) {
+            return Err("A versão anterior já está em uso".into());
+        }
+        previous
     } else {
         read("candidate.json")
     };
     if !rollback && !m.as_ref().is_some_and(valid) {
         return Err("O candidato não foi validado".into());
     }
+    if rollback && m.as_ref().is_some_and(|old| !valid(old)) {
+        return Err("Os arquivos da versão anterior não passaram na verificação".into());
+    }
     super::engine::stop_bundled_engine(app).await?;
     if let Some(m) = m {
-        if !valid(&m) {
-            return Err("Arquivos do motor foram alterados".into());
-        }
         if !rollback {
-            if let Some(old) = read("active.json") {
+            if let Some(old) = current {
                 save("previous.json", &old)?;
             } else if root().join("previous.json").exists() {
                 std::fs::remove_file(root().join("previous.json")).map_err(|e| e.to_string())?;

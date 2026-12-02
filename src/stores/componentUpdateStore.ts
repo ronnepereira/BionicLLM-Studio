@@ -14,7 +14,12 @@ import { useUpdateStore } from './updateStore'
 import { useVoiceSessionStore } from './voiceSessionStore'
 
 export interface EngineVersion { tag: string; commit: string; backend: string; directory: string }
-export interface EngineStatus { active: EngineVersion | null; bundledTag: string; bundledCommit: string }
+export interface EngineStatus {
+  active: EngineVersion | null
+  rollback?: Pick<EngineVersion, 'tag' | 'backend'> | null
+  bundledTag: string
+  bundledCommit: string
+}
 interface PackageOption { backend: string; label: string; bytes: number }
 export interface PackageCatalog { tag: string; options: PackageOption[] }
 interface PluginTarget { id: string; name: string; package: string; sourceKind: 'npm' | 'pypi' }
@@ -136,13 +141,20 @@ function stageEngine(tag: string, backend: string) {
   })
 }
 
-function activateEngine() {
+function activateEngine(rollback = false) {
   return runActivity('BU Engine', 'activate', async () => {
     requireIdle()
-    await backendCall('engine_source_activate', { rollback: false })
+    const replacedTag = state().engine?.active?.tag
+    await backendCall('engine_source_activate', { rollback })
+    if (rollback && replacedTag) useSettingsStore.getState().updateSettings({ engineSkippedUpdateTag: replacedTag })
     set({ candidate: null })
     await refreshEngineStatus()
   })
+}
+
+export function rollbackEngine() {
+  if (state().manualEnginePending) return
+  void activateEngine(true)
 }
 
 async function finishManualEngineUpdate() {
@@ -284,7 +296,7 @@ export async function pollComponentUpdates() {
     const available = availableEngine(engine, catalog)
     const backend = engine?.active?.backend ?? 'vulkan'
     const chosen = available?.options.find(option => option.backend === backend)
-    if (settings.engineAutoUpdate && available && chosen) {
+    if (settings.engineAutoUpdate && available && chosen && available.tag !== settings.engineSkippedUpdateTag) {
       const key = `engine:${available.tag}:${backend}`
       if (!attempted.has(key) && (!candidate || (candidate.tag === available.tag && candidate.backend === backend))) {
         if (!candidate && !(await stageEngine(available.tag, backend))) { attempted.add(key); return }

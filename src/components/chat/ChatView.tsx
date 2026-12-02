@@ -853,6 +853,26 @@ export function ChatView() {
             // die Zeile gibt es ueberhaupt nur in einem Gruppenchat. Alles
             // andere, was hier stand, ist ausgezogen (siehe oben).
             composerAbove={<GroupCostHint />}
+            composerTools={isAgentActive && (
+              <div className="relative">
+                <button type="button"
+                  onClick={() => setToolsDropdownOpen(!toolsDropdownOpen)}
+                  aria-expanded={toolsDropdownOpen}
+                  aria-label={uiText("Tools")} title={uiText("Tools")}
+                  className="lu-control lu-control--icon"
+                >
+                  <Wrench size={14} aria-hidden="true" />
+                </button>
+                {toolsDropdownOpen && (
+                  <>
+                    <div className="fixed inset-0 z-40" onClick={() => setToolsDropdownOpen(false)} />
+                    <div ref={toolsMenuRef} style={toolsMenu.style} className={`absolute left-0 z-50 w-56 rounded-md studio-menu lu-elevated py-0.5 px-0.5 overflow-y-auto scrollbar-thin ${toolsMenu.nachOben ? 'bottom-full mb-0.5' : 'top-full mt-0.5'}`}>
+                      <PermissionOverrideBar onApproveAll={approveAllToolCalls} />
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
             composerActions={
               <>
                 {/* Documents (RAG), shown in both modes since A9. In
@@ -869,27 +889,6 @@ export function ChatView() {
                 {/* Plugins (Chat Tools + Caveman + Personas) */}
                 <PluginsDropdown openUpward agentTools={isAgentActive} />
 
-                {/* Tools: agent permission overrides (only when agent active) */}
-                {isAgentActive && (
-                  <div className="relative">
-                    <button
-                      onClick={() => setToolsDropdownOpen(!toolsDropdownOpen)}
-                      aria-expanded={toolsDropdownOpen}
-                      aria-label={uiText("Tools")} title={uiText("Tools")}
-                      className="lu-control lu-control--icon"
-                    >
-                      <Wrench size={13} aria-hidden="true" />
-                    </button>
-                    {toolsDropdownOpen && (
-                      <>
-                        <div className="fixed inset-0 z-40" onClick={() => setToolsDropdownOpen(false)} />
-                        <div ref={toolsMenuRef} style={toolsMenu.style} className={`absolute left-0 z-50 w-56 rounded-md studio-menu lu-elevated py-0.5 px-0.5 overflow-y-auto scrollbar-thin ${toolsMenu.nachOben ? 'bottom-full mb-0.5' : 'top-full mt-0.5'}`}>
-                          <PermissionOverrideBar onApproveAll={approveAllToolCalls} />
-                        </div>
-                      </>
-                    )}
-                  </div>
-                )}
               </>
             }
           />

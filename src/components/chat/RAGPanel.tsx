@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   FileText,
   File,
+  FolderOpen,
   Upload,
   Trash2,
   ToggleLeft,
@@ -91,7 +92,7 @@ export function RAGPanel({ conversationId, onClose }: Props) {
     )
   }
 
-  return <RAGPanelInner conversationId={conversationId} onClose={onClose} />
+  return <RAGPanelInner key={conversationId} conversationId={conversationId} onClose={onClose} />
 }
 
 function RAGPanelInner({ conversationId, onClose }: { conversationId: string; onClose?: () => void }) {
@@ -150,36 +151,56 @@ function RAGPanelInner({ conversationId, onClose }: { conversationId: string; on
       lastRetrievedChunksReactive: s.lastRetrievedChunks,
       embeddingPullProgress: s.embeddingPullProgress,
       embeddingInstallPrompt: s.embeddingInstallPrompt,
-      embeddingQueuedCount: s.embeddingQueuedFiles.length,
+      embeddingQueuedCount: s.embeddingQueuedFiles[conversationId]?.length ?? 0,
       retrievalError: s.retrievalError,
     }))
   )
 
   const [isDragging, setIsDragging] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [batch, setBatch] = useState<{ current: number; total: number } | null>(null)
   const [chunksExpanded, setChunksExpanded] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const folderInputRef = useRef<HTMLInputElement>(null)
+  const importing = useRef(false)
+  const busy = !!batch || isIndexing || pullingEmbeddingModel
 
   const handleFiles = useCallback(
-    async (files: FileList | File[]) => {
+    async (files: FileList, fromFolder = false) => {
+      if (busy || importing.current) return
+      const supported = Array.from(files).filter(file => /\.(pdf|docx|txt)$/i.test(file.name))
+      if (!supported.length) {
+        setError(uiText(fromFolder ? 'No PDF, DOCX or TXT files were found in this folder.' : 'Choose a PDF, DOCX or TXT file.'))
+        return
+      }
+      importing.current = true
       setError(null)
-      const fileArray = Array.from(files)
-
-      for (const file of fileArray) {
-        const ext = file.name.split('.').pop()?.toLowerCase()
-        if (!ext || !['pdf', 'docx', 'txt'].includes(ext)) {
-          setError('Unsupported file type: .' + ext)
-          continue
+      setBatch({ current: 0, total: supported.length })
+      const skipped = files.length - supported.length
+      let failures = 0
+      let firstError = ''
+      try {
+        for (const [index, file] of supported.entries()) {
+          try {
+            await uploadDocument(file)
+          } catch (err) {
+            failures++
+            firstError ||= `${file.webkitRelativePath || file.name}: ${err instanceof Error ? err.message : String(err)}`
+          }
+          setBatch({ current: index + 1, total: supported.length })
         }
-        try {
-          await uploadDocument(file)
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : String(err)
-          setError(msg)
-        }
+        const issues = [
+          failures ? uiText('Files that could not be added: {v0}.', { v0: failures }) : '',
+          skipped ? uiText('Unsupported files skipped: {v0}.', { v0: skipped }) : '',
+          firstError,
+        ].filter(Boolean).join(' ')
+        setError(issues || null)
+      } finally {
+        importing.current = false
+        setBatch(null)
       }
     },
-    [uploadDocument]
+    [busy, uploadDocument, uiText]
   )
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -200,7 +221,7 @@ function RAGPanelInner({ conversationId, onClose }: { conversationId: string; on
       e.stopPropagation()
       setIsDragging(false)
       if (e.dataTransfer.files.length > 0) {
-        handleFiles(e.dataTransfer.files)
+        void handleFiles(e.dataTransfer.files)
       }
     },
     [handleFiles]
@@ -208,8 +229,8 @@ function RAGPanelInner({ conversationId, onClose }: { conversationId: string; on
 
   const handleFileSelect = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
-      if (e.target.files && e.target.files.length > 0) {
-        handleFiles(e.target.files)
+      if (e.target.files?.length) {
+        void handleFiles(e.target.files, e.currentTarget === folderInputRef.current)
         e.target.value = ''
       }
     },
@@ -265,6 +286,7 @@ function RAGPanelInner({ conversationId, onClose }: { conversationId: string; on
               }
             }}
             className="p-1 rounded hover:bg-red-500/15 text-gray-500 dark:text-gray-400 hover:text-red-500 transition-colors"
+            disabled={busy}
             title={uiText("Clear all documents from this chat")}
             aria-label={uiText("Clear all documents")}
           >
@@ -367,6 +389,7 @@ function RAGPanelInner({ conversationId, onClose }: { conversationId: string; on
               <div className="flex gap-1.5 pt-0.5">
                 <button
                   onClick={() => installEmbeddingAndDrainQueue()}
+                  disabled={busy}
                   className="flex-1 px-2 py-1 rounded t-micro font-medium bg-gray-200 hover:bg-gray-300 dark:bg-white/10 dark:hover:bg-white/15 text-gray-800 dark:text-gray-100 transition-colors flex items-center justify-center gap-1"
                 >
                   <Download size={11} />{uiText(" Download")}</button>
@@ -458,7 +481,7 @@ function RAGPanelInner({ conversationId, onClose }: { conversationId: string; on
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          onClick={() => fileInputRef.current?.click()}
+          onClick={() => { if (!busy) fileInputRef.current?.click() }}
           className={
             'border-2 rounded-lg p-4 flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-colors ' +
             (isDragging
@@ -478,6 +501,15 @@ function RAGPanelInner({ conversationId, onClose }: { conversationId: string; on
           className="hidden"
           onChange={handleFileSelect}
         />
+        <button type="button" className="lu-control lu-control--outline mt-2 w-full" disabled={busy} onClick={() => folderInputRef.current?.click()}>
+          <FolderOpen size={14} aria-hidden="true" />
+          {uiText('Choose document folder')}
+        </button>
+        <input ref={folderInputRef} type="file" {...{ webkitdirectory: '' }} multiple className="hidden"
+          aria-label={uiText('Choose document folder')} onChange={handleFileSelect} />
+        {batch && batch.total > 1 && <p role="status" className="mt-2 t-micro tabular-nums">
+          {uiText('Processing documents: {v0}/{v1}', { v0: batch.current, v1: batch.total })}
+        </p>}
       </div>
 
       {/* Indexing progress */}
@@ -537,9 +569,12 @@ function RAGPanelInner({ conversationId, onClose }: { conversationId: string; on
             >
               {typeIcon(doc.type)}
               <div className="flex-1 min-w-0">
-                <p className="t-micro text-gray-700 dark:text-gray-200 truncate">
+                <p className="t-micro text-gray-700 dark:text-gray-200 truncate" title={doc.relativePath ?? doc.name}>
                   {doc.name}
                 </p>
+                {doc.relativePath && <p className="truncate text-[0.55rem] text-gray-500" title={doc.relativePath}>
+                  {doc.relativePath.slice(0, doc.relativePath.lastIndexOf('/'))}
+                </p>}
                 <p className="text-[0.55rem] text-gray-400">
                   {doc.chunkCount}{uiText(" chunks")}</p>
               </div>

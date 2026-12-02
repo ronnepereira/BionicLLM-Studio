@@ -23,6 +23,7 @@ export interface UploadOptions {
    * system stops the app in the background. The desktop never pauses.
    */
   trackPause?: boolean
+  conversationId?: string
 }
 
 export function useRAG(conversationId: string | null) {
@@ -193,7 +194,8 @@ export function useRAG(conversationId: string | null) {
 
   const uploadDocument = useCallback(
     async (file: File, options?: UploadOptions): Promise<DocumentMeta | null> => {
-      if (!conversationId) return null
+      const targetId = options?.conversationId ?? conversationId
+      if (!targetId) return null
       const trackPause = options?.trackPause ?? isMobile()
 
       const {
@@ -218,7 +220,7 @@ export function useRAG(conversationId: string | null) {
         // only one there, so a missing embedding model is an install offer and
         // never a question to Ollama.
         if (isManagedBuiltinActive() || !hasForeignBackends()) {
-          queueEmbeddingFile(file)
+          queueEmbeddingFile(targetId, file)
           setEmbeddingInstallPrompt(true)
           return null
         }
@@ -235,7 +237,7 @@ export function useRAG(conversationId: string | null) {
         // Model fires → on success the queued files replay automatically.
         const hasEmbedding = await ensureEmbeddingModel()
         if (!hasEmbedding) {
-          queueEmbeddingFile(file)
+          queueEmbeddingFile(targetId, file)
           setEmbeddingInstallPrompt(true)
           return null
         }
@@ -246,7 +248,7 @@ export function useRAG(conversationId: string | null) {
       // entry stays. If the app is closed in the middle, the entry is found
       // at the next start (ragStore, onRehydrateStorage).
       const controller = new AbortController()
-      const runId = trackPause ? useRAGStore.getState().beginIndexRun(conversationId, file) : null
+      const runId = trackPause ? useRAGStore.getState().beginIndexRun(targetId, file) : null
       let wentToBackground = false
       const onHide = () => {
         if (typeof document !== "undefined" && document.visibilityState === "hidden") wentToBackground = true
@@ -277,7 +279,7 @@ export function useRAG(conversationId: string | null) {
             )
           }
           added = true
-          addDocument(conversationId, meta)
+          addDocument(targetId, meta)
           addChunks(chunks)
           // Phone only: a document only helps when the search is on, and it
           // has to be on in the same handover. The documents page switched it
@@ -285,8 +287,8 @@ export function useRAG(conversationId: string | null) {
           // for the reading had already read "Document Chat is off" and
           // answered without the file (first file of a chat, 3 of 3). A
           // desktop keeps its own switch in the panel.
-          if (isMobile() && !useRAGStore.getState().ragEnabled[conversationId]) {
-            useRAGStore.getState().setRagEnabled(conversationId, true)
+          if (isMobile() && !useRAGStore.getState().ragEnabled[targetId]) {
+            useRAGStore.getState().setRagEnabled(targetId, true)
           }
         }
         const result = await indexDocument(
@@ -303,7 +305,7 @@ export function useRAG(conversationId: string | null) {
         // a full disk IndexedDB can refuse every write until the app restarts (D-VW, check of package 17): the
         // row said "1 passage" for passages that were nowhere, and after a restart the document was gone.
         if (isMobile() && !(await chunksKept(meta.id))) {
-          useRAGStore.getState().removeDocument(conversationId, meta.id)
+          useRAGStore.getState().removeDocument(targetId, meta.id)
           throw Object.assign(new Error(MOBILE_TEXT.documentNotKept.replace("{name}", meta.name)), { code: "not_saved" })
         }
 
@@ -323,9 +325,9 @@ export function useRAG(conversationId: string | null) {
       } finally {
         if (runId) {
           if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onHide)
-          if (paused) useRAGStore.getState().pauseIndexRun(conversationId, runId)
-          else if (failure) useRAGStore.getState().failIndexRun(conversationId, runId, failure)
-          else useRAGStore.getState().endIndexRun(conversationId, runId)
+          if (paused) useRAGStore.getState().pauseIndexRun(targetId, runId)
+          else if (failure) useRAGStore.getState().failIndexRun(targetId, runId, failure)
+          else useRAGStore.getState().endIndexRun(targetId, runId)
         }
         indexAbortRef.current = null
         setIndexing(false)
@@ -372,30 +374,26 @@ export function useRAG(conversationId: string | null) {
    * (extraction failures, bogus PDFs) reuses the same surface.
    */
   const installEmbeddingAndDrainQueue = useCallback(async (): Promise<void> => {
-    const { setEmbeddingInstallPrompt, clearEmbeddingQueue } = useRAGStore.getState()
+    const { setEmbeddingInstallPrompt, takeEmbeddingQueue } = useRAGStore.getState()
     const ok = await pullEmbeddingModel()
     setEmbeddingInstallPrompt(false)
     if (!ok) return // error surfaced via console; user sees status in progress card
-    // Drain queue — copy first because uploadDocument doesn't touch the
-    // queue, but a stale snapshot is safer than reading state mid-loop.
-    const queue = [...useRAGStore.getState().embeddingQueuedFiles]
-    clearEmbeddingQueue()
-    for (const queued of queue) {
-      try {
-        await uploadDocument(queued)
-      } catch (err) {
-        // RAGPanel already handles per-file error display via its own
-        // setError when the upload throws — log here for diagnostics only.
-        log.error("[EmbeddingDrain] queued file failed", { name: queued.name, err })
+    for (const targetId of Object.keys(useRAGStore.getState().embeddingQueuedFiles)) {
+      for (const queued of takeEmbeddingQueue(targetId)) {
+        try {
+          await uploadDocument(queued, { conversationId: targetId })
+        } catch (err) {
+          log.error("[EmbeddingDrain] queued file failed", { name: queued.name, err })
+        }
       }
     }
   }, [pullEmbeddingModel, uploadDocument])
 
   const cancelEmbeddingInstall = useCallback(() => {
-    const { setEmbeddingInstallPrompt, clearEmbeddingQueue } = useRAGStore.getState()
+    const { setEmbeddingInstallPrompt, takeEmbeddingQueue } = useRAGStore.getState()
     setEmbeddingInstallPrompt(false)
-    clearEmbeddingQueue()
-  }, [])
+    if (conversationId) takeEmbeddingQueue(conversationId)
+  }, [conversationId])
 
   const removeDoc = useCallback(
     (docId: string) => {

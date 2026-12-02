@@ -942,6 +942,7 @@ async function builtDocument(
   const meta: DocumentMeta = {
     id: docId,
     name: file.name,
+    relativePath: file.webkitRelativePath || undefined,
     type: file.name.split(".").pop()?.toLowerCase() as "pdf" | "docx" | "txt",
     size: file.size,
     addedAt: Date.now(),
