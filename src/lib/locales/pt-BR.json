@@ -5842,7 +5842,7 @@
   "Use the selected model": "Usar o modelo selecionado",
   "Always use the default model (ignore the client model)": "Usar sempre o modelo padrão (ignorar o modelo do cliente)",
   "Local API: http://127.0.0.1:17863 · connection instructions in docs/external-agent.md": "API local: http://127.0.0.1:17863 · instruções de conexão em docs/external-agent.md",
-  "Local engine source updates": "Atualizações do motor local pela fonte",
+  "Local engine source updates": "Atualizações do BU Engine",
   "Plugin updates": "Atualizações de plugins",
   "Background work and external agent": "Segundo plano e agente externo",
   "Enable an AI backend in Settings to list models.": "Habilite um mecanismo de IA nas Configurações para listar os modelos.",

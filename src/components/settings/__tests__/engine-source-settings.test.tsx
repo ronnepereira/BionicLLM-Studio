@@ -1,36 +1,58 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { EngineSourceSettings } from '../EngineSourceSettings'
-import { useSettingsStore } from '../../../stores/settingsStore'
 import { backendCall } from '../../../api/backend'
+import { useComponentUpdateStore } from '../../../stores/componentUpdateStore'
+import { useVoiceSessionStore } from '../../../stores/voiceSessionStore'
+
 vi.mock('../../../api/backend', () => ({ backendCall: vi.fn() }))
+
+const cuda = { backend: 'cuda-13.5', label: 'CUDA 13.5', bytes: 630000000 }
+const vulkan = { backend: 'vulkan', label: 'Vulkan', bytes: 40000000 }
+const current = { tag: 'b9949', backend: cuda.backend, commit: 'abc', directory: 'engine' }
+const newEngine = { ...current, tag: 'b12470', commit: 'def', directory: 'staged' }
+
+beforeEach(() => {
+  useComponentUpdateStore.setState(useComponentUpdateStore.getInitialState())
+  useVoiceSessionStore.setState({ phase: 'idle' })
+})
 afterEach(() => { cleanup(); vi.clearAllMocks() })
-it('downloads CUDA with the selected release and requires explicit activation', async () => {
-  useSettingsStore.getState().updateSettings({ language: 'pt-BR' })
+
+function mockEngine(options = [cuda, vulkan]) {
+  let installed = current
   vi.mocked(backendCall).mockImplementation(async (command) => {
-    if (command === 'engine_source_status') return { active: null, bundledTag: 'b9949', bundledCommit: 'abc' }
-    if (command === 'engine_package_catalog') return { tag: 'b12470', options: [{ backend: 'cuda-13.5', label: 'CUDA 13.5', bytes: 630000000 }, { backend: 'vulkan', label: 'VULKAN', bytes: 40000000 }] }
-    if (command === 'engine_package_download') return { tag: 'b12470', backend: 'cuda-13.5', commit: 'def', directory: 'staged' }
+    if (command === 'engine_source_status') return { active: installed, bundledTag: 'b9949', bundledCommit: 'abc' }
+    if (command === 'engine_package_catalog') return { tag: newEngine.tag, options }
+    if (command === 'engine_package_download') return newEngine
+    if (command === 'engine_source_activate') installed = newEngine
     return null
   })
+}
+
+it('downloads and activates the package matching the installed acceleration in one click', async () => {
+  mockEngine()
   render(<EngineSourceSettings />)
-  fireEvent.click(screen.getByRole('button', { name: 'Verificar versão mais recente' }))
-  await waitFor(() => expect(screen.getByRole('option', { name: /CUDA 13.5/ })).toBeTruthy())
-  fireEvent.change(screen.getByRole('combobox', { name: 'Aceleração' }), { target: { value: 'cuda-13.5' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Baixar pacote oficial' }))
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Ativar b12470 · CUDA-13.5' })).toBeTruthy())
-  expect(backendCall).toHaveBeenCalledWith('engine_package_download', { tag: 'b12470', backend: 'cuda-13.5' })
-  expect(vi.mocked(backendCall).mock.calls.some(([command]) => command === 'engine_source_build' || command === 'engine_source_activate')).toBe(false)
-  fireEvent.click(screen.getByRole('button', { name: 'Ativar b12470 · CUDA-13.5' }))
-  await waitFor(() => expect(backendCall).toHaveBeenCalledWith('engine_source_activate', { rollback: false }))
+  fireEvent.click(screen.getByRole('button', { name: 'Verificar atualizações' }))
+  const install = await screen.findByRole('button', { name: /Baixar e usar/ })
+  expect(screen.queryByRole('combobox')).toBeNull()
+  expect(screen.queryByText(/avançado/i)).toBeNull()
+  fireEvent.click(install)
+  await screen.findByText('O BU Engine está atualizado.')
+  expect(backendCall).toHaveBeenCalledWith('engine_package_download', { tag: newEngine.tag, backend: cuda.backend })
+  expect(backendCall).toHaveBeenCalledWith('engine_source_activate', { rollback: false })
 })
-it('does not offer a stale package after the tag changes', async () => {
-  useSettingsStore.getState().updateSettings({ language: 'en' })
-  vi.mocked(backendCall).mockImplementation(async command => command === 'engine_source_status' ? { active: null } : { tag: 'b123', options: [{ backend: 'cpu', label: 'CPU', bytes: 100 }] })
+
+it('asks which package to use when current acceleration is unavailable and waits for active work', async () => {
+  mockEngine([vulkan])
+  useVoiceSessionStore.setState({ phase: 'live' })
   render(<EngineSourceSettings />)
-  fireEvent.click(screen.getByRole('button', { name: 'Check latest version' }))
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Download official package' })).toBeTruthy())
-  fireEvent.change(screen.getByRole('textbox', { name: 'Official source tag' }), { target: { value: 'b999' } })
-  expect(screen.queryByRole('button', { name: 'Download official package' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Verificar atualizações' }))
+  const install = await screen.findByRole<HTMLButtonElement>('button', { name: /Baixar e usar/ })
+  expect(install.disabled).toBe(true)
+  fireEvent.change(screen.getByRole('combobox', { name: 'Escolher aceleração' }), { target: { value: vulkan.backend } })
+  fireEvent.click(install)
+  await screen.findByText(/será ativada quando as tarefas terminarem/)
+  await waitFor(() => expect(backendCall).toHaveBeenCalledWith('engine_package_download', { tag: newEngine.tag, backend: vulkan.backend }))
+  expect(vi.mocked(backendCall).mock.calls.some(([command]) => command === 'engine_source_activate')).toBe(false)
 })

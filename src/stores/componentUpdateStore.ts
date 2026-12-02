@@ -20,18 +20,19 @@ export interface PackageCatalog { tag: string; options: PackageOption[] }
 interface PluginTarget { id: string; name: string; package: string; sourceKind: 'npm' | 'pypi' }
 interface PluginStatus { target: PluginTarget; installed: string | null; latest: string; available: boolean }
 interface Manifest { version: string; tarball: string; source: string; nodeRange: string }
-type Activity = { name: string; phase: 'download' | 'validate' | 'activate' | 'build' }
+type Activity = { name: string; phase: 'download' | 'validate' | 'activate' }
 
 export const useComponentUpdateStore = create<{
   engine: EngineStatus | null
   catalog: PackageCatalog | null
   candidate: EngineVersion | null
+  manualEnginePending: boolean
   plugins: Record<string, PluginStatus>
   activity: Activity | null
   progress: number | null
   appInstallAt?: number
   error: string
-}>()(() => ({ engine: null, catalog: null, candidate: null, plugins: {}, activity: null, progress: null, error: '' }))
+}>()(() => ({ engine: null, catalog: null, candidate: null, manualEnginePending: false, plugins: {}, activity: null, progress: null, error: '' }))
 
 const state = useComponentUpdateStore.getState
 const set = useComponentUpdateStore.setState
@@ -124,24 +125,40 @@ async function listenDownload(event: string) {
   } catch { /* Show the indeterminate indicator when native progress is unavailable. */ }
 }
 
-export function stageEngine(tag: string, backend: string, source = false) {
-  return runActivity('BU Engine', source ? 'build' : 'download', async () => {
+function stageEngine(tag: string, backend: string) {
+  return runActivity('BU Engine', 'download', async () => {
     set({ candidate: null })
-    const unlisten = source ? undefined : await listenDownload('bionic-engine-download')
+    const unlisten = await listenDownload('bionic-engine-download')
     try {
-      const candidate = await backendCall<EngineVersion>(source ? 'engine_source_build' : 'engine_package_download', { tag, backend })
+      const candidate = await backendCall<EngineVersion>('engine_package_download', { tag, backend })
       set({ candidate })
     } finally { unlisten?.() }
   })
 }
 
-export function activateEngine(rollback: boolean) {
+function activateEngine() {
   return runActivity('BU Engine', 'activate', async () => {
     requireIdle()
-    await backendCall('engine_source_activate', { rollback })
+    await backendCall('engine_source_activate', { rollback: false })
     set({ candidate: null })
     await refreshEngineStatus()
   })
+}
+
+async function finishManualEngineUpdate() {
+  if (!state().manualEnginePending || state().activity || !updateWorkIsIdle()
+    || useUpdateStore.getState().downloadStatus === 'installing') return
+  set({ manualEnginePending: false })
+  await activateEngine()
+}
+
+export async function installEngineUpdate(tag: string, backend: string) {
+  if (state().manualEnginePending || state().activity) return
+  const candidate = state().candidate
+  const alreadyStaged = candidate?.tag === tag && candidate.backend === backend
+  if (!alreadyStaged && !(await stageEngine(tag, backend))) return
+  set({ manualEnginePending: true, error: '' })
+  await finishManualEngineUpdate()
 }
 
 export function updatePlugin(status: PluginStatus, automatic = false) {
@@ -248,6 +265,10 @@ export async function pollComponentUpdates() {
       if (state().appInstallAt) set({ appInstallAt: undefined })
     }
     if (!updateWorkIsIdle() || state().activity || app.downloadStatus === 'installing') return
+    if (state().manualEnginePending) {
+      await finishManualEngineUpdate()
+      return
+    }
     if (appReady) {
       if (app.downloadStatus === 'idle') { void app.downloadUpdate(); return }
       if (app.downloadStatus === 'downloaded') {
@@ -269,7 +290,7 @@ export async function pollComponentUpdates() {
         if (!candidate && !(await stageEngine(available.tag, backend))) { attempted.add(key); return }
         if (updateWorkIsIdle() && useSettingsStore.getState().settings.engineAutoUpdate) {
           attempted.add(key)
-          await activateEngine(false)
+          await activateEngine()
         }
         return
       }

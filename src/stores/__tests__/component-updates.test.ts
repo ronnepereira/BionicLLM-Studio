@@ -53,6 +53,12 @@ it('only schedules automatic app installation after opting in and waiting for id
     vi.setSystemTime(Date.now() + 31_000)
     await pollComponentUpdates()
     expect(install).toHaveBeenCalledOnce()
+
+    useUpdateStore.setState({ updateAvailable: false })
+    useComponentUpdateStore.setState({ manualEnginePending: true })
+    await pollComponentUpdates()
+    expect(backendCall).toHaveBeenCalledWith('engine_source_activate', { rollback: false })
+    expect(useComponentUpdateStore.getState().manualEnginePending).toBe(false)
   } finally {
     vi.useRealTimers()
   }
