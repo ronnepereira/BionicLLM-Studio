@@ -1,7 +1,7 @@
 <p align="center">
   <img src="docs/screenshots/image_6ba72ad9.jpg" alt="BionicLLM Studio Banner" width="100%">
 </p>
-# BionicLLM Studio
+BionicLLM Studio
 
 Estúdio desktop de IA para conversar com modelos locais ou na nuvem, usar agentes, trabalhar com código e gerar imagens e vídeos.
 
