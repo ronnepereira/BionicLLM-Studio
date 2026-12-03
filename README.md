@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.png" alt="BionicLLM Studio Banner" width="100%">
+  <img src="docs/screenshots/banner.png" alt="BionicLLM Studio Banner" width="100%">
 </p>
 # BionicLLM Studio
 
