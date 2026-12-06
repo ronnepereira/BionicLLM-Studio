@@ -4,18 +4,21 @@
  */
 
 import { toolRegistry, DEFAULT_PERMISSIONS } from './mcp'
+import { SKILL_LOOKUP_TOOL } from './mcp/skill-tools'
 import type { AgentToolDef, OllamaTool } from '../types/agent-mode'
 import type { ToolArgs } from './mcp/types'
 
 // ── Legacy exports (delegate to new registry) ─────────────────
 
 /** @deprecated Use toolRegistry.getAll() */
-export const AGENT_TOOL_DEFS: AgentToolDef[] = toolRegistry.getAll().map((t) => ({
-  name: t.name,
-  description: t.description,
-  parameters: t.inputSchema,
-  permission: DEFAULT_PERMISSIONS[t.category] === 'auto' ? 'auto' as const : 'confirm' as const,
-}))
+export const AGENT_TOOL_DEFS: AgentToolDef[] = toolRegistry.getAll()
+  .filter(tool => tool.name !== SKILL_LOOKUP_TOOL)
+  .map((t) => ({
+    name: t.name,
+    description: t.description,
+    parameters: t.inputSchema,
+    permission: DEFAULT_PERMISSIONS[t.category] === 'auto' ? 'auto' as const : 'confirm' as const,
+  }))
 
 /** @deprecated Use toolRegistry.toOllamaTools(permissions) */
 export function getOllamaTools(): OllamaTool[] {

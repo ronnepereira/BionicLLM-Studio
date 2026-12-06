@@ -1,4 +1,5 @@
 import { registerStudioTools } from './studio-tools'
+import { registerSkillLookup } from './skill-tools'
 // Built-in tool definitions + executors — replaces hardcoded AGENT_TOOL_DEFS
 
 import type { JSONSchemaProp, MCPToolDefinition, ToolArgs } from './types'
@@ -2405,7 +2406,10 @@ const EXECUTOR_MAP: Record<
 }
 
 export function registerBuiltinTools(registry: ToolRegistry) {
-  if (!isMobile()) registerStudioTools(registry)
+  if (!isMobile()) {
+    registerStudioTools(registry)
+    registerSkillLookup(registry)
+  }
   registry.registerBuiltin({ name: 'conversation_search', source: 'builtin', category: 'system',
     description: 'Search original messages in this conversation, including history represented by a compact summary. Use to recover exact earlier instructions, decisions or details instead of guessing.',
     inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'Words or phrase to find in the original history' } }, required: ['query'] },

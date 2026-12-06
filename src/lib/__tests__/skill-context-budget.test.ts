@@ -39,3 +39,54 @@ describe('skills follow model capacity instead of a fixed character ceiling', ()
     expect(appendSkillInstructions('Base', skills.map(s => ({ ...s, enabled: false })), { local: false, tokens: 1 })).toBe('Base')
   })
 })
+
+describe('skills loaded on demand', () => {
+  const defaults: StudioSkill = {
+    id: 'default', name: 'App template', instructions: 'APP-TEMPLATE', enabled: true, templateId: 'writing',
+  }
+  const video: StudioSkill = {
+    id: 'video', name: 'Remotion Rendering', description: 'Create video and animation using React compositions',
+    instructions: 'RENDER-COMPOSITION', enabled: true,
+  }
+  const sheets: StudioSkill = {
+    id: 'sheets', name: 'Excel Spreadsheet', description: 'Create and audit spreadsheets', instructions: 'SPREADSHEET-WORKFLOW', enabled: true,
+  }
+  const library = Array.from({ length: 48 }, (_, index): StudioSkill => ({
+    id: `skill-${index}`, name: `Unrelated guide ${index}`, description: 'Workout schedules',
+    instructions: 'UNRELATED-CONTENT '.repeat(2500), enabled: true,
+  }))
+  it('loads a relevant skill from a large enabled catalog', () => {
+    const body = appendSkillInstructions('Base', [...library, sheets, video, defaults], {
+      local: true, tokens: 1000, query: { current: 'Crie um vídeo com animação em React.' },
+    })
+    expect(body).toContain('RENDER-COMPOSITION')
+    expect(body).not.toContain('APP-TEMPLATE')
+    expect(body).not.toContain('SPREADSHEET-WORKFLOW')
+    expect(body).not.toContain('UNRELATED-CONTENT')
+  })
+  it('keeps a follow-up on topic and ignores previous topics for a new request', () => {
+    const pool = [video, sheets]
+    const previous = 'Crie um vídeo com Remotion.'
+    expect(appendSkillInstructions('Base', pool, { local: false, tokens: 1000, query: { current: 'E em 1080p?', previous } }))
+      .toContain('RENDER-COMPOSITION')
+    expect(appendSkillInstructions('Base', pool, { local: false, tokens: 1000, query: { current: 'Bom dia', previous } }))
+      .toBe('Base')
+  })
+  it('does not load a disabled skill even when requested by name', () => {
+    expect(appendSkillInstructions('Base', [{ ...video, enabled: false }], {
+      local: true, tokens: 1000, query: { current: 'Use Remotion Rendering.' },
+    })).toBe('Base')
+  })
+  it('fits a relevant local skill based on tokens and reports overflow only for matches', () => {
+    const omitted: string[][] = []
+    const body = appendSkillInstructions('Base', [video, ...library], {
+      local: true, tokens: 20, query: { current: 'Use Remotion Rendering.' }, onOmitted: names => omitted.push(names),
+    })
+    expect(body).toBe('Base')
+    expect(omitted).toEqual([[video.name]])
+    const longSkill = { ...video, instructions: 'Render video. '.repeat(2500) + 'END-OF-SKILL' }
+    expect(appendSkillInstructions('Base', [longSkill], {
+      local: true, tokens: 12000, query: { current: 'Use Remotion Rendering.' },
+    })).toContain('END-OF-SKILL')
+  })
+})

@@ -1,4 +1,5 @@
 import { skillBudgetForModel } from '../../lib/skill-model-budget'
+import { SKILL_LOOKUP_TOOL } from '../mcp/skill-tools'
 /**
  * Phase 13 (v2.4.0), Sub-agent delegation.
  *
@@ -514,7 +515,7 @@ export async function defaultSubAgentRunner(
   const tools: MCPToolDefinition[] = toolRegistry
     .getAll()
     // A sub-agent runs without the user watching: no settings changes (A11).
-    .filter((t) => t.name !== DELEGATE_TASK_TOOL_DEF.name && !isSettingsToolName(t.name))
+    .filter((t) => t.name !== DELEGATE_TASK_TOOL_DEF.name && t.name !== SKILL_LOOKUP_TOOL && !isSettingsToolName(t.name))
     .filter((t) => !options.session || (!t.name.startsWith('studio_') && !['run_workflow', 'message_agent', 'check_tasks'].includes(t.name)))
   if (options.session) tools.push(STUDIO_AGENT_REPORT)
 
@@ -528,7 +529,7 @@ export async function defaultSubAgentRunner(
   const initialMessages: ChatMessage[] = [
     {
       role: 'system',
-      content: (await inheritedSubAgentPrompt(laufmodell, options.run)) + (options.session?.instructions
+      content: (await inheritedSubAgentPrompt(laufmodell, goal, options.run)) + (options.session?.instructions
         ? `\n\nCurrent saved-agent role and instructions:\n${options.session.instructions}\nUse studio_agent_report alone when this stage is verified, needs changes, or requires user input.` : ''),
     },
     {
@@ -779,13 +780,17 @@ export async function startBackgroundAgent(args: { goal: string; model: string }
   return taskId
 }
 
-async function inheritedSubAgentPrompt(model: string, run?: AgentRunContext): Promise<string> {
+async function inheritedSubAgentPrompt(model: string, goal: string, run?: AgentRunContext): Promise<string> {
   const [{ useChatStore }, { useSkillStore }, { appendSkillInstructions }, { appendAgentInstructions }, { useSettingsStore }, { withAssistantIdentity }] = await Promise.all([
     import('../../stores/chatStore'), import('../../stores/skillStore'), import('../../lib/skills'), import('../../lib/agent-profiles'),
     import('../../stores/settingsStore'), import('../../lib/assistant-identity'),
   ])
   const conversation = useChatStore.getState().conversations.find(c => c.id === run?.conversationId)
-  return withAssistantIdentity(appendSkillInstructions(appendAgentInstructions(buildSubAgentSystemPrompt(), conversation?.agentInstructions), useSkillStore.getState().skills, await skillBudgetForModel(model)), useSettingsStore.getState().settings)
+  const budget = await skillBudgetForModel(model)
+  const instructions = appendAgentInstructions(buildSubAgentSystemPrompt(), conversation?.agentInstructions)
+  return withAssistantIdentity(appendSkillInstructions(instructions, useSkillStore.getState().skills, {
+    ...budget, query: { current: goal },
+  }), useSettingsStore.getState().settings)
 }
 
 function buildExecutor(

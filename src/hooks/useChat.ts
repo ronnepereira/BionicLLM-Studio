@@ -1247,7 +1247,7 @@ export function useChat() {
     const { personas, activePersonaId } = useSettingsStore.getState()
     let systemPrompt: string
     try {
-      systemPrompt = buildChatSystemPrompt(withChatPersona(conv, personas, activePersonaId), settings.personasEnabled !== false, useSkillStore.getState().skills, settings, await skillBudgetForModel(activeModel, { conversationId: convId, beforeId: assistantMessage.id }))
+      systemPrompt = buildChatSystemPrompt(withChatPersona(conv, personas, activePersonaId), settings.personasEnabled !== false, useSkillStore.getState().skills, settings, await skillBudgetForModel(activeModel, { conversationId: convId, beforeId: assistantMessage.id, text: content }))
     } catch (error) {
       useChatStore.getState().updateMessageContent(convId, assistantMessage.id, errorText(error))
       return

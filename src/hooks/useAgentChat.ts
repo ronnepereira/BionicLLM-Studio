@@ -1,4 +1,5 @@
 import { skillBudgetForModel } from '../lib/skill-model-budget'
+import { includeSkillLookup, prepareSkillLookup, SKILL_LOOKUP_TOOL } from '../api/mcp/skill-tools'
 import { sendWindowFor } from '../lib/model-send-window'
 import { useRef, useState, useCallback, useEffect } from 'react'
 import { frameFlush } from '../lib/frame-flush'
@@ -1091,7 +1092,14 @@ export function useAgentChat() {
     // full rationale (Devil's Advocate hijack bug).
     // GH #170: the persona of THIS chat, the one its Plugins menu names.
     const { personas, activePersonaId } = useSettingsStore.getState()
-    let systemPrompt = buildChatSystemPrompt(withChatPersona(conv, personas, activePersonaId), settings.personasEnabled !== false, useSkillStore.getState().skills, settings, await skillBudgetForModel(activeModel, { conversationId: convId, beforeId: assistantMessage.id }))
+    const skillBudget = await skillBudgetForModel(activeModel, { conversationId: convId, beforeId: assistantMessage.id, text: userContent })
+    const skills = useSkillStore.getState().skills
+    const permissions = usePermissionStore.getState().getEffectivePermissions(convId)
+    const skillLookup = !opts?.curatedTools && skills.some(skill => skill.enabled)
+      ? toolRegistry.getAvailableTools(permissions).find(tool => tool.name === SKILL_LOOKUP_TOOL)
+      : undefined
+    if (skillLookup) prepareSkillLookup(run, skillBudget.tokens, !!settings.smallModelMode)
+    let systemPrompt = buildChatSystemPrompt(withChatPersona(conv, personas, activePersonaId), settings.personasEnabled !== false, skillLookup ? [] : skills, settings, skillBudget)
     const acceptsClarification = !isMobile() && !opts?.loop && !opts?.hiddenUser
     if (acceptsClarification) systemPrompt += '\n\n' + CHAT_QUESTION_PROMPT
     // Phone only (the rest of N2): the question is on the disk before a
@@ -1185,9 +1193,6 @@ export function useAgentChat() {
       // Memory injection is non-critical
     }
 
-    // Get effective permissions for this conversation
-    const permissions = usePermissionStore.getState().getEffectivePermissions(convId!)
-
     // Chat-Tools mode: restrict the catalog to the curated allow-list so the
     // model in plain chat only ever sees the 5 chat tools (and small models
     // aren't drowned in the full ~24-tool set).
@@ -1205,7 +1210,7 @@ export function useAgentChat() {
     const localMediaOff = useSettingsStore.getState().settings.appMode === 'cloud'
     // The settings pair rides only on a turn about settings (A11).
     const toolMatchesCurated = (name: string) =>
-      (!curated || curated.includes(name)) && !(opts?.readOnly && !allowedInReadOnlyTurn(name)) && !(screenByTaskOnly && name === COMPUTER_USE_TOOL_NAME)
+      (name !== SKILL_LOOKUP_TOOL || !!skillLookup) && (!curated || curated.includes(name)) && !(opts?.readOnly && !allowedInReadOnlyTurn(name)) && !(screenByTaskOnly && name === COMPUTER_USE_TOOL_NAME)
       && !(localMediaOff && isMediaTool(name))
       && (opts?.settingsTools === true || !isSettingsToolName(name))
     // Cloud mode AND Create in chat released for the account. Without the
@@ -1218,9 +1223,11 @@ export function useAgentChat() {
     // about settings.
     const withCreateTools = <T extends { name: string }>(chosen: T[], all: T[]): T[] => {
       const extra = (n: string) => (opts?.createTools && isCreateToolName(n)) || (opts?.settingsTools && isSettingsToolName(n))
-      return opts?.createTools || opts?.settingsTools
+      const tools = opts?.createTools || opts?.settingsTools
         ? [...chosen, ...all.filter((t) => extra(t.name) && toolMatchesCurated(t.name) && !chosen.some((c) => c.name === t.name))]
         : chosen
+      // Skill lookup uses the same MCP shape as the other selected definitions.
+      return includeSkillLookup(tools, skillLookup ? all.find(tool => tool.name === SKILL_LOOKUP_TOOL) : undefined)
     }
 
     // ── Die Werkzeugliste fuer den Rueckfallweg ─────────────────────────────

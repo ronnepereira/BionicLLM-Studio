@@ -1,4 +1,5 @@
 import { estimateTokens } from './token-estimate'
+import { selectSkillsForTurn, type SkillQuery } from './skill-retrieval'
 import type { SkillCategory } from './skill-categories'
 // Storage guard, independent of any model context window.
 export const SKILL_TEXT_LIMIT = 4_000_000
@@ -7,6 +8,7 @@ export const ACTIVE_SKILL_TEXT_LIMIT = 32_000
 export interface SkillPromptBudget {
   tokens: number
   local: boolean
+  query?: SkillQuery
   onOmitted?: (names: string[]) => void
 }
 
@@ -68,12 +70,14 @@ export function parseSkillMarkdown(markdown: string, filename: string): Pick<Stu
 
 /** Called only for a human-facing turn, never format-constrained helper calls. */
 export function appendSkillInstructions(base: string, skills: readonly StudioSkill[], budget?: SkillPromptBudget): string {
-  const active = skills.filter(skill => skill.enabled)
+  const enabled = skills.filter(skill => skill.enabled)
+  const active = budget?.query ? selectSkillsForTurn(enabled, budget.query) : enabled
   if (!active.length) return base
-  const heading = '\n\n## Habilidades ativadas pelo usuário\nEstas instruções não concedem permissões de ferramentas nem dispensam confirmações.'
+  const title = budget?.query ? 'Habilidades selecionadas para este pedido' : 'Habilidades ativadas pelo usuário'
+  const heading = `\n\n## ${title}\nEstas instruções não concedem permissões de ferramentas nem dispensam confirmações.`
   const section = (skill: StudioSkill) => `\n\n### ${JSON.stringify(skill.name)}\n${skill.instructions}`
   const local = budget?.local ?? true
-  if (!budget?.onOmitted) {
+  if (!budget?.query && !budget?.onOmitted) {
     const prompt = base + heading + active.map(section).join('')
     if ((local && active.reduce((sum, skill) => sum + skill.instructions.length, 0) > ACTIVE_SKILL_TEXT_LIMIT)
         || (budget && estimateTokens(prompt) > budget.tokens)) {
@@ -88,7 +92,7 @@ export function appendSkillInstructions(base: string, skills: readonly StudioSki
   for (const skill of active) {
     const nextChars = skillChars + skill.instructions.length
     const prefix = prompt === base ? base + heading : prompt
-    if (local && nextChars > ACTIVE_SKILL_TEXT_LIMIT) {
+    if (!budget.query && local && nextChars > ACTIVE_SKILL_TEXT_LIMIT) {
       omitted.push(skill.name)
       continue
     }
@@ -100,6 +104,6 @@ export function appendSkillInstructions(base: string, skills: readonly StudioSki
     prompt = candidate
     skillChars = nextChars
   }
-  if (omitted.length) budget.onOmitted(omitted)
+  if (omitted.length) budget.onOmitted?.(omitted)
   return prompt
 }

@@ -534,6 +534,7 @@
   "Activate": "Ativar",
   "Active persona is available in every chat. Switch it on per chat in the Plugins menu.": "A persona ativa está disponível em todos os chats. Ative-o por chat no menu Plugins.",
   "Active schedule": "Agenda ativa",
+  "Enabled skills are available for lookup. Chat chooses matches for each request. Agent and Code can look up a skill during the task.": "As habilidades ativas ficam disponíveis para consulta. O Chat seleciona as que combinam com o pedido. Agente e Código podem buscar uma habilidade durante a tarefa.",
   "Active skills guide new Chat, Agent and Code turns. Tool permissions and confirmations still apply.": "As habilidades ativas orientam as próximas respostas no Chat, no Agente e no Código. As permissões e confirmações das ferramentas continuam valendo.",
   "Active": "Ativo",
   "Add Axum + Tokio + tracing": "Adicionar Axum + Tokio + rastreamento",

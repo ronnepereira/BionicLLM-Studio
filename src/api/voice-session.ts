@@ -24,6 +24,7 @@ import { beginAgentRun, endAgentRun, renderWorkspaceSection } from './agent-cont
 import type { AgentRunContext } from './agent-context'
 import { resolveWorkspace } from './agents/workspace-resolve'
 import { toolRegistry } from './mcp'
+import { SKILL_LOOKUP_TOOL } from './mcp/skill-tools'
 import { isSettingsToolName } from '../lib/settings-tool-names'
 import type { MCPToolDefinition } from './mcp/types'
 import { resolveVoiceBrain, describeVoiceBrain, takesTheEngineFrom, VoiceBrainError } from './voice-brain'
@@ -342,7 +343,7 @@ function selectTools(brain: VoiceBrain, conversationId: string, run: AgentRunCon
   // The agent chat's catalog: everything a permission does not block, without
   // the plan tool unless a plan was asked for (nobody asked for one yet).
   let defs = gatePlanTool(
-    toolRegistry.getAvailableTools(categories),
+    toolRegistry.getAvailableTools(categories).filter(tool => tool.name !== SKILL_LOOKUP_TOOL),
     planToolAllowed({ mode: null, userText: '', todos: [] }),
   // Nobody sees a card while speaking: no settings changes by voice (A11).
   ).filter((tool) => TOOL_NAME.test(tool.name) && !isSettingsToolName(tool.name) && voiceToolLevel(tool.name, toolRegistry, permissions(), run) !== 'blocked')

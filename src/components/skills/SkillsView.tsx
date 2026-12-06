@@ -142,7 +142,7 @@ export function SkillsView() {
             <button className={button} onClick={() => fileRef.current?.click()}><Upload size={15} />{text('Import Markdown')}</button>
             <input type="file" accept=".md,text/markdown" className="sr-only" ref={fileRef} onChange={e => { void importFile(e.target.files?.[0]) }} aria-label={text('Import skill file')} />
           </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400">{text('Active skills guide new Chat, Agent and Code turns. Tool permissions and confirmations still apply.')} Na nuvem, o orçamento acompanha o contexto do modelo; no modo local, as instruções ativas usam até 32.000 caracteres. Se não couberem, o app avisa antes de enviar.</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">{text('Enabled skills are available for lookup. Chat chooses matches for each request. Agent and Code can look up a skill during the task.')}</p>
           {editing !== undefined && <form className={`${panel} space-y-3`} onSubmit={e => { e.preventDefault(); save() }}>
             <label className="block text-sm">{text('Name')}<input className={`${field} mt-1`} value={name} onChange={e => setName(e.target.value)} maxLength={80} required /></label>
             <label className="block text-sm">Categoria<select aria-label="Categoria" className={`${field} mt-1`} value={editCategory} onChange={event => setEditCategory(isSkillCategory(event.target.value) ? event.target.value : 'auto')}><option value="auto">Automática</option>{SKILL_CATEGORIES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>

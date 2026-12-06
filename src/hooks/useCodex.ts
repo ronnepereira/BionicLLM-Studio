@@ -1,4 +1,5 @@
 import { skillBudgetForModel } from '../lib/skill-model-budget'
+import { includeSkillLookup, prepareSkillLookup, SKILL_LOOKUP_TOOL } from '../api/mcp/skill-tools'
 import { CHAT_QUESTION_PROMPT, parseChatQuestion } from '../lib/chat-question'
 import { sendWindowFor } from '../lib/model-send-window'
 import { useRef, useState, useCallback } from 'react'
@@ -841,7 +842,13 @@ export function useCodex() {
     // Die Verhaltenszeile haengt an JEDER Oberflaeche (lib/system-prompt.ts).
     // Der Coding-Agent bringt seine eigene Rolle mit, deshalb nur die Zeile
     // und nicht der ganze Grundtext.
-    let systemPrompt = withHouseConduct(`${baseCodexPrompt}${assetLine}\n\n${platformPromptLine()}\n${workDirLine}`, useSkillStore.getState().skills, useSettingsStore.getState().settings, await skillBudgetForModel(activeModel, { conversationId: convId, beforeId: assistantMsg.id }))
+    const skillBudget = await skillBudgetForModel(activeModel, { conversationId: convId, beforeId: assistantMsg.id, text: instruction })
+    const skills = useSkillStore.getState().skills
+    const skillLookup = skills.some(skill => skill.enabled)
+      ? toolRegistry.getAvailableTools(permissions).find(tool => tool.name === SKILL_LOOKUP_TOOL)
+      : undefined
+    if (skillLookup) prepareSkillLookup(run, skillBudget.tokens, !!settings.smallModelMode)
+    let systemPrompt = withHouseConduct(`${baseCodexPrompt}${assetLine}\n\n${platformPromptLine()}\n${workDirLine}`, skillLookup ? [] : skills, settings, skillBudget)
     const acceptsClarification = !opts?.loop && !opts?.hiddenUser
     if (acceptsClarification) systemPrompt += '\n\n' + CHAT_QUESTION_PROMPT
     // Standing goal (/goal) — ahead of the rules and the repo map so it frames
@@ -1557,14 +1564,14 @@ export function useCodex() {
               : selectRelevantTools(lastUserMsg, codexTools, permissions, undefined, reaText)
           // Planning is opt-in (lib/plan-gate.ts): without Plan mode, a plan
           // request or an open plan, todo_write is not offered at all.
-          const relevantDefs = gatePlanTool(
+          const relevantDefs = includeSkillLookup(gatePlanTool(
             gateCreateTools(routedDefs, lastUserMsg, createGateOpened),
             planToolAllowed({
               mode: codexMode,
               userText: lastUserMsg,
               todos: convId ? useTodoStore.getState().getTodos(convId) : [],
             }),
-          )
+          ), skillLookup)
           const tools: ToolDefinition[] = relevantDefs.map(t => ({
             type: 'function' as const,
             function: { name: t.name, description: t.description, parameters: t.inputSchema },
@@ -1763,6 +1770,7 @@ export function useCodex() {
             toolRegistry.toHermesToolDefs(permissions), instruction, createGateOpened,
           ).filter(
             (t) => {
+              if (t.name === SKILL_LOOKUP_TOOL && !skillLookup) return false
               const def = toolRegistry.getToolByName(t.name)
               if (!def) return true
               if (!(CODEX_CATEGORIES as readonly string[]).includes(def.category)) return false

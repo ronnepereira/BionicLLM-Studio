@@ -85,13 +85,14 @@ describe('system prompt', () => {
    * und der Grundtext ist still wieder weg.
    */
   it('leaves no assembly point that can fall back to an empty string', () => {
-    for (const file of ['hooks/useChat.ts', 'hooks/useAgentChat.ts']) {
+    for (const [file, text] of [['hooks/useChat.ts', 'content'], ['hooks/useAgentChat.ts', 'userContent']]) {
       expect(read(file)).not.toMatch(/personaEnabled === true \? conv\.systemPrompt : ''/)
       // R5-1: der Aufruf traegt jetzt den globalen Schalter als zweites
       // Argument, wie im Web.
       // GH #170: the chat's persona comes through withChatPersona, the same
       // resolution the Plugins menu shows.
-      expect(read(file)).toContain('buildChatSystemPrompt(withChatPersona(conv, personas, activePersonaId), settings.personasEnabled !== false, useSkillStore.getState().skills, settings, await skillBudgetForModel(activeModel, { conversationId: convId, beforeId: assistantMessage.id }))')
+      expect(read(file)).toContain('buildChatSystemPrompt(withChatPersona(conv, personas, activePersonaId), settings.personasEnabled !== false,')
+      expect(read(file)).toContain(`await skillBudgetForModel(activeModel, { conversationId: convId, beforeId: assistantMessage.id, text: ${text} })`)
     }
   })
 
