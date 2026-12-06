@@ -29,8 +29,8 @@ export async function skillBudgetForModel(model: string, target?: SkillNoticeTar
       useChatStore.getState().insertMessageBefore(target.conversationId, target.beforeId, {
         id: uuid(), role: 'system', notice: 'warn', timestamp: Date.now(),
         content: localizeUiText(settings.language,
-          'Skills left out of this reply because they exceed the model’s context budget: {skills}',
-          { skills: names.join(', ') }),
+          'Skills left out of this reply because they exceed the model’s context budget: {v1}',
+          { v1: names.join(', ') }),
       })
     }
   }

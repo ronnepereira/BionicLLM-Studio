@@ -2799,7 +2799,7 @@
   "No matches": "Nenhuma correspondência",
   "No matches.": "Nenhuma correspondência.",
   "No matching action": "Nenhuma ação correspondente",
-  "Skills left out of this reply because they exceed the model’s context budget: {skills}": "Habilidades que ficaram fora desta resposta por excederem o orçamento do modelo: {skills}",
+  "Skills left out of this reply because they exceed the model’s context budget: {v1}": "Habilidades que ficaram fora desta resposta por excederem o orçamento do modelo: {v1}",
   "No matching skills were found. Try another folder.": "Nenhuma habilidade correspondente foi encontrada. Tente outra pasta.",
   "No memories yet, click ": "Ainda não há lembranças, clique ",
   "No memories yet. The AI will learn about you over time.": "Ainda não há memórias. A IA aprenderá sobre você com o tempo.",
