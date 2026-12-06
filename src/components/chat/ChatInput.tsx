@@ -998,21 +998,10 @@ export function ChatInput({ onSend, onStop, isGenerating, waitingForLocalLane, p
             Same in Chat, Code and Remote; each surface passes its own
             composerActions + composerModel (2026-07-11, web parity).
 
-            ONE row, always. It used to be `flex-wrap`, and a run starting was
-            enough to break it: the Code mode trigger grows by a dot or a
-            "then bypass" label the moment a loop is in flight, the row ran out
-            of width and the tail (model picker and the Stop button) dropped
-            onto a second line. So the composer was a different height standing
-            still than it was working, which is what the owner saw as "der Stop
-            Knopf oeffnet eine weitere Zeile, alles sieht asymmetrisch aus".
-            No wrapping, a fixed-height row, and every control shrink-0 with
-            only the middle spacer giving way, das `flex: 0 0 auto` steckt
-            seit der Composer-Grammatik im Rezept `.lu-control` (index.css),
-            nicht mehr als `shrink-0` an jedem einzelnen Knopf. */}
+            Wrap when the controls cannot fit at their minimum widths. */}
         <div
           data-testid="composer-toolbar"
-          data-agent-tools={slashCommands === 'agent' || undefined}
-          className="studio-composer-toolbar @container flex flex-nowrap items-center gap-1 px-2 py-1.5 min-h-[38px] border-t border-gray-200 dark:border-white/[0.05] data-[agent-tools=true]:flex-wrap"
+          className="studio-composer-toolbar @container flex flex-wrap items-center gap-1 px-2 py-1.5 min-h-[38px] border-t border-gray-200 dark:border-white/[0.05]"
         >
           {/* Clip button */}
           <button
@@ -1101,24 +1090,22 @@ export function ChatInput({ onSend, onStop, isGenerating, waitingForLocalLane, p
             
           </button>
           )}
-          {composerTools}
+            {showEffortGreyed && (
+              <button
+                data-testid="effort-toggle-unsupported"
+                disabled
+                aria-label={uiText("Reasoning effort: {v0}", { v0: effortNote })}
+                className="lu-control lu-control--icon"
+                title={uiText("Reasoning effort: {v0}", { v0: effortNote })}
+              >
+                <Gauge size={14} aria-hidden="true" />
+              </button>
+            )}
+            {composerTools}
           </div>
 
-          {showEffortGreyed && (
-            <button
-              data-testid="effort-toggle-unsupported"
-              disabled
-              aria-label={uiText("Reasoning effort: {v0}", { v0: effortNote })}
-              className="lu-control lu-control--icon"
-              title={uiText("Reasoning effort: {v0}", { v0: effortNote })}
-            >
-              <Gauge size={11} />
-              <span>{uiText("Effort")}</span>
-            </button>
-          )}
-
           {/* View-specific actions (Docs · Plugins) */}
-          <div className={slashCommands === 'agent' ? "flex flex-nowrap items-center gap-1 shrink-0" : "flex min-w-0 flex-nowrap items-center gap-1"}>{composerActions}</div>
+          <div className="flex shrink-0 items-center gap-1">{composerActions}</div>
 
           {/* Cloud is a money state and it is said here, in words, on the row
               the user looks at while typing. The tinted box around this row
@@ -1151,7 +1138,7 @@ export function ChatInput({ onSend, onStop, isGenerating, waitingForLocalLane, p
               that may give way when the row runs out of width (Code tab with
               the explorer open): its name ellipsizes in the middle instead of
               pushing Stop out of the frame. */}
-          <div data-testid="composer-model-slot" className="min-w-0 flex-[0_1_160px] @max-[38rem]:max-w-[3rem]">{composerModel}</div>
+          <div data-testid="composer-model-slot" className="min-w-10 flex-[0_1_160px] @max-[38rem]:max-w-[3rem]">{composerModel}</div>
 
           {/* Send and Stop are the SAME slot: one fixed 26x26 box at the end of
               the row, never two, never one below the other. Stop replaces Send

@@ -237,7 +237,7 @@ function formLanguageIn(className: string, region = ''): string[] {
 // ── Die Leiste, Datei fuer Datei ─────────────────────────────────────
 
 /** Die Aktionszeile von ChatInput: ab der Zeile bis zum Dateiende. */
-const INPUT_BAR = INPUT.slice(INPUT.indexOf('flex flex-nowrap items-center gap-1 px-2 py-1.5'))
+const INPUT_BAR = INPUT.slice(INPUT.indexOf('data-testid="composer-toolbar"'))
 /** Die view-eigenen Controls, die Chat in die Leiste haengt. */
 const VIEW_ACTIONS = propValue(VIEW, 'composerActions')
 /** Beide Trigger-Zweige von Plugins, ohne das Menue darunter. */

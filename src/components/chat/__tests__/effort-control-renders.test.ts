@@ -161,6 +161,8 @@ describe('local models (issue 176)', () => {
     expect(effortButton()).toBeNull()
     const greyed = screen.getByTestId('effort-toggle-unsupported') as HTMLButtonElement
     expect(greyed.disabled).toBe(true)
+    expect(greyed.textContent).toBe("")
+    expect(greyed.querySelector("svg")).not.toBeNull()
     expect(greyed.getAttribute('title')).toBe('Reasoning effort: LM Studio lists no effort levels for this model.')
     fireEvent.click(greyed)
     expect(useSettingsStore.getState().settings.reasoningEffort).toBe('high')
