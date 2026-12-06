@@ -233,6 +233,14 @@ export const AGENT_COMMANDS: AgentCommand[] = [
     build: () => 'usage',
   },
 
+  {
+    name: 'skills',
+    summary: 'List enabled skills',
+    scope: 'chat',
+    handledLocally: true,
+    build: (args) => ('/skills ' + args).trimEnd(),
+  },
+
   // ── Steer ─────────────────────────────────────────────────────────────
   {
     name: 'goal',
@@ -473,7 +481,8 @@ const BY_NAME = new Map(AGENT_COMMANDS.map((c) => [c.name, c]))
 
 /** Look a command up by name (without the slash). */
 export function getAgentCommand(name: string): AgentCommand | undefined {
-  return BY_NAME.get(name.toLowerCase())
+  const key = name.toLowerCase()
+  return BY_NAME.get(key === 'skill' ? 'skills' : key)
 }
 
 /**
@@ -488,7 +497,7 @@ export function parseAgentCommand(
 ): { command: AgentCommand; args: string; expanded: string } | null {
   const m = /^\/([a-z][a-z0-9_-]*)(?:\s+([\s\S]*))?$/i.exec(input.trim())
   if (!m) return null
-  const command = BY_NAME.get(m[1].toLowerCase())
+  const command = getAgentCommand(m[1])
   if (!command) return null
   // Out of scope is the same answer as unknown: null, so the text falls
   // through to normal chat unchanged. Anything else would mean a plain-chat

@@ -5,8 +5,6 @@ import { useSkillStore } from '../stores/skillStore'
 export function isEnabledSkillCatalogRequest(message: string): boolean {
   const text = message.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
     .trim().replace(/[?!.]+$/g, '').trim().replace(/\s+/g, ' ')
-  if (text === '/skills') return true
-
   const portuguese = text.replace(/^por favor,? /, '')
     .replace(/ (?:agora|hoje|no app|no studio|no bionicllm studio|no momento)$/, '')
   const request = portuguese.replace(/^(?:pode |poderia )?(?:liste|listar|mostre|mostrar|me diga|me mostre) (?:as )?/, '')

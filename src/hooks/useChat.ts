@@ -730,8 +730,10 @@ export function useChat() {
     const queuedTarget = opts?.conversationId && opts.model ? { conversationId: opts.conversationId, model: opts.model } : undefined
     const persona = useSettingsStore.getState().getActivePersona()
 
+    const catalogCommand = content.trimStart().startsWith('/') ? parseAgentCommand(content, 'chat') : null
     if (activeModel && !images?.length && !files?.length && !media?.length && !opts?.continueFrom
-      && !turnCaps(store.activeConversationId ?? undefined) && isEnabledSkillCatalogRequest(content)) {
+      && !turnCaps(store.activeConversationId ?? undefined)
+      && ((catalogCommand?.command.name === 'skills' && !catalogCommand.args) || isEnabledSkillCatalogRequest(content))) {
       const conversationId = store.activeConversationId ?? store.createConversation(activeModel, persona?.systemPrompt ?? "", undefined, {
         persona: settings.personasEnabled ? persona : null,
       })

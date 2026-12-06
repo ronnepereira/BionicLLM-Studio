@@ -29,7 +29,7 @@ const EXPECTED = [
   'goal', 'loop',
   // understand
   // context
-  'compact', 'usage',
+  'compact', 'usage', 'skills',
   'plan', 'explain', 'find', 'diff', 'log', 'todo',
   // change
   'fix', 'types', 'test', 'refactor', 'clean', 'optimize',
@@ -104,14 +104,14 @@ describe('AGENT_COMMANDS registry', () => {
   // Arbeit versprechen, die die Oberflaeche nicht ausfuehren kann.
   // Seit 3.0.8 zwei: /usage liest nur die Zahlen der letzten Antwort und
   // braucht ebenso wenig ein Werkzeug wie /compact.
-  it('nur /compact und /usage reichen bis in den normalen Chat', () => {
+  it('only chat-compatible commands are available in plain chat', () => {
     const imChat = AGENT_COMMANDS.filter((c) => commandInScope(c, 'chat')).map((c) => c.name)
-    expect(imChat).toEqual(['compact', 'usage'])
+    expect(imChat).toEqual(['compact', 'usage', 'skills'])
     expect(AGENT_COMMANDS.every((c) => commandInScope(c, 'agent'))).toBe(true)
   })
 
   it('das Menue und der Parser folgen derselben Reichweite', () => {
-    expect(matchAgentCommands('/', 'chat').map((c) => c.name)).toEqual(['compact', 'usage'])
+    expect(matchAgentCommands('/', 'chat').map((c) => c.name)).toEqual(['compact', 'usage', 'skills'])
     expect(matchAgentCommands('/', 'agent').length).toBe(AGENT_COMMANDS.length)
     // Ein Agentenbefehl im normalen Chat ist kein Befehl, sondern Text.
     expect(parseAgentCommand('/fix den login', 'chat')).toBeNull()
@@ -267,6 +267,9 @@ describe('matchAgentCommands (autocomplete)', () => {
   it('prefix-filters by name', () => {
     expect(matchAgentCommands('/re').map((c) => c.name).sort()).toEqual(['refactor', 'review'])
     expect(matchAgentCommands('/sec').map((c) => c.name)).toEqual(['security'])
+    expect(matchAgentCommands('/s', 'agent').map((c) => c.name)).toContain('skills')
+    expect(matchAgentCommands('/skill', 'chat').map((c) => c.name)).toEqual(['skills'])
+    expect(parseAgentCommand('/skill', 'chat')?.command.name).toBe('skills')
     expect(matchAgentCommands('/d').map((c) => c.name).sort()).toEqual(['deps', 'diff', 'docs'])
   })
 

@@ -1,6 +1,6 @@
 [package]
 name = "locally-uncensored"
-version = "4.0.13"
+version = "4.0.14"
 description = "Private, local AI chat & image/video generation"
 authors = ["purpledoubled"]
 edition = "2021"

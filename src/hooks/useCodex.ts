@@ -438,7 +438,8 @@ export function useCodex() {
     }
 
     if (!opts?.hiddenUser && !opts?.loop && !opts?.images?.length && !opts?.files?.length
-      && !turnCaps(convId) && isEnabledSkillCatalogRequest(rawInstruction)) {
+      && !turnCaps(convId)
+      && ((slash?.command.name === 'skills' && !slash.args) || isEnabledSkillCatalogRequest(rawInstruction))) {
       await postEnabledSkillCatalog(convId, rawInstruction, settings.language === "en")
       return
     }
