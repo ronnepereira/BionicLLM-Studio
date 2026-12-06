@@ -110,7 +110,7 @@ export function ChatView() {
     // keinen aktiven Einstiegspunkt in der UI und bleibt deshalb unberuehrt.
     const mode = conversationMode(conv)
     if (mode !== 'lu' && mode !== 'remote') return false
-    return conv.messages.filter((m) => m.role !== 'system' && !m.hidden).length === 0
+    return !conv.messages.some((message) => !message.hidden && (message.role !== 'system' || message.notice))
   })
   const activeModel = useModelStore((s) => s.activeModel)
   const models = useModelStore((s) => s.models)

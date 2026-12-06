@@ -6,6 +6,7 @@ export interface SkillQuery {
 }
 
 const MAX_MATCHES = 4
+const EXACT_TITLE_SCORE = 100
 const COMMON_WORDS = new Set(
   'about agora ajudar apenas arquivo como com crie criar das dos essa esse esta este fazer for from have help mais make model modelo para pelo por pode quero sobre skill skills habilidade habilidades that the this uma use usar voce what with your yes nao sim novo nova app guia guide template workflow'.split(' '),
 )
@@ -40,7 +41,7 @@ function overlap(query: ReadonlySet<string>, catalog: ReadonlySet<string>): numb
 }
 
 function score(text: string, words: Set<string>, title: string, titleTerms: Set<string>, details: Set<string>): number {
-  if (title && ` ${text} `.includes(` ${title} `)) return 100
+  if (title && ` ${text} `.includes(` ${title} `)) return EXACT_TITLE_SCORE
   const titleHits = overlap(words, titleTerms)
   const detailHits = overlap(words, details)
   if (titleHits === 0 && detailHits < 2) return 0
@@ -64,8 +65,9 @@ export function selectSkillsForTurn(active: readonly StudioSkill[], query: Skill
     const currentScore = score(current, currentTerms, title, titleTerms, details)
     const previousScore = score(previous, previousTerms, title, titleTerms, details)
     const rank = currentScore ? 100 + currentScore : previousScore
-    return rank ? [{ skill, rank }] : []
+    return rank ? [{ skill, rank, named: currentScore === EXACT_TITLE_SCORE }] : []
   })
   matches.sort((a, b) => b.rank - a.rank)
-  return matches.slice(0, MAX_MATCHES).map(match => match.skill)
+  const named = matches.filter(match => match.named)
+  return (named.length ? named : matches).slice(0, MAX_MATCHES).map(match => match.skill)
 }

@@ -51,8 +51,10 @@ export const REA_TOOLS_NOTE = REA_TOOLS_NOTE_PARTS.join(' ')
 
 /** The answer of `plugin_rea_status` / `plugin_rea_fetch`. */
 export interface ReaStatus {
+  /** Version built into the backend, independent of the active plugin update. */
+  bundledVersion?: string
   version: string
-  /** The pinned tarball is on disk and its checksum is the registry's. */
+  /** The selected tarball is on disk and its checksum is the registry's. */
   ready: boolean
   tarball: string | null
   workDir: string

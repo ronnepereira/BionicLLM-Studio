@@ -1,3 +1,5 @@
+import { isEnabledSkillCatalogRequest, postEnabledSkillCatalog } from "../lib/skill-catalog"
+import { turnCaps } from "../lib/remote-turn-caps"
 import { skillBudgetForModel } from '../lib/skill-model-budget'
 import { STUDIO_TOOL_NAMES } from '../lib/studio-capabilities'
 import { REMOTION_TOOL_NAMES } from '../lib/plugins/remotion-tools'
@@ -727,6 +729,15 @@ export function useChat() {
     const store = opts?.conversationId ? { ...chatState, activeConversationId: opts.conversationId } : chatState
     const queuedTarget = opts?.conversationId && opts.model ? { conversationId: opts.conversationId, model: opts.model } : undefined
     const persona = useSettingsStore.getState().getActivePersona()
+
+    if (activeModel && !images?.length && !files?.length && !media?.length && !opts?.continueFrom
+      && !turnCaps(store.activeConversationId ?? undefined) && isEnabledSkillCatalogRequest(content)) {
+      const conversationId = store.activeConversationId ?? store.createConversation(activeModel, persona?.systemPrompt ?? "", undefined, {
+        persona: settings.personasEnabled ? persona : null,
+      })
+      await postEnabledSkillCatalog(conversationId, content, settings.language === "en")
+      return
+    }
 
     // ── Web image search: “buscar imagem de X”, “imagem da web: …”, etc. ──
     // Intercepted here, before any tool or model path, so a web image lookup

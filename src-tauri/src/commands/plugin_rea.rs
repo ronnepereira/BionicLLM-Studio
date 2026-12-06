@@ -251,7 +251,7 @@ fn path_and_node_in(
 /// Everything the WebView needs to show the plugin and start it.
 pub fn status_in(dir: &Path, path: Option<String>, node: Option<String>) -> Value {
     if let Some(active) = super::plugin_updates::active("rea").filter(super::plugin_updates::verified) {
-        return json!({"version":active.version,"ready":true,"tarball":active.tarball,
+        return json!({"version":active.version,"bundledVersion":REA_VERSION,"ready":true,"tarball":active.tarball,
             "workDir":work_dir(dir).to_string_lossy(),"path":path,"nodeOk":node.is_some(),
             "node":node,"nodeRange":active.node_range});
     }
@@ -260,6 +260,7 @@ pub fn status_in(dir: &Path, path: Option<String>, node: Option<String>) -> Valu
     let node_ok = node.as_deref().is_some_and(node_fits);
     json!({
         "version": REA_VERSION,
+        "bundledVersion": REA_VERSION,
         "ready": ready,
         "tarball": ready.then(|| tarball.to_string_lossy().into_owned()),
         "workDir": work_dir(dir).to_string_lossy(),

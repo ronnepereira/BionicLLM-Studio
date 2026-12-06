@@ -453,7 +453,7 @@ export function CodexView() {
                           ? <AlertTriangle size={10} className="mt-0.5 shrink-0" />
                           : <Check size={10} className="mt-0.5 shrink-0" />}
                       >
-                        <span className="break-words">{localizeAgentNotice(msg.content)}</span>
+                        <span className="whitespace-pre-line break-words">{localizeAgentNotice(msg.content)}</span>
                       </Hinweis>
                     </div>
                   )

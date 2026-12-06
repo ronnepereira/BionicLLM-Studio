@@ -144,6 +144,8 @@ export interface AgentRunContext {
    * in the conversation). Set per call by the executor, see `runForCall`.
    */
   toolCallId?: string
+  /** Skill instructions are budgeted once for the run and shared by its tool calls. */
+  skillLookup?: { remaining: number; maxResultChars: number; opened: Set<string> }
   /**
    * Who owns a generation this call starts, in vram-handoff's cancel book.
    * Unset: the conversation, so the turn's Stop reaches it. Set for a call
@@ -167,6 +169,8 @@ export function runForCall(run: AgentRunContext, toolCallId: string): AgentRunCo
 }
 
 interface AgentCtxState {
+  runSeq: number
+  openRuns: Set<string>
   /** Token of the run that currently owns the singleton mirror. */
   runToken: string | null
   chatId: string | null
@@ -185,21 +189,16 @@ interface AgentCtxState {
   artifacts: CapturedArtifact[]
 }
 const _g = globalThis as typeof globalThis & { __LU_AGENT_CTX?: AgentCtxState }
-const ctx: AgentCtxState = _g.__LU_AGENT_CTX ?? (_g.__LU_AGENT_CTX = { runToken: null, chatId: null, conversationId: null, workspace: null, model: null, artifactMode: false, readOnlyShellTurn: false, artifacts: [] })
-
-let _runSeq = 0
+const ctx: AgentCtxState = _g.__LU_AGENT_CTX ?? (_g.__LU_AGENT_CTX = { runSeq: 0, openRuns: new Set(), runToken: null, chatId: null, conversationId: null, workspace: null, model: null, artifactMode: false, readOnlyShellTurn: false, artifacts: [] })
 
 /**
  * Open a run context and mirror it into the singleton for every caller that
  * does not thread (standalone tool calls, older surfaces). Returns the object
  * the caller must pass down to its tool calls.
  */
-/** Runs between beginAgentRun and endAgentRun. */
-const openRuns = new Set<string>()
-
 /** Is this run still going? False for a token no run was opened with. */
 export function isAgentRunOpen(token: string | null | undefined): boolean {
-  return !!token && openRuns.has(token)
+  return !!token && ctx.openRuns.has(token)
 }
 
 export function beginAgentRun(init: {
@@ -211,9 +210,9 @@ export function beginAgentRun(init: {
   mode?: string | null
   settingsCard?: boolean
 }): AgentRunContext {
-  _runSeq += 1
+  ctx.runSeq += 1
   const run: AgentRunContext = {
-    token: `run-${Date.now().toString(36)}-${_runSeq}`,
+    token: `run-${Date.now().toString(36)}-${ctx.runSeq}`,
     startedAt: Date.now(),
     chatId: init.chatId ? String(init.chatId) : null,
     conversationId: init.conversationId ? String(init.conversationId) : null,
@@ -224,7 +223,7 @@ export function beginAgentRun(init: {
     artifacts: [],
     ...(init.settingsCard ? { settingsCard: true } : {}),
   }
-  openRuns.add(run.token)
+  ctx.openRuns.add(run.token)
   ctx.runToken = run.token
   ctx.chatId = run.chatId
   ctx.conversationId = run.conversationId
@@ -246,7 +245,7 @@ export function endAgentRun(run: AgentRunContext | null | undefined): void {
     return
   }
   run.artifacts = []
-  openRuns.delete(run.token)
+  ctx.openRuns.delete(run.token)
   if (ctx.runToken !== run.token) return
   clearActiveChatId()
 }

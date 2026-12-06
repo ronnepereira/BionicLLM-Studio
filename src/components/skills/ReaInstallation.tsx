@@ -18,7 +18,7 @@ export function ReaInstallation() {
   const request = useRef(0)
   const mounted = useRef(false)
   const running = enabled || phase === 'on' || phase === 'fetching' || phase === 'starting'
-  const versionMatches = status?.version === REA_PLUGIN.version
+  const versionMatches = (status?.bundledVersion ?? status?.version) === REA_PLUGIN.version
 
   const perform = async (install: boolean) => {
     if (!desktop || busy || (install && (running || !versionMatches))) return

@@ -11,10 +11,11 @@ const definition: MCPToolDefinition = {
   name: SKILL_LOOKUP_TOOL,
   source: 'builtin',
   category: 'system',
-  description: 'Find enabled skills only when the task would benefit from a specialized workflow. Pass query (topic or skill name) to find matches with their IDs and descriptions. Then pass skillId alone to load the instructions of one match. Consent to use a skill never changes tool permissions.',
+  description: "Browse enabled skills with no arguments or an offset, search by topic with query, or load the instructions of one skill with skillId. Listing and searching return metadata only. Load instructions only when useful to the task. Tool permissions still apply.",
   inputSchema: {
     type: 'object',
     properties: {
+      offset: { type: "integer", minimum: 0, description: "Catalog page offset. Use nextOffset from the previous list result." },
       query: { type: 'string', description: 'Topic or skill name to search for.' },
       skillId: { type: 'string', description: 'Exact ID returned by a previous search.' },
     },
@@ -23,11 +24,8 @@ const definition: MCPToolDefinition = {
   },
 }
 
-type LookupBudget = { remaining: number; maxResultChars: number; opened: Set<string> }
-const lookupRuns = new WeakMap<AgentRunContext, LookupBudget>()
-
 export function prepareSkillLookup(run: AgentRunContext, tokens: number, smallModel: boolean): void {
-  lookupRuns.set(run, { remaining: Math.min(tokens, 6000), maxResultChars: smallModel ? 1200 : 24000, opened: new Set() })
+  run.skillLookup = { remaining: Math.min(tokens, 6000), maxResultChars: smallModel ? 1200 : 24000, opened: new Set() }
 }
 
 /** Keep the lookup available after generic tool routing, including on later agent steps. */
@@ -38,12 +36,27 @@ export function includeSkillLookup<T extends { name: string }>(tools: T[], looku
 
 export function registerSkillLookup(registry: ToolRegistry): void {
   registry.registerBuiltin(definition, async (args, run) => {
-    const budget = run && lookupRuns.get(run)
+    const budget = run?.skillLookup
     if (!budget || !isAgentRunOpen(run?.token)) throw new Error('Skill lookup is unavailable in this run.')
     const query = typeof args.query === 'string' ? args.query.trim() : ''
     const id = typeof args.skillId === 'string' ? args.skillId.trim() : ''
-    if (Boolean(query) === Boolean(id)) throw new Error('Pass one of query or skillId.')
     const skills = useSkillStore.getState().skills.filter(skill => skill.enabled)
+    if ((query && id) || (args.offset !== undefined && (query || id))) {
+      throw new Error("Use only one of query, skillId, or offset.")
+    }
+    if (!query && !id) {
+      const offset = args.offset ?? 0
+      if (typeof offset !== "number" || !Number.isSafeInteger(offset) || offset < 0) {
+        throw new Error("Offset must be a non-negative integer.")
+      }
+      const page = skills.slice(offset, offset + 32)
+      const nextOffset = offset + page.length
+      return JSON.stringify({
+        total: skills.length,
+        skills: page.map(skill => ({ skillId: skill.id, name: skill.name })),
+        nextOffset: nextOffset < skills.length ? nextOffset : null,
+      })
+    }
     if (query) {
       return JSON.stringify({
         matches: selectSkillsForTurn(skills, { current: query })

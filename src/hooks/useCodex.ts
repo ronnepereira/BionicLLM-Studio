@@ -1,3 +1,4 @@
+import { isEnabledSkillCatalogRequest, postEnabledSkillCatalog } from "../lib/skill-catalog"
 import { skillBudgetForModel } from '../lib/skill-model-budget'
 import { includeSkillLookup, prepareSkillLookup, SKILL_LOOKUP_TOOL } from '../api/mcp/skill-tools'
 import { CHAT_QUESTION_PROMPT, parseChatQuestion } from '../lib/chat-question'
@@ -434,6 +435,12 @@ export function useCodex() {
     if (!convId) {
       convId = store.createConversation(activeModel, persona?.systemPrompt || '', 'codex')
       useCodexStore.getState().startConversationMode(convId)
+    }
+
+    if (!opts?.hiddenUser && !opts?.loop && !opts?.images?.length && !opts?.files?.length
+      && !turnCaps(convId) && isEnabledSkillCatalogRequest(rawInstruction)) {
+      await postEnabledSkillCatalog(convId, rawInstruction, settings.language === "en")
+      return
     }
 
     // ── Re-entry guard (double-submit), PER CONVERSATION ─────────────────

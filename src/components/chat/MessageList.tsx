@@ -245,7 +245,7 @@ export function MessageList({ isGenerating, isThisChatGenerating, isLoadingModel
                 // handeln muss, alles andere ist eine ruhige Bestaetigung.
                 <div className="px-3 py-1" data-testid="chat-notice">
                   <Hinweis ton={message.notice === 'warn' ? 'fehler' : 'ruhig'}>
-                    <span className="break-words">{localizeAgentNotice(message.content)}</span>
+                    <span className="whitespace-pre-line break-words">{localizeAgentNotice(message.content)}</span>
                   </Hinweis>
                 </div>
               ) : (

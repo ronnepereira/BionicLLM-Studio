@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'vitest'
-import { beginAgentRun, endAgentRun } from '../../agent-context'
+import { beginAgentRun, endAgentRun, runForCall } from '../../agent-context'
 import { useSkillStore } from '../../../stores/skillStore'
 import { includeSkillLookup, prepareSkillLookup, registerSkillLookup, SKILL_LOOKUP_TOOL } from '../skill-tools'
 import { ToolRegistry } from '../tool-registry'
@@ -16,10 +16,10 @@ it('searches only enabled skills and loads one body when requested by ID', async
   const run = beginAgentRun({})
   try {
     prepareSkillLookup(run, 500, false)
-    const search = await registry.execute(SKILL_LOOKUP_TOOL, { query: 'Remotion' }, 0, run)
+    const search = await registry.execute(SKILL_LOOKUP_TOOL, { query: 'Remotion' }, 0, runForCall(run, "search"))
     expect(JSON.parse(search).matches).toEqual([{ skillId: 'enabled', name: 'Remotion', description: 'Create videos' }])
     expect(search).not.toContain('RENDER-STEPS')
-    const read = await registry.execute(SKILL_LOOKUP_TOOL, { skillId: 'enabled' }, 0, run)
+    const read = await registry.execute(SKILL_LOOKUP_TOOL, { skillId: "enabled" }, 0, runForCall(run, "read"))
     expect(JSON.parse(read).instructions).toBe('RENDER-STEPS')
     expect(await registry.execute(SKILL_LOOKUP_TOOL, { skillId: 'enabled' }, 0, run)).not.toContain('RENDER-STEPS')
     expect(await registry.execute(SKILL_LOOKUP_TOOL, { skillId: 'disabled' }, 0, run)).not.toContain('DISABLED-STEPS')
@@ -45,4 +45,29 @@ it('keeps the lookup available only on opted-in runs and bounds the skill text',
     expect(read.message).toMatch(/does not fit/i)
     expect(read.instructions).toBeUndefined()
   } finally { endAgentRun(run) }
+})
+
+it("lists the active catalog in pages with no instructions and no read budget", async () => {
+  const entry = (index: number, enabled: boolean) => ({
+    id: "skill-" + index, name: "Skill " + index, instructions: "private body " + index, enabled,
+  })
+  useSkillStore.setState({ skills: [...Array.from({ length: 35 }, (_, i) => entry(i, true)), entry(35, false)] })
+  const registry = new ToolRegistry()
+  registerSkillLookup(registry)
+  const run = beginAgentRun({})
+  try {
+    prepareSkillLookup(run, 0, true)
+    const first = await registry.execute(SKILL_LOOKUP_TOOL, {}, 0, runForCall(run, "list"))
+    expect(JSON.parse(first)).toMatchObject({ total: 35, nextOffset: 32 })
+    expect(JSON.parse(first).skills).toHaveLength(32)
+    const second = await registry.execute(SKILL_LOOKUP_TOOL, { offset: 32 }, 0, runForCall(run, "next"))
+    expect(JSON.parse(second)).toEqual({
+      total: 35, nextOffset: null,
+      skills: [32, 33, 34].map(i => ({ skillId: "skill-" + i, name: "Skill " + i })),
+    })
+    expect(first + second).not.toContain("private body")
+  } finally {
+    endAgentRun(run)
+  }
+  expect(await registry.execute(SKILL_LOOKUP_TOOL, {}, 0, runForCall(run, "closed"))).toMatch(/unavailable/i)
 })

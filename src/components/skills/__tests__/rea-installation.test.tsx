@@ -40,6 +40,15 @@ it('does not claim an old backend installed the new version', async () => {
   expect(screen.queryByText(`REA ${REA_PLUGIN.version} package installed and verified.`)).toBeNull()
 })
 
+it('recognizes the verified version activated by plugin updates', async () => {
+  fake.status.mockResolvedValue({ ...missing, bundledVersion: REA_PLUGIN.version, version: '7.0.0', ready: true })
+  render(createElement(ReaInstallation))
+  await screen.findByText('REA 7.0.0 package installed and verified.')
+  expect(screen.queryByText(/interface and desktop backend have different REA versions/)).toBeNull()
+  expect(installButton().hasAttribute('disabled')).toBe(true)
+  expect(fake.fetch).not.toHaveBeenCalled()
+})
+
 it('keeps installation errors visible and permits a manual retry', async () => {
   fake.fetch.mockRejectedValue(new Error('Checksum mismatch'))
   render(createElement(ReaInstallation))
