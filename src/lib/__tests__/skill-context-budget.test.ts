@@ -13,6 +13,25 @@ describe('skills follow model capacity instead of a fixed character ceiling', ()
     expect(() => appendSkillInstructions('Base', skills, { local: false, tokens: 2000 })).toThrow('não cabem')
     expect(() => appendSkillInstructions('Base', skills, { local: true, tokens: 400000 })).toThrow('não cabem')
   })
+  it('keeps a local turn usable and reports whole skills that did not fit', () => {
+    const brief = { ...skills[1], instructions: 'Instructions that fit in the request.' }
+    const omitted: string[][] = []
+    const prompt = appendSkillInstructions('Base', [skills[0], brief, skills[2]], {
+      local: true, tokens: 1000, onOmitted: (names) => omitted.push(names),
+    })
+    expect(prompt).toContain(brief.instructions)
+    expect(prompt).not.toContain(skills[0].name)
+    expect(prompt).not.toContain(skills[2].name)
+    expect(omitted).toEqual([[skills[0].name, skills[2].name]])
+  })
+  it('sends the base prompt when no enabled local skill fits', () => {
+    const omitted: string[][] = []
+    const prompt = appendSkillInstructions('Base', skills, {
+      local: true, tokens: 10, onOmitted: (names) => omitted.push(names),
+    })
+    expect(prompt).toBe('Base')
+    expect(omitted).toEqual([skills.map((skill) => skill.name)])
+  })
   it('counts dense scripts and the base prompt and keeps disabled skills out', () => {
     const dense = [{ ...skills[0], instructions: '漢'.repeat(5000) }]
     expect(() => appendSkillInstructions('Base', dense, { local: false, tokens: 3000 })).toThrow('não cabem')

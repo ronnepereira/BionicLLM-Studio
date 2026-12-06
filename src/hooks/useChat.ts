@@ -180,8 +180,8 @@ async function runGroupTurn(convId: string, model: string, allModels: string[], 
   let personaPrompt: string
   try {
   personaPrompt = ownPersona !== undefined
-    ? buildChatSystemPrompt({ systemPrompt: ownPersona, personaEnabled: true }, true, useSkillStore.getState().skills, useSettingsStore.getState().settings, await skillBudgetForModel(model))
-    : buildChatSystemPrompt(withChatPersona(conv, personas, activePersonaId), true, useSkillStore.getState().skills, useSettingsStore.getState().settings, await skillBudgetForModel(model))
+    ? buildChatSystemPrompt({ systemPrompt: ownPersona, personaEnabled: true }, true, useSkillStore.getState().skills, useSettingsStore.getState().settings, await skillBudgetForModel(model, { conversationId: convId, beforeId: assistantMessage.id }))
+    : buildChatSystemPrompt(withChatPersona(conv, personas, activePersonaId), true, useSkillStore.getState().skills, useSettingsStore.getState().settings, await skillBudgetForModel(model, { conversationId: convId, beforeId: assistantMessage.id }))
   } catch (error) {
     useChatStore.getState().updateMessageContent(convId, assistantMessage.id, errorText(error))
     return
@@ -1247,7 +1247,7 @@ export function useChat() {
     const { personas, activePersonaId } = useSettingsStore.getState()
     let systemPrompt: string
     try {
-      systemPrompt = buildChatSystemPrompt(withChatPersona(conv, personas, activePersonaId), settings.personasEnabled !== false, useSkillStore.getState().skills, settings, await skillBudgetForModel(activeModel))
+      systemPrompt = buildChatSystemPrompt(withChatPersona(conv, personas, activePersonaId), settings.personasEnabled !== false, useSkillStore.getState().skills, settings, await skillBudgetForModel(activeModel, { conversationId: convId, beforeId: assistantMessage.id }))
     } catch (error) {
       useChatStore.getState().updateMessageContent(convId, assistantMessage.id, errorText(error))
       return

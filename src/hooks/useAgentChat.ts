@@ -1091,7 +1091,7 @@ export function useAgentChat() {
     // full rationale (Devil's Advocate hijack bug).
     // GH #170: the persona of THIS chat, the one its Plugins menu names.
     const { personas, activePersonaId } = useSettingsStore.getState()
-    let systemPrompt = buildChatSystemPrompt(withChatPersona(conv, personas, activePersonaId), settings.personasEnabled !== false, useSkillStore.getState().skills, settings, await skillBudgetForModel(activeModel))
+    let systemPrompt = buildChatSystemPrompt(withChatPersona(conv, personas, activePersonaId), settings.personasEnabled !== false, useSkillStore.getState().skills, settings, await skillBudgetForModel(activeModel, { conversationId: convId, beforeId: assistantMessage.id }))
     const acceptsClarification = !isMobile() && !opts?.loop && !opts?.hiddenUser
     if (acceptsClarification) systemPrompt += '\n\n' + CHAT_QUESTION_PROMPT
     // Phone only (the rest of N2): the question is on the disk before a

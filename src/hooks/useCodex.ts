@@ -841,7 +841,7 @@ export function useCodex() {
     // Die Verhaltenszeile haengt an JEDER Oberflaeche (lib/system-prompt.ts).
     // Der Coding-Agent bringt seine eigene Rolle mit, deshalb nur die Zeile
     // und nicht der ganze Grundtext.
-    let systemPrompt = withHouseConduct(`${baseCodexPrompt}${assetLine}\n\n${platformPromptLine()}\n${workDirLine}`, useSkillStore.getState().skills, useSettingsStore.getState().settings, await skillBudgetForModel(activeModel))
+    let systemPrompt = withHouseConduct(`${baseCodexPrompt}${assetLine}\n\n${platformPromptLine()}\n${workDirLine}`, useSkillStore.getState().skills, useSettingsStore.getState().settings, await skillBudgetForModel(activeModel, { conversationId: convId, beforeId: assistantMsg.id }))
     const acceptsClarification = !opts?.loop && !opts?.hiddenUser
     if (acceptsClarification) systemPrompt += '\n\n' + CHAT_QUESTION_PROMPT
     // Standing goal (/goal) — ahead of the rules and the repo map so it frames

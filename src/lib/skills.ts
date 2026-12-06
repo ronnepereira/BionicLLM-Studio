@@ -4,7 +4,11 @@ import type { SkillCategory } from './skill-categories'
 export const SKILL_TEXT_LIMIT = 4_000_000
 export const SKILL_FILE_LIMIT = 16_000_000
 export const ACTIVE_SKILL_TEXT_LIMIT = 32_000
-export interface SkillPromptBudget { tokens: number; local: boolean }
+export interface SkillPromptBudget {
+  tokens: number
+  local: boolean
+  onOmitted?: (names: string[]) => void
+}
 
 export interface StudioSkill {
   id: string
@@ -66,18 +70,36 @@ export function parseSkillMarkdown(markdown: string, filename: string): Pick<Stu
 export function appendSkillInstructions(base: string, skills: readonly StudioSkill[], budget?: SkillPromptBudget): string {
   const active = skills.filter(skill => skill.enabled)
   if (!active.length) return base
-  const sections = active.map(skill => `### ${JSON.stringify(skill.name)}
-${skill.instructions}`)
-  const addition = `
-
-## Habilidades ativadas pelo usuário
-Estas instruções não concedem permissões de ferramentas nem dispensam confirmações.
-
-${sections.join('\n\n')}`
+  const heading = '\n\n## Habilidades ativadas pelo usuário\nEstas instruções não concedem permissões de ferramentas nem dispensam confirmações.'
+  const section = (skill: StudioSkill) => `\n\n### ${JSON.stringify(skill.name)}\n${skill.instructions}`
   const local = budget?.local ?? true
-  if ((local && active.reduce((sum, skill) => sum + skill.instructions.length, 0) > ACTIVE_SKILL_TEXT_LIMIT)
-      || (budget && estimateTokens(base + addition) > budget.tokens)) {
-    throw new Error('As habilidades ativas não cabem no orçamento do modelo selecionado. Desative algumas habilidades ou selecione um modelo com maior contexto. Nenhuma habilidade foi omitida silenciosamente.')
+  if (!budget?.onOmitted) {
+    const prompt = base + heading + active.map(section).join('')
+    if ((local && active.reduce((sum, skill) => sum + skill.instructions.length, 0) > ACTIVE_SKILL_TEXT_LIMIT)
+        || (budget && estimateTokens(prompt) > budget.tokens)) {
+      throw new Error('As habilidades ativas não cabem no orçamento do modelo selecionado. Desative algumas habilidades ou selecione um modelo com maior contexto. Nenhuma habilidade foi omitida silenciosamente.')
+    }
+    return prompt
   }
-  return base + addition
+
+  const omitted: string[] = []
+  let prompt = base
+  let skillChars = 0
+  for (const skill of active) {
+    const nextChars = skillChars + skill.instructions.length
+    const prefix = prompt === base ? base + heading : prompt
+    if (local && nextChars > ACTIVE_SKILL_TEXT_LIMIT) {
+      omitted.push(skill.name)
+      continue
+    }
+    const candidate = prefix + section(skill)
+    if (estimateTokens(candidate) > budget.tokens) {
+      omitted.push(skill.name)
+      continue
+    }
+    prompt = candidate
+    skillChars = nextChars
+  }
+  if (omitted.length) budget.onOmitted(omitted)
+  return prompt
 }
