@@ -20,7 +20,7 @@ import { useUiText } from "../../../lib/ui-text"
 import type { ReactNode } from 'react'
 import { ADD_GGUF_TITLE } from './types'
 import {
-  ArrowLeft, Download, FilePlus, HardDrive, RefreshCw, Search, Sparkles, X as XIcon,
+  ArrowLeft, Download, FilePlus, HardDrive, RefreshCw, Sparkles, X as XIcon,
 } from 'lucide-react'
 import { CapLegend, HardwareChip } from '../ModelTiles'
 import {
@@ -138,14 +138,14 @@ function ClassicManagerFrame({ entries, onBack, tab, onTab, installedBadge, sear
                 by its margin; in a narrow window it shrinks before anything
                 beside it wraps. */}
             <div className="relative ml-auto flex-1 min-w-24 max-w-56">
-              <Search size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
               <input
                 ref={searchRef}
                 value={search.value}
                 onChange={(e) => search.onChange(e.target.value)}
                 onKeyDown={search.onKeyDown}
                 placeholder={uiText("Search models…")}
-                className="w-full pl-7 pr-6 py-1.5 rounded-lg bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 t-micro text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:border-gray-400 dark:focus:border-white/20"
+                aria-label={uiText("Search models")}
+                className="w-full pl-2 pr-6 py-1.5 rounded-lg bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 t-micro text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:border-gray-400 dark:focus:border-white/20"
               />
               {search.value && (
                 <button

@@ -19,7 +19,6 @@ export function VoiceHologram({ mood, paused }: Props) {
     if (!node || typeof ResizeObserver === 'undefined') return
     const ctx = node.getContext('2d')
     if (!ctx) return
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
     let alive = true
     let frame = 0
     let last = 0
@@ -28,7 +27,7 @@ export function VoiceHologram({ mood, paused }: Props) {
     let inView = true
     let width = 0
     let height = 0
-    const still = () => controls.current.paused || media.matches
+    const still = () => controls.current.paused
     const visible = () => !document.hidden && inView && node.clientWidth > 0 && node.clientHeight > 0
     const tick = (ms: number) => {
       frame = 0
@@ -64,13 +63,11 @@ export function VoiceHologram({ mood, paused }: Props) {
     const theme = new MutationObserver(restart)
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
     restartRef.current = restart
-    media.addEventListener('change', restart)
     document.addEventListener('visibilitychange', restart)
     resize()
     return () => {
       alive = false; restartRef.current = null
       cancelAnimationFrame(frame); observer.disconnect(); intersection?.disconnect(); theme.disconnect()
-      media.removeEventListener('change', restart)
       document.removeEventListener('visibilitychange', restart)
     }
   }, [])

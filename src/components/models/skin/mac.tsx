@@ -6,7 +6,7 @@ import { useUiText } from "../../../lib/ui-text"
 //
 // Only macOS draws it (skin/which.ts). Windows and Linux keep skin/classic.
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Download, FilePlus, RefreshCw, Search, X as XIcon } from 'lucide-react'
+import { ArrowLeft, Download, FilePlus, RefreshCw, X as XIcon } from 'lucide-react'
 import { useGraphicsMemoryGb } from '../../../hooks/useGraphicsMemory'
 import { getTotalRamGb } from '../../../lib/hardware'
 import { isMacOS } from '../../../api/backend'
@@ -161,7 +161,6 @@ function MacManagerFrame({ rail, entries, onBack, tab, onTab, installedBadge, se
             {/* Always-visible search. Up to 14rem wide; in a narrow window it
                 shrinks before anything beside it wraps. */}
             <div className="relative w-56 min-w-24 shrink">
-              <Search size={ICON_SM} className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
               <input
                 ref={searchRef}
                 value={search.value}
@@ -169,7 +168,7 @@ function MacManagerFrame({ rail, entries, onBack, tab, onTab, installedBadge, se
                 onKeyDown={search.onKeyDown}
                 placeholder={rail === 'lora' ? uiText("Search LoRAs…") : uiText("Search models…")}
                 aria-label={rail === 'lora' ? uiText("Search LoRAs") : uiText("Search models")}
-                className="w-full h-[var(--control-h-sm)] pl-7 pr-6 rounded-lg bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 t-micro text-gray-900 dark:text-white placeholder-gray-500"
+                className="w-full h-[var(--control-h-sm)] pl-2 pr-6 rounded-lg bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 t-micro text-gray-900 dark:text-white placeholder-gray-500"
               />
               {search.value && (
                 <button

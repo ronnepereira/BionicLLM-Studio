@@ -55,7 +55,7 @@ const rgba = (c: Rgb, alpha: number) => `rgba(${Math.round(c[0])},${Math.round(c
  * talking. The level comes straight from the audio graph, and the canvas is
  * drawn outside React, so there is no render per frame.
  */
-export function VoiceWaves({ mood, className = '', paused = false }: Props) {
+export function VoiceWaves({ mood, className = '', paused }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const moodRef = useRef(mood)
 
@@ -84,8 +84,8 @@ export function VoiceWaves({ mood, className = '', paused = false }: Props) {
     const observer = new ResizeObserver(() => { measure(); restart() })
     observer.observe(node)
 
-    const media = window.matchMedia?.('(prefers-reduced-motion: reduce)')
-    let still = paused || media?.matches === true
+    const media = paused === undefined ? window.matchMedia?.('(prefers-reduced-motion: reduce)') : undefined
+    let still = paused ?? (media?.matches === true)
     let frame = 0
     let shown = 0
     let rest = REST[moodRef.current]
@@ -150,12 +150,11 @@ export function VoiceWaves({ mood, className = '', paused = false }: Props) {
         ctx.stroke()
       }
       ctx.restore()
-      // Reduced motion gets the right colour and shape, redrawn calmly.
       if (!still) frame = requestAnimationFrame(draw)
     }
     const restart = () => {
       cancelAnimationFrame(frame)
-      still = paused || media?.matches === true
+      still = paused ?? (media?.matches === true)
       draw(performance.now())
     }
     media?.addEventListener('change', restart)
