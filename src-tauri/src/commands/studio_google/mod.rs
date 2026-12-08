@@ -26,20 +26,20 @@ fn vault(key: &str, write: Option<Option<&str>>) -> Result<Option<String>, Strin
         None => match entry.get_password() {
             Ok(v) => Ok(Some(v)),
             Err(keyring::Error::NoEntry) => Ok(None),
-            Err(_) => Err("Não foi possível ler a autorização Google no cofre.".into()),
+            Err(_) => Err("Não foi possível ler a credencial no cofre.".into()),
         },
         Some(Some(v)) => {
             if v.encode_utf16().count() > 1250 {
-                return Err("A autorização Google excedeu o tamanho suportado pelo cofre. A conexão anterior foi preservada.".into());
+                return Err("A credencial excedeu o tamanho suportado pelo cofre.".into());
             }
             entry.set_password(v).map_err(|_| {
-                "Não foi possível salvar a autorização Google no cofre.".to_string()
+                "Não foi possível salvar a credencial no cofre.".to_string()
             })?;
             Ok(None)
         }
         Some(None) => match entry.delete_credential() {
             Ok(()) | Err(keyring::Error::NoEntry) => Ok(None),
-            Err(_) => Err("Não foi possível remover a autorização Google local.".into()),
+            Err(_) => Err("Não foi possível remover a credencial local.".into()),
         },
     }
 }
@@ -47,12 +47,12 @@ fn vault(key: &str, write: Option<Option<&str>>) -> Result<Option<String>, Strin
 fn vault(_: &str, _: Option<Option<&str>>) -> Result<Option<String>, String> {
     Err("Este conector requer o cofre do Windows ou macOS.".into())
 }
-async fn read_vault(key: &'static str) -> Result<Option<String>, String> {
+pub(super) async fn read_vault(key: &'static str) -> Result<Option<String>, String> {
     tokio::task::spawn_blocking(move || vault(key, None))
         .await
         .map_err(|_| "Leitura do cofre interrompida.".to_string())?
 }
-async fn write_vault(key: &'static str, value: Option<String>) -> Result<(), String> {
+pub(super) async fn write_vault(key: &'static str, value: Option<String>) -> Result<(), String> {
     tokio::task::spawn_blocking(move || vault(key, Some(value.as_deref())).map(|_| ()))
         .await
         .map_err(|_| "Gravação do cofre interrompida.".to_string())?

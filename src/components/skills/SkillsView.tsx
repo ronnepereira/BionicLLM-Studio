@@ -3,6 +3,7 @@ import { SkillCategoryFilters } from './SkillCategoryFilters'
 import { SKILL_CATEGORIES, skillCategoryFor, skillCategoryCounts, skillCategoryLabel, isSkillCategory, type SkillCategoryFilter, type SkillCategory } from '../../lib/skill-categories'
 import { ConnectorSection } from './ConnectorSection'
 import { GoogleConnector } from './GoogleConnector'
+import { GitHubConnector } from './GitHubConnector'
 import { FacebookConnector } from './FacebookConnector'
 import { InstagramConnector } from './InstagramConnector'
 import { LinkedInConnector } from './LinkedInConnector'
@@ -191,6 +192,7 @@ export function SkillsView() {
           <WhatsappConnector />
           <MetaWhatsappConnector />
           <GoogleConnector />
+          <GitHubConnector />
           <FacebookConnector />
           <InstagramConnector />
           <LinkedInConnector />

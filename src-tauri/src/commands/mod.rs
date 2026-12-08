@@ -129,6 +129,8 @@ pub mod studio_whatsapp_meta;
 #[cfg(desktop)]
 pub mod studio_google;
 #[cfg(desktop)]
+pub mod studio_github;
+#[cfg(desktop)]
 pub(crate) mod review_actions;
 #[cfg(desktop)]
 pub(crate) mod connector_requests;

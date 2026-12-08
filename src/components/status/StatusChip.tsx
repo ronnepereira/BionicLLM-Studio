@@ -28,7 +28,7 @@ export function StatusChip({ kind, word, detail, seconds }: StatusChipProps) {
     // No container: the mark is what sets the line apart from body text. The
     // transparent border keeps every part where it sat inside the old pill.
     <span className="inline-flex w-fit items-center gap-2 border border-transparent pl-1 pr-2.5 py-0.5">
-      <StatusGlyph kind={kind} />
+      <StatusGlyph kind={kind} activity />
       {/* The font's capitals sit a good pixel above the middle of their line box; the small offsets put word and clock on the mark's centre line. */}
       <span className="lu-tool-shimmer t-control relative top-[1.5px] min-w-[4.3rem] whitespace-nowrap">{text(word)}</span>
       {detail && (

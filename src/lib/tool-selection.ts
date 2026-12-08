@@ -132,6 +132,7 @@ const CONNECTOR_KEYWORDS: Record<string, readonly string[]> = {
   facebook_page_posts: ['facebook'],
   facebook_page_prepare: ['facebook'],
   google_gmail_search: ['gmail', 'e-mail', 'email'],
+  github_read: ['github', 'github_read', 'pull request', 'pull requests'],
   google_gmail_read: ['gmail', 'e-mail', 'email'],
   google_gmail_prepare: ['gmail', 'e-mail', 'email'],
   google_drive_search: ['google drive', 'gdrive'],

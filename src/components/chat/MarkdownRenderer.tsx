@@ -139,7 +139,7 @@ const components: Components = {
       // its opening fence and its first character. Live capture and the shapes
       // it has to survive are in lib/markdown-code.ts.
       const code = codeBlockText(children)
-      if (match?.[1] === 'studio-question') {
+      if (match?.[1].toLowerCase() === 'studio-question') {
         const clarification = parseChatQuestionJson(code)
         if (clarification) return <p className="mb-3 whitespace-pre-wrap leading-relaxed">{clarification.question}</p>
       }

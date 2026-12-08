@@ -1099,9 +1099,8 @@ export function useAgentChat() {
       ? toolRegistry.getAvailableTools(permissions).find(tool => tool.name === SKILL_LOOKUP_TOOL)
       : undefined
     if (skillLookup) prepareSkillLookup(run, skillBudget.tokens, !!settings.smallModelMode)
-    let systemPrompt = buildChatSystemPrompt(withChatPersona(conv, personas, activePersonaId), settings.personasEnabled !== false, skillLookup ? [] : skills, settings, skillBudget)
+    const systemPrompt = buildChatSystemPrompt(withChatPersona(conv, personas, activePersonaId), settings.personasEnabled !== false, skillLookup ? [] : skills, settings, skillBudget)
     const acceptsClarification = !isMobile() && !opts?.loop && !opts?.hiddenUser
-    if (acceptsClarification) systemPrompt += '\n\n' + CHAT_QUESTION_PROMPT
     // Phone only (the rest of N2): the question is on the disk before a
     // model is asked. Same short cap as in useChat (questionOnDisk). No
     // await at all on a desktop.
@@ -1429,7 +1428,7 @@ export function useAgentChat() {
     // turn and on every later one that carries the history.
     const imagesToModel = sendImagesToModel(!!opts?.createTools || imageToolTakesAttachments, seesImages)
     let agentMessages: ChatMessage[] = [
-      ...(agentSystemPrompt ? [{ role: 'system' as const, content: agentSystemPrompt }] : []),
+      ...(agentSystemPrompt ? [{ role: 'system' as const, content: acceptsClarification ? agentSystemPrompt + '\n\n' + CHAT_QUESTION_PROMPT : agentSystemPrompt }] : []),
       // 2.6.8: a recorded compaction stands in for everything up to its
       // anchor. On the stored messages, before the wire map — the record's
       // anchor is a message id, and the wire shape has none. See

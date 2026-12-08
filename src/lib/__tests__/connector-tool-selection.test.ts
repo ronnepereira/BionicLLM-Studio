@@ -3,6 +3,14 @@ import { gateCreateTools, selectRelevantTools } from '../tool-selection'
 import { DEFAULT_PERMISSIONS, type MCPToolDefinition } from '../../api/mcp/types'
 const names = ['file_read', 'file_write', 'file_edit', 'todo_write', 'google_gmail_search', 'google_gmail_read', 'google_gmail_prepare', 'google_drive_search', 'google_drive_prepare', 'google_calendar_search', 'google_calendar_prepare', 'facebook_page_posts', 'facebook_page_prepare', 'instagram_media', 'instagram_image_prepare', 'instagram_reel_prepare', 'linkedin_profile', 'linkedin_posts', 'linkedin_prepare', 'youtube_videos', 'youtube_files', 'youtube_prepare', 'tiktok_videos', 'tiktok_files', 'tiktok_prepare']
 const tools: MCPToolDefinition[] = names.map(name => ({ name, description: name, category: 'filesystem', source: 'builtin', inputSchema: { type: 'object', properties: {}, required: [] } }))
+it('offers GitHub reads to both tool selectors for GitHub requests', () => {
+  const github = { ...tools[0], name: 'github_read', description: 'Read GitHub repositories, issues and pull requests' }
+  const catalog = [...tools, github]
+  const request = 'Consulte os pull requests abertos do meu repositório no GitHub'
+  expect(selectRelevantTools(request, catalog, DEFAULT_PERMISSIONS, 6)).toContainEqual(github)
+  expect(gateCreateTools(catalog, request)).toContainEqual(github)
+  expect(gateCreateTools(catalog, 'Refatore esta função')).not.toContainEqual(github)
+})
 it('offers native connectors for Portuguese requests while keeping internal Agenda distinct', () => {
   expect(selectRelevantTools('Leia publicações da minha página do Facebook', tools, DEFAULT_PERMISSIONS, 6).map(t => t.name)).toEqual(expect.arrayContaining(['facebook_page_posts', 'facebook_page_prepare']))
   expect(selectRelevantTools('Leia meus e-mails no Gmail', tools, DEFAULT_PERMISSIONS).map(t => t.name)).toContain('google_gmail_read')

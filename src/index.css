@@ -2388,6 +2388,13 @@ div + div > .lu-picker-head { margin-top: 2px; }
    Regel erreicht es also NICHT. Dafür sitzt <MotionConfig reducedMotion="user">
    an der App-Wurzel (src/App.tsx).
    ───────────────────────────────────────────────────────────────────── */
+@keyframes lu-status-activity {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.lu-status-activity { animation: lu-status-activity 3s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -2412,7 +2419,8 @@ div + div > .lu-picker-head { margin-top: 2px; }
     animation-duration: 1.5s !important;
     animation-iteration-count: infinite !important;
   }
-  .animate-pulse {
+  .animate-pulse,
+  .lu-status-activity {
     animation-duration: 3s !important;
     animation-iteration-count: infinite !important;
   }

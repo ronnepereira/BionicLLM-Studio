@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { useReducedMotion } from 'framer-motion'
+import { useSettingsStore } from '../../stores/settingsStore'
 import { GRID, PARENT, PART_IDS, SHAPES, TOKEN_RADIUS, TOKEN_SIZE, boxOf, type PartId } from './glyph-geometry'
 import { canAnimate, openingPose, playMotif, standingPose } from './glyph-engine'
 import type { StatusKind } from './glyph-motifs'
@@ -18,6 +19,8 @@ interface Props {
   tone?: 'accent' | 'edge'
   /** Layout only. The colour comes from `tone`. */
   className?: string
+  /** Keep a gentle activity pulse in compact run indicators. */
+  activity?: boolean
 }
 
 const CHILDREN = new Map<PartId | null, PartId[]>()
@@ -127,15 +130,16 @@ function MovingGlyph({ kind, scale }: { kind: StatusKind; scale: number }) {
  * each thing a run can be doing. Decorative by itself (`aria-hidden`); the word
  * beside it carries the meaning for assistive technology.
  *
- * With `prefers-reduced-motion`, or where the browser cannot animate, it stands
- * still in the frame that says the most about the state.
+ * Reduced motion uses a fixed pose. Live response indicators can pulse in place
+ * or use the full animation when the user enables it in Appearance.
  */
 const TONE_CLASS = { accent: 'text-lu-accent-edge dark:text-lu-accent', edge: FRAME_CLASS } as const
 
-export const StatusGlyph = memo(function StatusGlyph({ kind, size = GRID, tone = 'accent', className }: Props) {
+export const StatusGlyph = memo(function StatusGlyph({ kind, size = GRID, tone = 'accent', className, activity }: Props) {
   const reduced = useReducedMotion()
+  const fullMotion = useSettingsStore(state => !!activity && state.settings.chatFullActivityMotion === true)
   const scale = size / GRID
-  const moving = !reduced && canAnimate()
+  const moving = (!reduced || fullMotion) && canAnimate()
   return (
     <span
       aria-hidden="true"
@@ -143,7 +147,7 @@ export const StatusGlyph = memo(function StatusGlyph({ kind, size = GRID, tone =
       data-kind={kind}
       data-motion={moving ? 'on' : 'off'}
       data-tone={tone}
-      className={className ? `${TONE_CLASS[tone]} ${className}` : TONE_CLASS[tone]}
+      className={[TONE_CLASS[tone], activity && !moving && 'lu-status-activity', className].filter(Boolean).join(' ')}
       style={{ position: 'relative', display: 'inline-block', flex: 'none', width: size, height: size, pointerEvents: 'none', contain: 'layout style' }}
     >
       {moving ? (

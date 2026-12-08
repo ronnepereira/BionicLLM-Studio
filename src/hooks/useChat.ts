@@ -1270,8 +1270,8 @@ export function useChat() {
     // character what it was; only when this message plainly asks for a medium
     // does a note point at the switch, for this one turn. Empty outside Cloud
     // mode and for an account that is not released.
-    if (!isMobile() && !opts?.continueFrom) systemPrompt += '\n\n' + CHAT_QUESTION_PROMPT
     systemPrompt = withCreateText(systemPrompt, createSystemText(settings, activeModel, createLive, content))
+    if (!isMobile() && !opts?.continueFrom) systemPrompt += '\n\n' + CHAT_QUESTION_PROMPT
     let ragSuffix = ''
 
     // Phone only (the rest of N2): the question is on the disk before a

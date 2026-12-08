@@ -858,7 +858,6 @@ export function useCodex() {
     if (skillLookup) prepareSkillLookup(run, skillBudget.tokens, !!settings.smallModelMode)
     let systemPrompt = withHouseConduct(`${baseCodexPrompt}${assetLine}\n\n${platformPromptLine()}\n${workDirLine}`, skillLookup ? [] : skills, settings, skillBudget)
     const acceptsClarification = !opts?.loop && !opts?.hiddenUser
-    if (acceptsClarification) systemPrompt += '\n\n' + CHAT_QUESTION_PROMPT
     // Standing goal (/goal) — ahead of the rules and the repo map so it frames
     // everything that follows instead of reading as an afterthought.
     systemPrompt += renderGoalSection(useAgentGoalStore.getState().getGoal(convId))
@@ -1173,9 +1172,11 @@ export function useCodex() {
     // matches from byte 0 and stops at the first difference, so a clock near
     // the top re-prices the whole prompt on every new turn.
     systemPrompt += `\n\n${hostClockLine()}`
+    if (acceptsClarification) systemPrompt += '\n\n' + CHAT_QUESTION_PROMPT
     messages[0] = { role: 'system', content: systemPrompt }
 
     let fullContent = ''
+    let waitingForClarification = false
 
     // Phase 6: pin turn start so in-turn cache scopes to this user prompt.
     const turnStartMs = Date.now()
@@ -2102,7 +2103,10 @@ export function useCodex() {
         // (only strong "is complete / all tests pass / committed" phrases, not
         // forward-looking "to complete the fix") so we err toward nudging.
         if (toolCalls.length === 0) {
-          if (acceptsClarification && parseChatQuestion(turnContent)) break
+          if (acceptsClarification && parseChatQuestion(turnContent)) {
+            waitingForClarification = true
+            break
+          }
           // Steckengeblieben oder fertig — drei Muster ueber denselben Text und
           // ihre Fehlalarm-Geschichte: hooks/codex/stall-verdict.ts.
           const { nudgeWorthy } = codexStallVerdict(turnContent, fullContent)
@@ -2815,7 +2819,7 @@ export function useCodex() {
       // repo content, so the user approves what they can actually read. The
       // mode the approval runs under is resolved in the UI and shown ON the
       // button, and it is never Bypass unless the user picked Bypass by hand.
-      if (convId && codexMode === 'plan' && !isRunStopped(convId) && fullContent.trim()) {
+      if (convId && codexMode === 'plan' && !waitingForClarification && !isRunStopped(convId) && fullContent.trim()) {
         useCodexStore.getState().setPlanApproval(convId, {
           planText: fullContent.trim(),
           messageId: assistantMsg.id,

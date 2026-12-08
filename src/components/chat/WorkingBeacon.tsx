@@ -46,7 +46,7 @@ export function WorkingBeacon({ anchor, kind }: Props) {
           onClick={() => jumpToLatest(holder.current)}
           className="lu-elevated pointer-events-auto absolute bottom-1 left-1/2 flex h-[var(--control-h-sm)] w-[var(--control-h-sm)] -translate-x-1/2 items-center justify-center rounded-full"
         >
-          <StatusGlyph kind={kind} size={16} />
+          <StatusGlyph kind={kind} size={16} activity />
         </button>
       )}
     </div>

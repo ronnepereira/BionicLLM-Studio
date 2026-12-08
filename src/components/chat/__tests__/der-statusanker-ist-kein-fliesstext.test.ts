@@ -29,8 +29,8 @@ const GLYPH = strip(read('..', 'status', 'StatusGlyph.tsx'))
 
 describe('in a still image it is a status, not a paragraph', () => {
   it('the line opens with the mark', () => {
-    expect(CHIP).toMatch(/<StatusGlyph kind=\{kind\} \/>/)
-    expect(CHIP.indexOf('<StatusGlyph')).toBeLessThan(CHIP.indexOf('{word}'))
+    expect(CHIP).toMatch(/<StatusGlyph kind=\{kind\} activity \/>/)
+    expect(CHIP.indexOf('<StatusGlyph')).toBeLessThan(CHIP.indexOf('{text(word)}'))
   })
 
   it('the line is as wide as its content, not as wide as the column', () => {

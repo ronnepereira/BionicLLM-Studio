@@ -879,6 +879,16 @@ pub fn run() {
             #[cfg(desktop)]
             commands::studio_google::studio_google_status,
             #[cfg(desktop)]
+            commands::studio_github::studio_github_status,
+            #[cfg(desktop)]
+            commands::studio_github::studio_github_connect,
+            #[cfg(desktop)]
+            commands::studio_github::studio_github_disconnect,
+            #[cfg(desktop)]
+            commands::studio_github::studio_github_read,
+            #[cfg(desktop)]
+            commands::studio_github::studio_github_cancel,
+            #[cfg(desktop)]
             commands::studio_google::studio_google_client,
             #[cfg(desktop)]
             commands::studio_google::studio_google_connect,

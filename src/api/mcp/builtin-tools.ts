@@ -11,6 +11,7 @@ import type { ToolRegistry } from './tool-registry'
 import { reserveCreateTools } from './create-tools'
 import { registerBrowserTools } from './browser-tools'
 import { registerGoogleTools } from './google-tools'
+import { registerGitHubTool } from './github-tools'
 import { registerFacebookTools } from './facebook-tools'
 import { registerTikTokTools } from './tiktok-tools'
 import { registerYouTubeTools } from './youtube-tools'
@@ -2421,6 +2422,7 @@ export function registerBuiltinTools(registry: ToolRegistry) {
   })
   registerBrowserTools(registry)
   registerGoogleTools(registry)
+  registerGitHubTool(registry)
   registerFacebookTools(registry)
   registerInstagramTools(registry)
   registerLinkedInTools(registry)

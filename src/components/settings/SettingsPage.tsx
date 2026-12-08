@@ -1852,6 +1852,11 @@ export function SettingsPage() {
             <AvatarSetting />
             <ChatBackgroundSetting />
             <InlineToggle
+              label={uiText('Always animate chat response indicators')}
+              enabled={!!settings.chatFullActivityMotion}
+              onChange={() => updateSettings({ chatFullActivityMotion: !settings.chatFullActivityMotion })}
+            />
+            <InlineToggle
               label={uiText("Turn :) into 🙂 while typing")}
               enabled={settings.emojiAutoReplace}
               onChange={() => updateSettings({ emojiAutoReplace: !settings.emojiAutoReplace })}

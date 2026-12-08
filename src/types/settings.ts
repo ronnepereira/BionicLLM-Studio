@@ -109,6 +109,7 @@ export interface Settings {
   /** Emoticons such as :) become emojis while typing in the chat composer
    *  (Chat, Agent, Code; not Create). Default on (lib/emoticons.ts). */
   emojiAutoReplace: boolean
+  chatFullActivityMotion?: boolean
   /** REA, the reverse engineering plugin of the agents (lib/plugins/rea.ts):
    *  on starts its local MCP server. Default off. */
   reaPluginEnabled: boolean

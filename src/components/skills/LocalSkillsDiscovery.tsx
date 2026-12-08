@@ -62,10 +62,10 @@ export function LocalSkillsDiscovery({ query }: { query: string }) {
         const installed = skills.find(installed => installed.sourcePath?.toLocaleLowerCase() === skill.path.toLocaleLowerCase())
         return <article key={skill.path} className="min-w-0 rounded-xl border border-gray-200 bg-gray-50 p-3 dark:border-white/10 dark:bg-white/[0.02]" data-testid="discovered-skill-card">
           <div className="flex items-start justify-between gap-2"><button type="button" disabled={busy || !skill.importable} onClick={() => { void inspect(skill) }} title={skill.path} className="min-w-0 break-words text-left text-sm font-semibold hover:text-blue-500">{skill.name}</button>
-            {installed && <button role="switch" aria-checked={installed.enabled} aria-label={'Ativar ' + installed.name} className="shrink-0 rounded px-2 py-1 text-xs text-blue-500" onClick={() => {
+            {installed ? <button role="switch" aria-checked={installed.enabled} aria-label={text('Activate {v0}', { v0: installed.name })} className={`shrink-0 rounded-full px-2 py-1 text-xs ring-1 ring-inset ${installed.enabled ? 'bg-emerald-500/10 text-emerald-700 ring-emerald-500/20 dark:text-emerald-300' : 'bg-gray-500/10 text-gray-600 ring-gray-500/20 dark:text-gray-300'}`} onClick={() => {
               try { useSkillStore.getState().setEnabled(installed.id, !installed.enabled); setError('') }
               catch (error) { setError(error instanceof Error ? error.message : String(error)) }
-            }}>{installed.enabled ? 'Ativa · desativar' : 'Inativa · ativar'}</button>}
+            }}>{text(installed.enabled ? 'Skill active' : 'Inactive')}</button> : <span className="shrink-0 rounded-full bg-gray-500/10 px-2 py-1 text-xs text-gray-600 dark:text-gray-300">{text('Not imported')}</span>}
           </div>
           {skill.description && <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-gray-500">{skill.description}</p>}
           <div className="mt-3 flex flex-wrap items-center gap-2"><span className="mr-auto rounded-full bg-blue-500/10 px-2 py-0.5 text-[0.65rem] text-blue-600 dark:text-blue-400">{skillCategoryLabel(skillCategoryFor(skill))}</span>

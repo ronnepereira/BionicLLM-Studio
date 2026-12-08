@@ -30,7 +30,10 @@ describe('desktop composer queue', () => {
     act(() => {
       useGenerationStore.getState().setGenerating(chat, true)
       useComposerQueueStore.getState().enqueue({ conversationId: chat, model }, 'follow-up', sendQueued)
-      useChatStore.getState().addMessage(chat, { id: 'question', timestamp: Date.now(), role: 'assistant', content: questionBlock })
+      useChatStore.getState().addMessage(chat, {
+        id: 'question', timestamp: Date.now(), role: 'assistant',
+        content: `Preciso confirmar um detalhe antes de continuar.\n\n${questionBlock}`,
+      })
     })
     const onSend = vi.fn((content: string) => {
       useChatStore.getState().addMessage(chat, { id: 'answer', timestamp: Date.now(), role: 'user', content })
