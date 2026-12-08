@@ -1,106 +1,109 @@
+[English](README.md) · [Português (Brasil)](README.pt-BR.md)
+
 <p align="center">
-  <img src="docs/screenshots/image_6ba72ad9.jpg" alt="BionicLLM Studio Banner" width="100%">
+  <img src="docs/screenshots/image_6ba72ad9.jpg" alt="BionicLLM Studio banner" width="100%">
 </p>
-BionicLLM Studio
 
-Estúdio desktop de IA para conversar com modelos locais ou na nuvem, usar agentes, trabalhar com código e gerar imagens e vídeos.
+# BionicLLM Studio
 
-[Baixar o instalador para Windows x64](https://github.com/ronnepereira/BionicLLM-Studio/releases/latest). O aplicativo verifica novas versões pelo GitHub e pede confirmação antes de instalar.
+A desktop AI studio for chatting with local or cloud models, using agents, working with code, and generating images and video.
 
-O repositório também contém o código para Linux e macOS, plataformas experimentais nesta distribuição.
+[Download the Windows x64 installer](https://github.com/ronnepereira/BionicLLM-Studio/releases/latest). The app checks GitHub for new versions and asks for confirmation before installing.
 
-## Como usar os modelos
+The repository also includes source code for Linux and macOS. Both platforms are experimental in this distribution.
 
-Um modelo é a IA que responde às suas mensagens ou gera conteúdo. Para começar, escolha como quer usar:
+## Getting started with models
 
-- **No seu computador.** Vá em **Modelos → Obter novo** para baixar um modelo. Se você já tiver um arquivo **GGUF**, abra-o em **Modelos → Arquivo GGUF**. O app também pode se conectar ao Ollama ou LM Studio. Depois de baixar um modelo local, você pode conversar sem internet. O desempenho depende do seu computador.
-- **Pela internet.** Vá em **Configurações → Provedores** para conectar um serviço de IA. Alguns serviços pedem uma chave de acesso ou cobram pelo uso.
+A model is the AI that answers your messages or generates content. Choose how you want to run it.
 
-O BionicLLM Studio também aceita modelos **sem censura** (*uncensored*). Os filtros de conteúdo dependem do modelo e, se você usar um serviço pela internet, das regras desse serviço.
+- **On your computer.** Open **Models → Get new** to download a model, or open an existing **GGUF** file from **Models → GGUF file**. The app can also connect to Ollama or LM Studio. After downloading a local model, you can chat offline. Performance depends on your hardware.
+- **Online.** Open **Settings → Providers** to connect an AI service. Some services require an access key or charge for usage.
 
-No **Chat**, clique em **Escolher modelo** ao lado da caixa de mensagem. Você pode trocar de modelo quando precisar.
+BionicLLM Studio also supports **uncensored models**. Content filtering depends on the model and, when you use a cloud service, the service's own rules.
 
-| Onde | O que você pode fazer |
+In **Chat**, click the model selector next to the message box. You can switch models whenever you need to.
+
+| Area | What you can do |
 | --- | --- |
-| **Chat** | Fazer perguntas, escrever textos e enviar imagens para modelos que conseguem analisá-las. |
-| **Código e Agentes** | Pedir ajuda para escrever e revisar código ou executar tarefas com as ferramentas que você autorizar. |
-| **Voz** | Falar pelo microfone e ouvir as respostas do modelo escolhido no Chat. |
-| **Comparar** | Fazer a mesma pergunta a modelos diferentes e olhar as respostas lado a lado. |
-| **Benchmark** | Medir a velocidade dos modelos locais no seu computador. |
-| **Criar** | Gerar ou editar imagens, criar vídeos e gerar música. Escolha um modelo para o tipo de conteúdo que quer criar. As opções dependem dos modelos e serviços configurados. |
+| **Chat** | Ask questions, write text, or share images with models that support vision. |
+| **Code and Agents** | Get help writing and reviewing code, or run tasks with the tools you authorize. |
+| **Voice** | Speak through your microphone and listen to responses from the model selected in Chat. |
+| **Compare** | Ask different models the same question and view their answers side by side. |
+| **Benchmark** | Measure how fast local models run on your computer. |
+| **Create** | Generate or edit images, create videos, and generate music. Options depend on the models and services you configure. |
 
-## Ferramentas e recursos
+## Tools and features
 
-### Aparência e personalização
+### Appearance and personalization
 
-- **Tema claro ou escuro.** Troque o visual do app pelo ícone no topo ou em **Configurações → Aparência**.
-- **Fundo do chat com imagem ou vídeo.** Use um arquivo do computador ou um link direto. Ajuste o escurecimento para manter o texto legível.
-- **Interface do seu jeito.** Mude o idioma, o tamanho da interface, a cor dos botões e a sua foto de perfil. Abra ou recolha as barras laterais e redimensione o painel da direita.
+- **Light and dark themes.** Switch themes from the top bar or in **Settings → Appearance**.
+- **Image or video chat backgrounds.** Choose a local file or direct link. Adjust the dimming to keep text readable.
+- **Interface controls.** Change the language, interface size, button colors, and profile picture. Open or collapse the sidebars and resize the right panel.
 
-### Chat, arquivos e voz
+### Chat, files, and voice
 
-- **Conversas organizadas.** Busque no histórico, renomeie ou duplique uma conversa. Edite uma mensagem, peça outra resposta ou abra uma nova conversa a partir daquela mensagem.
-- **Fila de mensagens.** Envie outro pedido enquanto a IA ainda responde. A mensagem fica na fila e segue automaticamente quando chegar a vez dela, tanto no Chat quanto no Código.
-- **Perguntas com opções.** Quando o modelo precisa esclarecer algo no Chat ou no Código, você pode escolher uma opção ou digitar sua própria resposta. As mensagens na fila aguardam antes de seguir.
-- **Ajuda sobre o app.** Pergunte ao modelo onde encontrar uma opção. Por exemplo, a fonte fica em **Configurações → Geral → Aparência → Tamanho da fonte do chat**.
-- **Transcrição de áudio.** No Chat ou no Código, abra **Transcrever áudio** ao lado do microfone. Grave, escolha um arquivo de áudio ou vídeo ou cole um link HTTPS direto e público da mídia. Revise o texto, use-o na mensagem ou salve em TXT. Arquivos e links usam faster-whisper local, disponível em **Configurações → Voz e acesso remoto**. Para YouTube e Vimeo, use um arquivo cujo download foi autorizado ou um link que entregue a mídia diretamente.
-- **Respostas formatadas.** Leia listas, tabelas, blocos de código, fórmulas em LaTeX e amostras de cores ao lado dos códigos. O chat também tem seletor de emojis.
-- **Imagens e documentos.** Anexe imagens para modelos com visão. Adicione documentos como referência para fazer perguntas sobre o conteúdo deles.
-- **Memória e personas.** Configure como o assistente fala e quais informações ele pode lembrar entre conversas. Em conversas longas, o app pode resumir as partes antigas para abrir espaço no contexto do modelo.
-- **Voz e leitura em voz alta.** Converse pelo microfone na tela com avatar holográfico ou mande ler uma resposta escrita. Há opções de microfone, voz e velocidade de leitura.
+- **Conversation history.** Search, rename, or duplicate chats. Edit a message, regenerate a reply, or branch into a new conversation.
+- **Message queue.** Send another request while the AI is responding. Queued messages go out automatically in order in Chat and Code.
+- **Questions with options.** When the model needs clarification in Chat or Code, pick an option or type your own answer. The message queue waits for your reply.
+- **In-app help.** Ask the model where to find an option. For example, font size is in **Settings → General → Appearance → Chat font size**.
+- **Audio transcription.** In Chat or Code, open **Transcribe audio** next to the microphone. Record, select an audio or video file, or paste a public HTTPS link that points directly to the media. Review the transcript, add it to your message, or save it as a TXT file. Files and links use local faster-whisper, available in **Settings → Voice and Remote Access**. For YouTube or Vimeo, use a file you have permission to download or a direct link to the media.
+- **Formatted replies.** Read lists, tables, code blocks, LaTeX formulas, and color swatches next to color codes. Chat also includes an emoji picker.
+- **Images and documents.** Attach images for vision models. Add documents as references and ask questions about their contents.
+- **Memory and personas.** Choose how the assistant speaks and what it can remember across conversations. In long chats, the app can summarize earlier messages to free up model context.
+- **Voice and read aloud.** Speak with a holographic avatar or have a written reply read aloud. Choose your microphone, voice, and playback speed.
 
-### Navegador, terminal e arquivos
+### Browser, terminal, and files
 
-O botão **Painel lateral**, ao lado das transferências, abre estas ferramentas:
+The **Side panel** button next to Downloads opens these tools.
 
-| Ferramenta | Para que serve |
+| Tool | What it does |
 | --- | --- |
-| **Navegador interno** | Abra sites em várias abas e visualize páginas HTML criadas no seu projeto sem sair do app. |
-| **Revisão** | Veja o que mudou nos arquivos do projeto antes de aplicar as alterações propostas. |
-| **Terminal** | Abra uma sessão de terminal dentro do app para trabalhar na pasta do projeto. |
-| **Abrir arquivo** | Navegue pelas pastas do projeto e veja arquivos. Selecione um ou vários itens para enviar à Lixeira. |
+| **Built-in browser** | Open sites in multiple tabs or preview your project's HTML pages inside the app. |
+| **Review** | See what changed in project files before applying proposed edits. |
+| **Terminal** | Open a terminal session in your project folder. |
+| **Open file** | Browse project folders and view files. Select one or more items to move to the Recycle Bin. |
 
-### Agentes, habilidades e tarefas
+### Agents, skills, and tasks
 
-- **Modo Código.** Trabalhe na pasta do seu projeto. Peça para o modelo planejar, sugerir mudanças, revisar arquivos ou executar comandos com as permissões que você definir.
-- **Agentes e subagentes.** Salve perfis com instruções e modelos diferentes. Divida uma tarefa em partes, como escrever o código e depois revisar, quando o modelo oferecer suporte a ferramentas.
-- **Agenda e notificações.** Programe tarefas únicas ou recorrentes, acompanhe o histórico e receba o resultado no chat, em uma janela ou em arquivo TXT. As tarefas continuam enquanto o app estiver aberto ou na bandeja.
-- **Habilidades, pesquisa e MCP.** Adicione instruções reutilizáveis, pesquise na web e conecte ferramentas externas ao assistente por MCP. Escolha quais ferramentas ele pode usar e quais precisam da sua aprovação.
-- **Plugins no Chat e no Código.** Conecte um projeto Remotion já instalado para abrir a prévia e exportar vídeos ou imagens. O REA oferece ferramentas para inspecionar aplicativos e arquivos binários.
+- **Code mode.** Work in your project folder. Ask the model to plan, suggest changes, review files, or run commands with the permissions you set.
+- **Agents and subagents.** Save profiles with different models and instructions. When your model supports tools, split a task into steps such as writing code and reviewing it.
+- **Scheduling and notifications.** Schedule one-time or recurring tasks, view their history, and get results in Chat, a window, or a TXT file. Tasks keep running while the app is open or in the system tray.
+- **Skills, search, and MCP.** Add reusable instructions, search the web, and connect external tools through MCP. Choose which tools the assistant can use and which require your approval.
+- **Plugins in Chat and Code.** Connect an installed Remotion project to open previews and export video or images. REA provides tools for inspecting applications and binary files.
 
-### Criação de conteúdo
+### Content creation
 
-- **Imagem.** Gere a partir de uma descrição, edite imagens existentes, faça recortes e melhore a resolução.
-- **Vídeo e áudio.** Crie vídeos, anime imagens, estenda clipes, gere música ou use ferramentas de personagem, movimento e sincronização labial.
-- **Galeria e fluxos do ComfyUI.** Veja o que você criou e importe fluxos do ComfyUI para usar no app. Algumas opções exigem modelos específicos, componentes adicionais ou um serviço configurado.
+- **Images.** Generate images from a description, edit existing images, crop, and upscale.
+- **Video and audio.** Create videos, animate images, extend clips, generate music, or use character, motion, and lip-sync tools.
+- **Gallery and ComfyUI workflows.** View your creations and import ComfyUI workflows. Some options require specific models, additional components, or a configured service.
 
-### Integrações, acesso e manutenção
+### Integrations, access, and maintenance
 
-- **Mensagens e serviços.** Em **Habilidades → Conectores**, há opções para Telegram, WhatsApp, Gmail, Google Drive, Google Agenda, Facebook Páginas, Instagram profissional, LinkedIn, YouTube e TikTok. Cada conexão tem permissões próprias e as ações disponíveis variam por serviço.
-- **Acesso pelo celular.** Emparelhe o celular para acessar o app à distância e escolha o que o aparelho pode fazer. Outros programas podem usar os modelos pelo recurso **API local**.
-- **Downloads e desempenho.** Acompanhe transferências, escolha a pasta de modelos e veja o uso de CPU, memória e GPU. Use **Benchmark** para medir a velocidade dos modelos locais.
-- **Backups e atualizações.** Importe, exporte e restaure conversas nas configurações. O app avisa quando sai uma versão nova e pede confirmação antes de instalar.
-- **Rádio e atalhos.** Ouça rádio online pelo rodapé e abra as ferramentas do painel lateral com atalhos de teclado.
+- **Messaging and connected services.** Under **Skills → Connectors**, find Telegram, WhatsApp, Gmail, Google Drive, Google Calendar, Facebook Pages, Instagram professional accounts, LinkedIn, YouTube, and TikTok. Each connection has its own permissions and available actions.
+- **Mobile access.** Pair your phone for remote access and choose what it can do. Other programs can use your models through the **Local API**.
+- **Downloads and performance.** Track transfers, choose a model directory, and monitor CPU, memory, and GPU usage. Use **Benchmark** to measure local model speed.
+- **Backups and updates.** Import, export, and restore conversations from Settings. The app notifies you about new versions and asks for confirmation before installing.
+- **Radio and shortcuts.** Listen to online radio from the status bar and open side-panel tools with keyboard shortcuts.
 
-## Telas do aplicativo
+## Screenshots
 
-Capturas da interface em português com uma conversa de demonstração.
+The screenshots show the Brazilian Portuguese interface and a demo conversation.
 
-### Tela principal
+### Main screen
 
-![Tela principal com a lista de conversas, uma resposta de exemplo e o seletor de modelo](docs/screenshots/bionic-tela-principal.png)
+![Main screen with the conversation list, an example reply, and the model selector](docs/screenshots/bionic-tela-principal.png)
 
-### Voz
+### Voice
 
-![Tela de voz com avatar holográfico e botão Iniciar](docs/screenshots/bionic-tela-voz.png)
+![Voice screen with a holographic avatar and the Start button](docs/screenshots/bionic-tela-voz.png)
 
-### Criar
+### Create
 
-![Tela Criar com ferramentas de imagem, vídeo e música, caixa de descrição e seletor de modelo](docs/screenshots/bionic-tela-criar.png)
+![Create screen with image, video, and music tools, the prompt box, and the model selector](docs/screenshots/bionic-tela-criar.png)
 
-## Desenvolvimento
+## Development
 
-Requer Node.js 22+, Rust e os pré-requisitos do Tauri 2.
+Requires Node.js 22+, Rust, and the Tauri 2 prerequisites.
 
 ```sh
 npm ci
@@ -108,15 +111,14 @@ npm run dev
 npm run tauri dev
 ```
 
-Veja [como contribuir](CONTRIBUTING.md), [como preparar uma versão](docs/PUBLICACAO-GITHUB.md) e [como reportar uma vulnerabilidade](SECURITY.md).
+See [how to contribute](CONTRIBUTING.md), [how to prepare a release](docs/PUBLICACAO-GITHUB.md), and [how to report a vulnerability](SECURITY.md).
 
-## Licença e créditos
+## License and credits
 
-[AGPL-3.0-only](LICENSE). Consulte [os créditos de origem](third-party/UPSTREAM-NOTICE.md) e os [avisos de componentes de terceiros](third-party/).
+[AGPL-3.0-only](LICENSE). See the [upstream credits](third-party/UPSTREAM-NOTICE.md) and [third-party notices](third-party/).
 
+## Support development
 
-## Apoie o desenvolvimento
-
-Gostou do BionicLLM Studio? Apoie o desenvolvimento pagando um café.
+Enjoying BionicLLM Studio? Support development by buying me a coffee.
 
 [![BUY ME COFFE](https://img.shields.io/badge/BUY%20ME%20COFFE-FFC439?style=for-the-badge&logo=paypal&logoColor=003087)](https://www.paypal.com/donate/?business=ronne.pereira%40gmail.com&item_name=Apoio%20ao%20BionicLLM%20Studio&currency_code=BRL)
