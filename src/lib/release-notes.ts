@@ -131,6 +131,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '4.0.16',
+    headline: 'REA updates now complete the MCP connection handshake correctly.',
+    lines: [
+      {
+        title: 'REA remains available after an update.',
+        detail: 'BionicLLM now sends the MCP initialization-complete notification before requesting REA tools, so newer REA server versions do not exit during connection.',
+      },
+    ],
+  },
+  {
     version: '4.0.1',
     headline: 'BionicLLM Studio now checks for updates on GitHub.',
     lines: [

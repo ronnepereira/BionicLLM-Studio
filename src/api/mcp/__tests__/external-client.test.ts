@@ -185,14 +185,15 @@ describe('connecting to an external server', () => {
     expect(client.isConnected()).toBe(true)
   })
 
-  it('writes the JSON-RPC requests through the child, newline-framed', async () => {
+  it('completes MCP initialization before listing tools', async () => {
     const client = new MCPExternalClient(config)
     await client.connect()
 
-    expect(lastServer!.written).toHaveLength(2)
+    expect(lastServer!.written).toHaveLength(3)
     for (const msg of lastServer!.written) expect(msg.endsWith('\n')).toBe(true)
     expect(JSON.parse(lastServer!.written[0]).method).toBe('initialize')
-    expect(JSON.parse(lastServer!.written[1]).method).toBe('tools/list')
+    expect(JSON.parse(lastServer!.written[1])).toEqual({ jsonrpc: '2.0', method: 'notifications/initialized' })
+    expect(JSON.parse(lastServer!.written[2]).method).toBe('tools/list')
   })
 
   it('calls a tool and flattens the content array', async () => {

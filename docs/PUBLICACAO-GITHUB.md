@@ -27,6 +27,8 @@ Push em `main` verifica fonte, TypeScript, lint do código de publicação/atual
 
 O build de instaladores no Actions é iniciado pelo workflow manual. Em cada release estável, `package.json`, `src-tauri/Cargo.toml` e `src-tauri/tauri.conf.json` precisam concordar com a tag. `Cargo.lock` e `package-lock.json` devem acompanhar as mudanças.
 
+Quando a chave do atualizador não está configurada como Secret no GitHub, use `windows_sign_locally` para compilar o MSI sem assinar no runner. Baixe o artifact `bionic-windows`, assine o MSI localmente com a chave privada guardada fora do repositório e rode `scripts/bionic-release-assets.mjs collect windows` para verificar a assinatura e preparar os assets. Nunca envie o MSI sem a assinatura correspondente no `latest.json`.
+
 Os instaladores ficam como artifacts por três dias. Com `all` e a opção de rascunho, o workflow cria uma **release de rascunho** depois dos três builds, com instaladores, hashes SHA-256 e `latest.json`. Uma release local pode conter somente os sistemas verificados. Em ambos os casos, confira a assinatura contra a chave pública e publique o rascunho após revisar os arquivos. O `latest.json` deve listar somente os pacotes disponíveis.
 
 Os executores são os padrões do GitHub. O fluxo de publicação usa os executores padrão e não altera o faturamento.

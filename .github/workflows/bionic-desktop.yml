@@ -20,6 +20,10 @@ on:
         description: 'Build and test Linux packages for signing outside GitHub Actions'
         type: boolean
         default: false
+      windows_sign_locally:
+        description: 'Build the Windows MSI for signing outside GitHub Actions'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -104,7 +108,7 @@ jobs:
         shell: bash
         env:
           SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          LOCAL_SIGNING: ${{ inputs.linux_sign_locally && inputs.platform == 'linux' && !inputs.draft }}
+          LOCAL_SIGNING: ${{ (inputs.linux_sign_locally && inputs.platform == 'linux' || inputs.windows_sign_locally && inputs.platform == 'windows') && !inputs.draft }}
         run: |
           if [[ "$LOCAL_SIGNING" == true ]]; then
             echo 'LOCAL_SIGNING=true' >> "$GITHUB_ENV"
@@ -170,6 +174,13 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: '1'
           BUILD_TARGET: ${{ matrix.target }}
         run: npm run tauri -- build --ci --target "$BUILD_TARGET" --bundles appimage,deb
+      - name: Build Windows MSI for local signing
+        if: steps.selected.outputs.build == 'true' && env.LOCAL_SIGNING == 'true' && matrix.platform == 'windows'
+        shell: bash
+        env:
+          BUILD_TARGET: ${{ matrix.target }}
+          BUNDLES: ${{ matrix.bundles }}
+        run: npm run tauri -- build --ci --target "$BUILD_TARGET" --bundles "$BUNDLES"
       - name: Smoke test AppImage and installed Debian package
         if: steps.selected.outputs.build == 'true' && matrix.platform == 'linux'
         shell: bash
@@ -218,15 +229,24 @@ jobs:
           PLATFORM: ${{ matrix.platform }}
           BUILD_TARGET: ${{ matrix.target }}
         run: node scripts/bionic-release-assets.mjs collect "$PLATFORM" "src-tauri/target/$BUILD_TARGET/release/bundle" publication-output "$BIONIC_TAG"
-      - name: Collect Linux packages for local signing
+      - name: Collect packages for local signing
         if: steps.selected.outputs.build == 'true' && env.LOCAL_SIGNING == 'true'
         shell: bash
         env:
+          PLATFORM: ${{ matrix.platform }}
           BUILD_TARGET: ${{ matrix.target }}
         run: |
+          set -euo pipefail
           mkdir -p publication-output
-          cp "src-tauri/target/$BUILD_TARGET/release/bundle/appimage/"*.AppImage publication-output/
-          cp "src-tauri/target/$BUILD_TARGET/release/bundle/deb/"*.deb publication-output/
+          if [[ "$PLATFORM" == windows ]]; then
+            cp "src-tauri/target/$BUILD_TARGET/release/bundle/msi/"*.msi publication-output/
+          elif [[ "$PLATFORM" == linux ]]; then
+            cp "src-tauri/target/$BUILD_TARGET/release/bundle/appimage/"*.AppImage publication-output/
+            cp "src-tauri/target/$BUILD_TARGET/release/bundle/deb/"*.deb publication-output/
+          else
+            echo "No local-signing flow for $PLATFORM" >&2
+            exit 1
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: steps.selected.outputs.build == 'true'
         with:

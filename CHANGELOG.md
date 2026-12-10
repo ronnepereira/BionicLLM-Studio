@@ -1,5 +1,9 @@
 # Changelog
 
+## [4.0.16] - 2026-12-10
+
+- Corrigida a conexão MCP do REA: agora o aplicativo conclui a inicialização do protocolo antes de solicitar as ferramentas, evitando que versões recentes do servidor encerrem durante a atualização.
+
 ## [4.0.1] - 2026-11-26
 
 - Primeiro instalador público do BionicLLM Studio para Windows x64.

@@ -289,6 +289,12 @@ export class MCPExternalClient {
         clientInfo: { name: 'locally-uncensored', version: APP_VERSION },
       }, this.config.initializeTimeoutMs)
 
+      // Complete the MCP lifecycle before asking for capabilities. MCP
+      // requires the client to acknowledge the initialize response with this
+      // notification; newer SDK servers (including REA 7.x) may exit when a
+      // request such as tools/list arrives before initialization is complete.
+      await this.sendNotification('notifications/initialized')
+
       // Discover tools
       const toolsResult = await this.sendRequest('tools/list', {})
       const tools: MCPToolDefinition[] = []
@@ -469,6 +475,12 @@ export class MCPExternalClient {
         }
       })
     })
+  }
+
+  /** JSON-RPC notification: no request id, and no response is expected. */
+  private async sendNotification(method: string, params?: unknown): Promise<void> {
+    if (!this.child) throw new Error('Not connected')
+    await this.child.write(JSON.stringify({ jsonrpc: '2.0', method, ...(params === undefined ? {} : { params }) }) + '\n')
   }
 
   private processBuffer() {
