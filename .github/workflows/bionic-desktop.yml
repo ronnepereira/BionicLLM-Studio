@@ -231,25 +231,25 @@ jobs:
         if: steps.selected.outputs.build == 'true' && env.LOCAL_SIGNING != 'true'
         shell: bash
         env:
-          PLATFORM: ${{ matrix.platform }}
+          BIONIC_PLATFORM: ${{ matrix.platform }}
           BUILD_TARGET: ${{ matrix.target }}
-        run: node scripts/bionic-release-assets.mjs collect "$PLATFORM" "src-tauri/target/$BUILD_TARGET/release/bundle" publication-output "$BIONIC_TAG"
+        run: node scripts/bionic-release-assets.mjs collect "$BIONIC_PLATFORM" "src-tauri/target/$BUILD_TARGET/release/bundle" publication-output "$BIONIC_TAG"
       - name: Collect packages for local signing
         if: steps.selected.outputs.build == 'true' && env.LOCAL_SIGNING == 'true'
         shell: bash
         env:
-          PLATFORM: ${{ matrix.platform }}
+          BIONIC_PLATFORM: ${{ matrix.platform }}
           BUILD_TARGET: ${{ matrix.target }}
         run: |
           set -euo pipefail
           mkdir -p publication-output
-          if [[ "$PLATFORM" == windows ]]; then
+          if [[ "$BIONIC_PLATFORM" == windows ]]; then
             cp "src-tauri/target/$BUILD_TARGET/release/bundle/msi/"*.msi publication-output/
-          elif [[ "$PLATFORM" == linux ]]; then
+          elif [[ "$BIONIC_PLATFORM" == linux ]]; then
             cp "src-tauri/target/$BUILD_TARGET/release/bundle/appimage/"*.AppImage publication-output/
             cp "src-tauri/target/$BUILD_TARGET/release/bundle/deb/"*.deb publication-output/
           else
-            echo "No local-signing flow for $PLATFORM" >&2
+            echo "No local-signing flow for $BIONIC_PLATFORM" >&2
             exit 1
           fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
