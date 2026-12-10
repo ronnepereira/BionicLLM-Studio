@@ -168,7 +168,7 @@ jobs:
           BUILD_TARGET: ${{ matrix.target }}
         run: npm run tauri -- build --ci --target "$BUILD_TARGET" --bundles "$BUNDLES" --config src-tauri/tauri.bionic-release.conf.json
       - name: Build Linux packages for local signing
-        if: steps.selected.outputs.build == 'true' && env.LOCAL_SIGNING == 'true'
+        if: steps.selected.outputs.build == 'true' && env.LOCAL_SIGNING == 'true' && matrix.platform == 'linux'
         shell: bash
         env:
           APPIMAGE_EXTRACT_AND_RUN: '1'
