@@ -176,11 +176,16 @@ jobs:
         run: npm run tauri -- build --ci --target "$BUILD_TARGET" --bundles appimage,deb
       - name: Build Windows MSI for local signing
         if: steps.selected.outputs.build == 'true' && env.LOCAL_SIGNING == 'true' && matrix.platform == 'windows'
-        shell: bash
+        shell: pwsh
         env:
           BUILD_TARGET: ${{ matrix.target }}
           BUNDLES: ${{ matrix.bundles }}
-        run: npm run tauri -- build --ci --target "$BUILD_TARGET" --bundles "$BUNDLES"
+        run: |
+          $linker = Join-Path $env:VCToolsInstallDir 'bin\Hostx64\x64\link.exe'
+          if (-not (Test-Path $linker)) { throw "MSVC linker not found at $linker" }
+          $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER = $linker
+          npm.cmd run tauri -- build --ci --target $env:BUILD_TARGET --bundles $env:BUNDLES
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Smoke test AppImage and installed Debian package
         if: steps.selected.outputs.build == 'true' && matrix.platform == 'linux'
         shell: bash
