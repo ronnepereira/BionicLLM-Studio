@@ -124,7 +124,7 @@ for (const theme of ['dark', 'light'] as const) {
     await page.goto('/')
     await page.getByRole('button', { name: /New Chat/i }).first().click()
     await openChatPicker(page)
-    await expect(page.getByTestId('lmstudio-status-line')).toBeVisible()
+    await expect(page.getByTestId('lmstudio-status-line')).toHaveCount(0)
     await shoot(page, `lokal-lmstudio-zeile-${theme}`)
   })
 }

@@ -21,7 +21,7 @@ export const REA_PLUGIN = {
   serverId: REA_SERVER_ID,
   name: 'REA',
   title: 'REA: Reverse Engineer Anything',
-  version: '6.8.0',
+  version: '7.1.0',
   license: 'MIT',
   homepage: 'https://github.com/morluto/rea',
   npm: 'rea-agents',
