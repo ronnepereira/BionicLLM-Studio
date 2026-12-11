@@ -10,8 +10,6 @@
  * owes before it.
  */
 import { describe, it, expect } from 'vitest'
-import { fileURLToPath } from 'url'
-import { dirname, join } from 'path'
 import {
   lmStudioSlotUpdate,
   slotPointsAtLmStudio,
@@ -19,8 +17,6 @@ import {
   LM_STUDIO_PRESET,
 } from '../lmstudio-backend-adopt'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
 
 const BUILTIN_SLOT = { enabled: true, baseUrl: 'http://127.0.0.1:8127/v1', managed: true }
 const LMS_URL = 'http://localhost:1234/v1'
