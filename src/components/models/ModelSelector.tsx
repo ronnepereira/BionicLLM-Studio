@@ -32,7 +32,6 @@ import { lmStudioLoadContext, savedLmStudioContext } from '../../lib/lmstudio-co
 import { activateBuiltinModel, isManagedBuiltinActive } from '../../api/engine'
 import { diagnoseBuiltinEngine } from '../../api/builtin-ensure'
 import { canUseTools, resolveToolSupport, type ToolSupport } from '../../lib/tool-support'
-import { backendCall } from '../../api/backend'
 import {
   listLoadedLmStudioModels, readLoadedLmStudioModels, loadLmStudioModel, unloadLmStudioModelAndLook,
   LmStudioSwitchError,
@@ -42,8 +41,6 @@ import {
   lmStudioGoneMark, lmStudioWentAfter,
 } from '../../lib/lmstudio-ended-loads'
 import { isLmStudioProvider } from '../../lib/hf-to-provider'
-import { detailOf } from '../../lib/error-text'
-import { lmStudioSlotUpdate, adoptionReplacesBuiltinEngine } from '../../lib/lmstudio-backend-adopt'
 import { nextProbeDelayMs } from '../../lib/probe-backoff'
 import { noChatBackendEnabled } from '../../lib/provider-visibility'
 import { cloudTeaserModels } from '../../lib/cloud-teaser-models'
@@ -169,208 +166,6 @@ function sameStringSet(prev: Set<string>, next: string[]): boolean {
   return true
 }
 
-// ── Bug Q (v2.4.7, GH #41) ─────────────────────
-//
-// Symptom: user has LM Studio installed with models on disk, opens LU's
-// chat model picker, sees only Ollama models, no hint about LM Studio.
-// Root cause: LM Studio's HTTP server doesn't auto-start with the app, // the user has to click Developer → Start Server in LM Studio, OR run
-// `lms server start`. When the server is off, LU's OpenAI-compat probe
-// returns nothing and LM Studio is silently dropped from the dropdown.
-// v2.4.4 added a "Start LM Studio server" hint to onboarding, but the
-// chat picker (where users actually look for their models) never got
-// the same treatment. This banner closes that gap. Asks
-// `lmstudio_server_status` while the dropdown is open; renders inline when LM
-// Studio is detected on disk (lms.exe present OR models in
-// ~/.lmstudio/models/) AND its server isn't running. Clicking "Start
-// Server" hits the same Tauri command the Settings panel uses, then
-// re-fetches the model list so the LM Studio models appear without a
-// restart.
-
-/**
- * Antwort von `lmstudio_server_status`. Deckungsgleich mit der Rust-Seite
- * (`src-tauri/src/commands/install.rs:3379` baut genau diese fuenf Schluessel,
- * alle immer gesetzt). Exportiert, weil das Onboarding denselben Befehl ruft
- * und dort ein `any` stand, eine Antwort, ein Typ.
- */
-export interface LmStudioServerStatus {
-  running: boolean
-  port: number
-  lms_present: boolean
-  /** Any GGUF in LM Studio's models folder. */
-  models_detected: boolean
-  /** The models the chat picker lists once the server runs: no embedding
-   *  models, no vision projectors, a split model once. */
-  model_count: number
-}
-
-/** How often the line asks the server while the menu is open. */
-const LMSTUDIO_STATUS_POLL_MS = 1500
-/** How long "starting" stands before the Start button comes back. */
-const LMSTUDIO_START_WAIT_MS = 30_000
-
-// One line with a state dot, a short sentence and a text button (the owner,
-// 05.10.2026). It used to be a box of three text blocks and a full-width
-// button, about as tall as five model rows. What the click does is unchanged.
-//
-// `onServerOff` tells the list below what the line knows: with the server off
-// its rows cannot be picked, so they leave the list for as long as the line
-// stands and come back with the server.
-function LmStudioStatusLine({ onStarted, onServerOff }: { onStarted: () => void; onServerOff: (off: boolean) => void }) {
-  const uiText = useUiText()
-
-  const [status, setStatus] = useState<LmStudioServerStatus | null>(null)
-  const [starting, setStarting] = useState(false)
-  const [startError, setStartError] = useState('')
-  // Starting the server also hands LM Studio the local backend slot (see
-  // lib/lmstudio-backend-adopt). When the built-in engine holds that slot the
-  // user learns it before the click, together with the way back: in the
-  // tooltip of the button, the line itself stays one line.
-  const replacesBuiltinEngine = useProviderStore((s) => adoptionReplacesBuiltinEngine(s.providers.openai))
-
-  // The line follows the server for as long as the menu is open. It used to
-  // ask once on open and for six seconds after "Start": a server that needed
-  // longer came up, its models reached the list, and the line above them went
-  // on saying "server off" (Windows box, 05.10.2026).
-  const refreshRef = useRef<() => Promise<void>>(async () => {})
-  const startAsked = useRef(false)
-  const onStartedRef = useRef(onStarted)
-  const onServerOffRef = useRef(onServerOff)
-  useEffect(() => { onStartedRef.current = onStarted; onServerOffRef.current = onServerOff }, [onStarted, onServerOff])
-  useEffect(() => {
-    let cancelled = false
-    let timer: ReturnType<typeof setTimeout> | undefined
-    let wasRunning: boolean | null = null
-    let following = false
-    let asked = 0
-    const refresh = async () => {
-      clearTimeout(timer)
-      const mine = ++asked
-      const fresh = await backendCall<LmStudioServerStatus>('lmstudio_server_status').catch(() => null)
-      // A newer question is on its way (the click on "Start" asks at once):
-      // that one answers and keeps the rhythm.
-      if (cancelled || mine !== asked) return
-      // Not Tauri, endpoint missing, or no LM Studio on this machine: there
-      // is nothing to follow, so the line stays away and nothing keeps asking.
-      // One answer that fails later on is not that: the line keeps what it
-      // last knew and asks again.
-      const detected = !!fresh && (fresh.lms_present || fresh.models_detected)
-      if (!fresh && following) timer = setTimeout(() => void refresh(), LMSTUDIO_STATUS_POLL_MS)
-      // Only an answer moves the list. A reopened menu keeps what the last
-      // answer said until the next one is in.
-      if (fresh) onServerOffRef.current(detected && !fresh.running)
-      if (!fresh || !detected) return
-      following = true
-      const cameUp = fresh.running && wasRunning === false
-      wasRunning = fresh.running
-      if (cameUp) {
-        // After a click on "Start" this is the moment the line promised: the
-        // models have to appear. A running server is only half of that. The
-        // picker lists ENABLED provider slots, so without the slot the models
-        // stay invisible and the button leads into a dead end (Nebenbefund 4,
-        // R8 re-measure). Same call the BackendSelector makes, no
-        // LM-Studio-only path. A server someone started elsewhere takes no
-        // slot: nobody asked for that here.
-        if (startAsked.current) {
-          startAsked.current = false
-          const update = lmStudioSlotUpdate(useProviderStore.getState().providers.openai)
-          if (update) {
-            useProviderStore.getState().setProviderConfig('openai', update)
-            // Opus review, R13D follow-up: this click is the deliberate
-            // pick `adoptionReplacesBuiltinEngine` already warns about
-            // above, not an eviction bug, so the missing-engine notice
-            // must not fire because of it. See lib/builtin-engine-presence.ts.
-            if (update.managed === false) useProviderStore.getState().setEngineOptedOut(true)
-          }
-        }
-        setStarting(false)
-        onStartedRef.current()
-      }
-      setStatus(fresh)
-      timer = setTimeout(() => void refresh(), LMSTUDIO_STATUS_POLL_MS)
-    }
-    refreshRef.current = refresh
-    void refresh()
-    return () => { cancelled = true; clearTimeout(timer) }
-  }, [])
-
-  // "Starting" is a promise with an end: a server that has not answered by
-  // then gets its Start button back. The line keeps following it either way.
-  useEffect(() => {
-    if (!starting) return
-    const timer = setTimeout(() => setStarting(false), LMSTUDIO_START_WAIT_MS)
-    return () => clearTimeout(timer)
-  }, [starting])
-
-  // Render only when LM Studio is on disk but its server is off. If
-  // running, models are already in the list; if neither lms.exe nor any
-  // models are present, the user just doesn't have LM Studio.
-  if (!status || status.running) return null
-
-  const handleStart = async (e: React.MouseEvent) => {
-    e.stopPropagation()
-    if (starting) return
-    setStarting(true)
-    setStartError('')
-    startAsked.current = true
-    try {
-      await backendCall('start_lmstudio_server')
-      // The CLI takes a moment to bind 1234. Ask right away, the line then
-      // keeps asking on its own until the server answers.
-      await refreshRef.current()
-    } catch (e) {
-      // Tauris `invoke` lehnt mit einem STRING ab (die Rust-Seite gibt
-      // `Result<_, String>` zurueck), ein `e.message` haette im ausgelieferten
-      // Programm nie einen Wert. `detailOf` ist die Stelle, an der dieses
-      // Projekt genau diese Frage beantwortet (lib/error-text.ts): String,
-      // Error oder sonst etwas.
-      const detail = detailOf(e)
-      startAsked.current = false
-      setStartError(detail ? detail.slice(0, 80) : uiText("Start failed"))
-      setStarting(false)
-    }
-  }
-
-  const sentence = lmStudioLineText(status.model_count, starting, startError !== '')
-  return (
-    <div
-      data-testid="lmstudio-status-line"
-      data-state={starting ? 'starting' : startError ? 'failed' : 'off'}
-      className={`lu-picker-service${startError ? ' is-err' : ''}`}
-    >
-      {starting
-        ? <Loader2 size={8} className="shrink-0 animate-spin" />
-        : <span className={`lu-picker-dot${startError ? ' is-err' : ''}`} />}
-      {/* Why the start failed, in the server's own words, behind the line. */}
-      <span className="st" title={startError || sentence}>{sentence}</span>
-      {!starting && (
-        <button
-          type="button"
-          className="lu-picker-text-btn"
-          onClick={handleStart}
-          title={lmStudioStartTitle(replacesBuiltinEngine)}
-        >
-          {startError ? uiText("Retry") : uiText("Start")}
-        </button>
-      )}
-    </div>
-  )
-}
-
-/** What the LM Studio line reads in each of its three states. */
-export function lmStudioLineText(modelCount: number, starting: boolean, failed: boolean): string {
-  if (starting) return 'LM Studio server starting'
-  if (failed) return 'LM Studio server did not start'
-  return `LM Studio server off, ${modelCount} ${modelCount === 1 ? 'model' : 'models'} on disk`
-}
-
-/** The tooltip of "Start". The consequence of the click stands here and
- *  nowhere in the line: with the LU Engine in the local slot, starting LM
- *  Studio takes that slot over. */
-export function lmStudioStartTitle(replacesBuiltinEngine: boolean): string {
-  return replacesBuiltinEngine
-    ? 'Start the LM Studio server to pick its models here. This also makes LM Studio your local chat backend in place of the BU Engine. You can switch back under Settings, AI Backends, Providers.'
-    : 'Start the LM Studio server to pick its models here.'
-}
 
 // ── Badge configs ─────────────────────────────────────────────
 
@@ -447,6 +242,23 @@ function groupByFamily(models: AIModel[]): { family: string; models: AIModel[] }
       return a.localeCompare(b)
     })
     .map(([family, models]) => ({ family, models }))
+}
+
+/**
+ * Antwort von `lmstudio_server_status`. Deckungsgleich mit der Rust-Seite
+ * (`src-tauri/src/commands/install.rs:3379` baut genau diese fuenf Schluessel,
+ * alle immer gesetzt). Exportiert, weil das Onboarding denselben Befehl ruft
+ * und dort ein `any` stand, eine Antwort, ein Typ.
+ */
+export interface LmStudioServerStatus {
+  running: boolean
+  port: number
+  lms_present: boolean
+  /** Any GGUF in LM Studio's models folder. */
+  models_detected: boolean
+  /** The models the chat picker lists once the server runs: no embedding
+   *  models, no vision projectors, a split model once. */
+  model_count: number
 }
 
 /**
@@ -1815,8 +1627,6 @@ export function ModelSelector({ openUpward = false, surface = 'chat', answeredBy
   // with nothing installed. Asked only while the dropdown is open and the list
   // is empty, and never repairs, because opening a dropdown must not boot a server.
   const [emptyReason, setEmptyReason] = useState('')
-  // What the LM Studio line last heard from the server, see `allTextModels`.
-  const [lmStudioServerOff, setLmStudioServerOff] = useState(false)
   useEffect(() => {
     if (!open || textModelsEmptyRef.current === false) return
     let cancelled = false
@@ -1888,7 +1698,6 @@ export function ModelSelector({ openUpward = false, surface = 'chat', answeredBy
   // Filtrar modelos por tipo, busca e regras de superfície
   const allTextModels = models
     .filter((m) => m.type === 'text')
-    .filter((m) => !(lmStudioServerOff && isLmStudioProvider(m.providerName)))
   const textModels = surface === 'code'
     ? allTextModels.filter((m) => m.name === activeModel || canUseTools({ name: m.name, supportsTools: m.supportsTools }))
     : allTextModels
@@ -2075,7 +1884,6 @@ export function ModelSelector({ openUpward = false, surface = 'chat', answeredBy
                   </div>
                 )}
 
-                <LmStudioStatusLine onStarted={fetchModels} onServerOff={setLmStudioServerOff} />
 
                 {groupingFailed && (
                   <div className={`px-2.5 py-1.5 border-b border-black/5 dark:border-white/[0.06] text-[0.55rem] ${HINWEIS_TEXT.ruhig} flex items-center justify-between gap-2`}>

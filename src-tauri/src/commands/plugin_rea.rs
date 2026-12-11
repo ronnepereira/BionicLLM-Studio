@@ -17,12 +17,12 @@ use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
 /// The version LU runs. A new one is a change here, with its integrity.
-pub const REA_VERSION: &str = "6.8.0";
+pub const REA_VERSION: &str = "7.1.0";
 /// The official tarball of that version on the npm registry.
-pub const REA_TARBALL_URL: &str = "https://registry.npmjs.org/rea-agents/-/rea-agents-6.8.0.tgz";
-/// `dist.integrity` of the published rea-agents 6.8.0 (02.11.2026).
+pub const REA_TARBALL_URL: &str = "https://registry.npmjs.org/rea-agents/-/rea-agents-7.1.0.tgz";
+/// `dist.integrity` of the published rea-agents 7.1.0 (11.12.2026).
 pub const REA_INTEGRITY: &str =
-    "sha512-9QDeRnGqEDzABZyr04eLnBXBv/c6I9/TWu/6M0MD4pEfkySI/BIgwTODIbAReX3C1x6hjw9+Jlx4A2yUSPZ9ww==";
+    "sha512-hUVnKHWF5V2E6S8qFzNsCb80Zy4agVynuv1+4ZzHV0Wt8vVZx2M3OESjrOKORLi5fPYysCnWhAoz4mh+obBkFg==";
 /// Bound downloads even when the response omits Content-Length.
 const MAX_TARBALL_BYTES: u64 = 64 * 1024 * 1024;
 /// `engines.node` of the npm release, which may differ from repository main.
@@ -248,9 +248,21 @@ fn path_and_node_in(
     (path, on_path)
 }
 
+/// A downloaded update counts only while it is not older than the pinned
+/// version, so a new app release is never hidden by a stale download.
+fn active_update() -> Option<super::plugin_updates::Manifest> {
+    super::plugin_updates::active("rea")
+        .filter(|m| release_key(&m.version) >= release_key(REA_VERSION))
+        .filter(super::plugin_updates::verified)
+}
+
+fn release_key(version: &str) -> Vec<u32> {
+    version.split(['.', '-', '+']).take(3).map(|p| p.parse().unwrap_or(0)).collect()
+}
+
 /// Everything the WebView needs to show the plugin and start it.
 pub fn status_in(dir: &Path, path: Option<String>, node: Option<String>) -> Value {
-    if let Some(active) = super::plugin_updates::active("rea").filter(super::plugin_updates::verified) {
+    if let Some(active) = active_update() {
         return json!({"version":active.version,"bundledVersion":REA_VERSION,"ready":true,"tarball":active.tarball,
             "workDir":work_dir(dir).to_string_lossy(),"path":path,"nodeOk":node.is_some(),
             "node":node,"nodeRange":active.node_range});
@@ -300,7 +312,7 @@ pub async fn plugin_rea_status() -> Result<Value, String> {
 
 #[tauri::command]
 pub async fn plugin_rea_fetch() -> Result<Value, String> {
-    if super::plugin_updates::active("rea").as_ref().is_some_and(super::plugin_updates::verified) {
+    if active_update().is_some() {
         let dir = plugin_dir(&crate::os_paths::data_dir());
         std::fs::create_dir_all(work_dir(&dir)).map_err(|e|e.to_string())?;
         return plugin_rea_status().await;
@@ -507,7 +519,7 @@ mod tests {
     fn a_package_that_is_not_the_pinned_one_is_not_kept() {
         let dir = temp();
         let err = keep_tarball(&dir, b"a look-alike package").unwrap_err();
-        assert!(err.contains("not the official 6.8.0"), "{err}");
+        assert!(err.contains("not the official 7.1.0"), "{err}");
         assert!(!tarball_path(&dir).exists());
         assert!(!tarball_path(&dir).with_extension("tgz.part").exists());
         // The status then offers no file to start.

@@ -10,7 +10,6 @@
  * owes before it.
  */
 import { describe, it, expect } from 'vitest'
-import { readFileSync } from 'fs'
 import { fileURLToPath } from 'url'
 import { dirname, join } from 'path'
 import {
@@ -94,32 +93,5 @@ describe('adoptionReplacesBuiltinEngine', () => {
     expect(adoptionReplacesBuiltinEngine(BUILTIN_SLOT)).toBe(true)
     expect(adoptionReplacesBuiltinEngine({ ...BUILTIN_SLOT, managed: false })).toBe(false)
     expect(adoptionReplacesBuiltinEngine({ enabled: true, baseUrl: LMS_URL })).toBe(false)
-  })
-})
-
-// The wiring itself. ModelSelector is hook/store/Tauri-heavy and has no render
-// harness in this repo (see model-selector-lms.test.ts), so the guard reads the
-// source, the same way AppShell-backend-autoenable.test.ts does.
-describe('ModelSelector LM Studio banner', () => {
-  const src = readFileSync(join(__dirname, '../../components/models/ModelSelector.tsx'), 'utf8')
-
-  it('adopts the openai slot once the server reports running', () => {
-    // Pre-fix the running branch called onStarted() and nothing else, which is
-    // what left the picker empty.
-    expect(src).toMatch(/lmStudioSlotUpdate\(\s*useProviderStore\.getState\(\)\.providers\.openai\s*\)/)
-    expect(src).toMatch(/setProviderConfig\('openai',\s*update\)/)
-  })
-
-  it('adopts before it refetches, or the refetch reads the old slot', () => {
-    const adopt = src.indexOf("setProviderConfig('openai', update)")
-    const refetch = src.indexOf('onStartedRef.current()', adopt)
-    expect(adopt).toBeGreaterThan(-1)
-    expect(refetch).toBeGreaterThan(adopt)
-  })
-
-  it('says out loud that the LU Engine loses the slot, and names the way back', () => {
-    expect(src).toContain('adoptionReplacesBuiltinEngine')
-    expect(src).toMatch(/This also makes LM Studio your local chat backend in place of the LU Engine/)
-    expect(src).toMatch(/Settings, AI Backends, Providers/)
   })
 })

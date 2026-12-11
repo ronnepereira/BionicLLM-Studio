@@ -12,9 +12,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { REA_PLUGIN, REA_TOOLS_NOTE, REA_FIRST_START_TIMEOUT_MS, reaNotStartable, reaServerConfig, type ReaStatus } from '../rea'
 
 const ready: ReaStatus = {
-  version: '6.8.0',
+  version: '7.1.0',
   ready: true,
-  tarball: '/data/plugins/rea/rea-agents-6.8.0.tgz',
+  tarball: '/data/plugins/rea/rea-agents-7.1.0.tgz',
   workDir: '/data/plugins/rea/work',
   path: '/opt/homebrew/bin:/usr/bin:/bin',
   node: 'v24.22.1',
@@ -27,7 +27,7 @@ describe('the server LU starts for REA', () => {
     const c = reaServerConfig(ready)
     expect(c.id).toBe(REA_PLUGIN.serverId)
     expect(c.command).toBe('npx')
-    expect(c.args).toEqual(['--yes', '--package=/data/plugins/rea/rea-agents-6.8.0.tgz', '--', 'rea', 'mcp'])
+    expect(c.args).toEqual(['--yes', '--package=/data/plugins/rea/rea-agents-7.1.0.tgz', '--', 'rea', 'mcp'])
     expect(c.cwd).toBe('/data/plugins/rea/work')
   })
 
@@ -36,7 +36,7 @@ describe('the server LU starts for REA', () => {
     expect(c.args.some((a) => /^rea-agents(@|$)/.test(a))).toBe(false)
     expect(c.args).not.toContain('setup')
     expect(c.env?.npm_config_ignore_scripts).toBe('true')
-    // Its log goes to stderr, and only what LU keeps (the static review of 6.8.0).
+    // Its log goes to stderr, and only what LU keeps (the static review of 7.1.0).
     expect(c.env?.REA_LOG_LEVEL).toBe('warn')
   })
 

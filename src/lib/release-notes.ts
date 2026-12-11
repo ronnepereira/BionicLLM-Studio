@@ -131,6 +131,20 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '4.0.17',
+    headline: 'A simpler model list, REA 7.1.0 and clearer plugin errors.',
+    lines: [
+      {
+        title: 'The model list no longer shows the LM Studio line.',
+        detail: 'The list keeps the search field and the models you can select.',
+      },
+      {
+        title: 'The app now includes REA 7.1.0.',
+        detail: 'If a plugin server exits while starting, the error now includes what the server reported.',
+      },
+    ],
+  },
+  {
     version: '4.0.16',
     headline: 'REA updates now complete the MCP connection handshake correctly.',
     lines: [

@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.0.17] - 2026-12-11
+
+- Removida a linha "LM Studio" (com o botão de iniciar) da lista de modelos.
+- REA incluído no app atualizado de 6.8.0 para 7.1.0.
+- Quando um servidor MCP encerra ao iniciar, o erro agora mostra a mensagem do próprio servidor. A causa do "Server process exited" do REA no Windows ainda não foi confirmada.
+
 ## [4.0.16] - 2026-12-10
 
 - Corrigida a conexão MCP do REA: agora o aplicativo conclui a inicialização do protocolo antes de solicitar as ferramentas, evitando que versões recentes do servidor encerrem durante a atualização.

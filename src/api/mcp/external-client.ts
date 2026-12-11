@@ -182,6 +182,8 @@ export class MCPExternalClient {
     timer: ReturnType<typeof setTimeout>
   }>()
   private outputBuffer = ''
+  /** The last lines the server wrote to stderr: why it exited. */
+  private stderrTail = ''
   private connected = false
   /** True while OUR disconnect() is taking the process down, so the close
    *  handler can tell a deliberate shutdown from a server that died. */
@@ -245,6 +247,7 @@ export class MCPExternalClient {
         })
 
         command.stderr.on('data', (data: string) => {
+          this.stderrTail = `${this.stderrTail}${data.trimEnd()}\n`.slice(-1500)
           log.warn(`[MCP:${this.config.name}] stderr`, { data })
         })
 
@@ -325,7 +328,9 @@ export class MCPExternalClient {
       // caller never gets a client it could disconnect. Take it down here.
       await this.killServerProcess()
       liveClients.delete(this)
-      throw new Error(`Failed to connect to MCP server "${this.config.name}": ${err instanceof Error ? err.message : String(err)}`)
+      const reason = err instanceof Error ? err.message : String(err)
+      const detail = reason === 'Server process exited' && this.stderrTail.trim() ? `\n${this.stderrTail.trim()}` : ''
+      throw new Error(`Failed to connect to MCP server "${this.config.name}": ${reason}${detail}`)
     }
   }
 

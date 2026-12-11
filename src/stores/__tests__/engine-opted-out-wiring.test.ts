@@ -48,14 +48,6 @@ describe('the five deliberate-pick call sites mark engineOptedOut', () => {
     expect(src.slice(at, at + 400)).toContain('setEngineOptedOut(true)')
   })
 
-  it('ModelSelector.tsx: Start LM Studio Server', () => {
-    const src = read('../../components/models/ModelSelector.tsx')
-    const at = src.indexOf('lmStudioSlotUpdate(useProviderStore.getState().providers.openai)')
-    expect(at, 'the Start LM Studio Server click').toBeGreaterThan(-1)
-    const body = src.slice(at, at + 700)
-    expect(body).toContain("if (update.managed === false) useProviderStore.getState().setEngineOptedOut(true)")
-  })
-
   // NEGATIVE CONTROL: the Add Provider dropdown (ProviderConfig.tsx's
   // selectPreset/applyPreset) is the path the R13D eviction bug actually
   // runs through, and it must NOT mark engineOptedOut, or a customer who
