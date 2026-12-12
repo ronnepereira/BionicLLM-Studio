@@ -131,6 +131,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '4.0.19',
+    headline: 'REA now understands requests in Portuguese.',
+    lines: [
+      {
+        title: 'Reverse engineering terms in Portuguese reach REA.',
+        detail: 'Words like engenharia reversa, analise, descompile, binário and executável now offer REA\'s tools to the model.',
+      },
+    ],
+  },
+  {
     version: '4.0.18',
     headline: 'The model can now change your GitHub repositories.',
     lines: [

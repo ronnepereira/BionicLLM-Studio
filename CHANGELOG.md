@@ -1,5 +1,9 @@
 # Changelog
 
+## [4.0.19] - 2026-12-12
+
+- O REA agora entende pedidos em português: "engenharia reversa", "analise", "descompile", "binário", "executável", "função", "o que faz este aplicativo" e termos parecidos passam a oferecer as ferramentas do REA ao modelo. Antes, só palavras em inglês funcionavam e o modelo dizia que o REA não existia.
+
 ## [4.0.18] - 2026-12-12
 
 - Conector GitHub com escrita: o modelo cria branch, faz commit de vários arquivos de uma vez, abre PR, acompanha os testes (checks) e faz o merge sem pedir confirmação a cada passo.
