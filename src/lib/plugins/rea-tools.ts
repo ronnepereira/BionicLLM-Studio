@@ -23,16 +23,16 @@ interface Group {
 
 const GROUPS: Group[] = [
   {
-    words: /electron|\.asar\b|\basar\b|javascript|\bjs\b|node\.?js|webpack|bundle|source ?map/,
+    words: /electron|\.asar\b|\basar\b|javascript|\bjs\b|node\.?js|webpack|bundle|source ?map|mapa de c[oó]digo/,
     tools: ['analyze_javascript_application', 'inspect_electron_fuses', 'recover_javascript_sources', 'analyze_web_bundle',
       'trace_javascript_semantics', 'trace_application_feature', 'compare_source_to_bundle', 'trace_web_module_imports'],
   },
   {
-    words: /\bweb ?(page|site|app)|browser|https?:\/\//,
+    words: /\bweb ?(page|site|app)|browser|navegador|p[aá]gina web|https?:\/\//,
     tools: ['inspect_web_page', 'observe_web_session', 'analyze_web_bundle', 'inspect_web_network_capture', 'capture_web_screenshot'],
   },
   {
-    words: /\.net\b|dotnet|c#|managed|\.dll\b|\.exe\b|windows/,
+    words: /\.net\b|dotnet|c#|managed|\.dll\b|\.exe\b|windows|gerenciado/,
     tools: ['inspect_managed_artifact', 'inspect_managed_members', 'inspect_managed_native_boundaries', 'inspect_pe_resources', 'inspect_binary_layout'],
   },
   { words: /\bgo(lang)?\b|go binary/, tools: ['inspect_go_binary', 'inspect_binary_layout'] },
@@ -50,17 +50,17 @@ const GROUPS: Group[] = [
     tools: ['inspect_android_package', 'search_android_classes', 'inspect_android_class', 'inspect_android_method', 'decode_android_resources'],
   },
   {
-    words: /disassembl|decompil|\bfunction|procedure|\bbinary\b|native|ghidra|hopper|\bida\b|assembly|xref/,
+    words: /disassembl|decompil|descompil|desmontar|desmontagem|\bfunction|fun[cç][aã]o|fun[cç][õo]es|procedure|procedimento|\bbinary\b|bin[aá]ri[oa]|execut[aá]vel|native|nativ[oa]|ghidra|hopper|\bida\b|assembly|montagem|xref|refer[eê]ncias cruzadas/,
     // search_procedures and procedure_address find one function by name in
     // a binary of thousands; without them the model had list_procedures
     // only, which LU cuts, and could not reach main (A37, xxcoder 26.10.2026).
     tools: ['open_binary', 'binary_session', 'search_procedures', 'procedure_address', 'procedure_info',
       'list_procedures', 'procedure_pseudo_code', 'search_strings', 'xrefs', 'analyze_function', 'get_call_graph', 'close_binary'],
   },
-  { words: /pcap|packet|network capture|wireshark/, tools: ['inspect_packet_capture', 'inspect_pcap_capture', 'inspect_packet_fields'] },
+  { words: /pcap|packet|pacote de rede|captura de rede|network capture|wireshark/, tools: ['inspect_packet_capture', 'inspect_pcap_capture', 'inspect_packet_fields'] },
   { words: /firmware/, tools: ['inspect_firmware_regions', 'extract_firmware'] },
   { words: /smart contract|\bevm\b|solidity/, tools: ['inspect_evm_interface'] },
-  { words: /crash/, tools: ['inspect_recorded_crash'] },
+  { words: /crash|falha fatal|travamento/, tools: ['inspect_recorded_crash'] },
   // Named on purpose only: these run commands, attach to processes or reach a device.
   { words: /\bfrida\b/, tools: ['list_frida_devices', 'list_frida_processes', 'start_frida_session', 'load_frida_script', 'frida_session_status', 'close_frida_session'] },
   { words: /\bgdb\b/, tools: ['start_gdb_session', 'gdb_console', 'gdb_session_status', 'close_gdb_session'] },
@@ -70,7 +70,7 @@ const GROUPS: Group[] = [
 ]
 
 /** Words that make a turn about reverse engineering, beyond the groups. */
-const ABOUT_IT = /\brea\b|reverse[- ]engineer|reverse engineering|untersuch|analys|analyz|inspect|what (does|is) (this|the) (app|file|program)|wie funktioniert/
+const ABOUT_IT = /\brea\b|reverse[- ]engineer|reverse engineering|engenharia reversa|retroengenharia|untersuch|analys|analyz|analis[ae]r?|an[aá]lise|inspecion|inspect|o que (faz|[eé]) (este|esse|o) (app|aplicativo|arquivo|programa)|what (does|is) (this|the) (app|file|program)|wie funktioniert/
 
 /** How many earlier user messages still count for REA's routing. */
 export const REA_ROUTING_HISTORY = 8
