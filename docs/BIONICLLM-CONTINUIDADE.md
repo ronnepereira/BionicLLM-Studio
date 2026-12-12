@@ -748,3 +748,16 @@ Skills frontend-design e modern-web-guidance (motion) aplicadas preservando o es
 ## Nova prévia de cabeça em malha — 11/11/2026
 
 Usuário pediu substituir a aparência de retrato estático por linhas reais e volume, com referência 1010.jpg, e exigiu imagem para aprovação antes de implementar. Preparada somente prévia independente em docs/hologram-wire-preview (inclui fonte de geometria, licença e instruções); captura 92-previa-malha-feminina.png mostra frente e três quartos. Nenhuma integração desta malha em src/public foi feita. A compilação da opção anterior por imagem terminou em %TEMP%/bionic-female-build.log, mas sua conferência nativa/entrega foi suspensa pela nova orientação. Aguardar aprovação da prévia de malha antes de implementar.
+
+
+## Conector GitHub com escrita — 12/12/2026
+
+Objetivo do usuário: pedir uma alteração ao modelo e ele alterar, testar, atualizar o GitHub e avisar que o app já pode ser atualizado, sem perguntas a cada passo.
+
+- Arquivos: `src-tauri/src/commands/studio_github.rs` (cliente HTTP `call`, credencial no cofre), `studio_github_ops.rs` (comandos `studio_github_inspect` e `studio_github_write`), `studio_github_rules.rs` (regras puras e testadas), `src/api/studio-github.ts` e `src/api/mcp/github-tools.ts` (ferramentas `github_read` e `github_write`).
+- Fluxo do modelo: `create_branch` → `commit_files` (vários arquivos em um commit, pela API Git Data, preservando o modo executável) → testar localmente → `open_pull_request` → `github_read checks` → `merge_pull_request` (squash, apaga a branch de trabalho).
+- Sem cartão de aprovação: `github_write` e `github_read` entram em `SELF_GATED_TOOLS` (`agent-approval-policy.ts`). Categoria `blocked` e execuções somente leitura continuam recusando (`github_write` está em `MUTATING_TOOLS`).
+- Travas no Rust, não na interface: sem commit na branch padrão, sem force push, sem `.github/workflows` (um workflow lê segredos), sem caminhos com `..` ou `.git`, sem apagar repositório, sem merge de PR vindo de fork, merge só com todos os checks concluídos e verdes. Máximo 50 arquivos e 1,5 MB por commit; arquivos de texto UTF-8.
+- O token é a outra trava: fine-grained, limitado aos repositórios escolhidos, com Contents, Issues e Pull requests em leitura e escrita (Actions só para `dispatch_workflow`). Quem já tinha token só de leitura precisa reconectar.
+- Validação feita sem o app: regras testadas com `cargo test` num crate isolado; o fluxo completo foi exercitado contra um GitHub simulado (commit preserva modo 100755, main intacto, merge recusado com checks rodando ou falhando). O crate Tauri não compila no Linux do ambiente de desenvolvimento; a compilação real é a do workflow no Windows.
+- Pendente: confirmar no app instalado (conectar com token de escrita e pedir uma alteração real).

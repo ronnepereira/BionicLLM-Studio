@@ -131,6 +131,10 @@ pub mod studio_google;
 #[cfg(desktop)]
 pub mod studio_github;
 #[cfg(desktop)]
+pub mod studio_github_ops;
+#[cfg(desktop)]
+pub mod studio_github_rules;
+#[cfg(desktop)]
 pub(crate) mod review_actions;
 #[cfg(desktop)]
 pub(crate) mod connector_requests;

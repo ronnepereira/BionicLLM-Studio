@@ -82,6 +82,12 @@ export const SELF_GATED_TOOLS: ReadonlySet<string> = new Set([
   'computer_use',
   // A screen task is a row of computer_use calls. Each of them asks itself.
   'computer_task',
+  // GitHub: the connector's own limits are the gate, not a card per call. The
+  // token is scoped by the user, Rust refuses force pushes, commits to the
+  // default branch and workflow files, and merging waits for green checks.
+  // 'blocked' and read-only runs still refuse (steps 1 and 2 above).
+  'github_write',
+  'github_read',
 ])
 
 /**
