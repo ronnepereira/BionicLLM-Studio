@@ -1,14 +1,14 @@
-//! Read-only GitHub connector. Credentials stay in the OS vault.
+//! GitHub connector (read and guarded write, see studio_github_ops). Credentials stay in the OS vault.
 use super::connector_requests::{cancel_group, cancel_request, Request};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::time::Duration;
 
-const GROUP: &str = "github";
+pub(super) const GROUP: &str = "github";
 const ACCOUNT: &str = "github-personal-access-token";
 static CREDENTIAL_CHANGE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-fn main_only(window: &tauri::WebviewWindow) -> Result<(), String> {
+pub(super) fn main_only(window: &tauri::WebviewWindow) -> Result<(), String> {
     if window.label() == "main" {
         Ok(())
     } else {
@@ -32,31 +32,30 @@ async fn saved() -> Result<Option<Credential>, String> {
         .transpose()
 }
 
-async fn get(path: &str, token: &str) -> Result<Value, String> {
-    let mut response = reqwest::Client::builder()
-        .timeout(Duration::from_secs(15))
+pub(super) async fn call(
+    method: reqwest::Method,
+    path: &str,
+    token: &str,
+    body: Option<&Value>,
+) -> Result<Value, String> {
+    let mut request = reqwest::Client::builder()
+        .timeout(Duration::from_secs(30))
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .map_err(|_| "Não foi possível preparar a conexão com o GitHub.")?
-        .get(format!("https://api.github.com/{path}"))
+        .request(method, format!("https://api.github.com/{path}"))
         .bearer_auth(token)
         .header("User-Agent", "BionicLLM-Studio")
         .header("Accept", "application/vnd.github+json")
-        .header("X-GitHub-Api-Version", "2022-11-28")
+        .header("X-GitHub-Api-Version", "2022-11-28");
+    if let Some(body) = body {
+        request = request.json(body);
+    }
+    let mut response = request
         .send()
         .await
         .map_err(|_| "Não foi possível conectar ao GitHub.")?;
-    match response.status().as_u16() {
-        200 => {}
-        401 => return Err("O GitHub recusou a credencial. Confira se o token está válido.".into()),
-        403 | 429 => {
-            return Err(
-                "O GitHub recusou a consulta por permissão ou limite de requisições.".into(),
-            )
-        }
-        404 => return Err("Repositório indisponível ou fora do acesso do token.".into()),
-        _ => return Err("O GitHub não concluiu a consulta.".into()),
-    }
+    let status = response.status().as_u16();
     let mut bytes = Vec::new();
     while let Some(chunk) = response
         .chunk()
@@ -68,7 +67,38 @@ async fn get(path: &str, token: &str) -> Result<Value, String> {
         }
         bytes.extend_from_slice(&chunk);
     }
-    serde_json::from_slice(&bytes).map_err(|_| "O GitHub retornou uma resposta inválida.".into())
+    let parsed: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+    let reason = || {
+        parsed["message"]
+            .as_str()
+            .map(|m| super::studio_github_rules::clip(&m.replace(char::is_control, " "), 300))
+            .unwrap_or_default()
+    };
+    match status {
+        200..=204 => Ok(parsed),
+        401 => Err("O GitHub recusou a credencial. Confira se o token está válido.".into()),
+        403 | 429 => Err(format!(
+            "O GitHub recusou por permissão ou limite de requisições. Para alterar repositórios o token precisa de Contents e Pull requests com leitura e escrita. {}",
+            reason()
+        )),
+        404 => Err("Repositório, arquivo ou item indisponível, ou o token não tem acesso a ele (para escrever, o token precisa de escrita no repositório).".into()),
+        405 | 409 | 422 => Err(format!("O GitHub não aceitou a operação: {}", reason())),
+        _ => Err("O GitHub não concluiu a consulta.".into()),
+    }
+}
+
+async fn get(path: &str, token: &str) -> Result<Value, String> {
+    call(reqwest::Method::GET, path, token, None).await
+}
+
+/// Token for one request, read under the credential lock.
+pub(super) async fn token_for(request: &Request) -> Result<String, String> {
+    let _lock = CREDENTIAL_CHANGE.lock().await;
+    request.check()?;
+    Ok(saved()
+        .await?
+        .ok_or("Conecte o GitHub em Habilidades → Conectores.")?
+        .token)
 }
 
 #[tauri::command]
@@ -126,24 +156,7 @@ pub enum Query {
 }
 
 fn repository_endpoint(repository: &str, resource: &str) -> Result<String, String> {
-    let (owner, name) = repository
-        .trim()
-        .split_once('/')
-        .ok_or("Informe o repositório como dono/nome.")?;
-    if owner.is_empty()
-        || owner.len() > 100
-        || !owner
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'-')
-        || name.is_empty()
-        || name.len() > 100
-        || matches!(name, "." | "..")
-        || !name
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
-    {
-        return Err("Informe um repositório GitHub válido no formato dono/nome.".into());
-    }
+    let (owner, name) = super::studio_github_rules::repo_parts(repository)?;
     Ok(format!(
         "repos/{owner}/{name}/{resource}?state=open&per_page=10"
     ))

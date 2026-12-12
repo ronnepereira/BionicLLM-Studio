@@ -31,6 +31,8 @@ export const MUTATING_TOOLS = new Set([
   'google_calendar_prepare',
   'google_drive_prepare',
   'file_write',
+  // Changes repositories on GitHub. Gated inside the app (see SELF_GATED_TOOLS).
+  'github_write',
   'file_edit',
   'shell_execute',
   'image_generate',

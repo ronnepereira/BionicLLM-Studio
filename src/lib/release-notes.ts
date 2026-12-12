@@ -131,6 +131,20 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '4.0.18',
+    headline: 'The model can now change your GitHub repositories.',
+    lines: [
+      {
+        title: 'Branch, commit, pull request and merge in one request.',
+        detail: 'The model works on a branch, waits for the checks and merges the pull request without asking at each step.',
+      },
+      {
+        title: 'Fixed limits protect the repository.',
+        detail: 'No force pushes, no commits to the default branch and no edits to workflow files. Reconnect GitHub with a token that has write access.',
+      },
+    ],
+  },
+  {
     version: '4.0.17',
     headline: 'A simpler model list, REA 7.1.0 and clearer plugin errors.',
     lines: [

@@ -887,6 +887,10 @@ pub fn run() {
             #[cfg(desktop)]
             commands::studio_github::studio_github_read,
             #[cfg(desktop)]
+            commands::studio_github_ops::studio_github_inspect,
+            #[cfg(desktop)]
+            commands::studio_github_ops::studio_github_write,
+            #[cfg(desktop)]
             commands::studio_github::studio_github_cancel,
             #[cfg(desktop)]
             commands::studio_google::studio_google_client,

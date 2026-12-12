@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.0.18] - 2026-12-12
+
+- Conector GitHub com escrita: o modelo cria branch, faz commit de vários arquivos de uma vez, abre PR, acompanha os testes (checks) e faz o merge sem pedir confirmação a cada passo.
+- Travas fixas no app: sem force push, sem commit na branch padrão, sem alterar `.github/workflows`, sem apagar repositório; o merge espera os testes terminarem e passarem.
+- Novas leituras: arquivo, pastas, branches, commits, PR com diff, issue com comentários, status dos testes, busca de código e execuções de workflow.
+
 ## [4.0.17] - 2026-12-11
 
 - Removida a linha "LM Studio" (com o botão de iniciar) da lista de modelos.
