@@ -1,5 +1,10 @@
 # Changelog
 
+## [4.0.20] - 2026-12-14
+
+- Publicação local assinada: o comando `npm run release:local` compila o MSI no seu PC, assina com a chave do atualizador, confere a assinatura e cria o release no GitHub como pré-lançamento, sem depender de segredos no GitHub Actions.
+- `npm run release:local -- --promote vX.Y.Z` libera a versão para atualização automática dos apps instalados; `--dry-run` testa tudo sem publicar.
+
 ## [4.0.19] - 2026-12-12
 
 - O REA agora entende pedidos em português: "engenharia reversa", "analise", "descompile", "binário", "executável", "função", "o que faz este aplicativo" e termos parecidos passam a oferecer as ferramentas do REA ao modelo. Antes, só palavras em inglês funcionavam e o modelo dizia que o REA não existia.

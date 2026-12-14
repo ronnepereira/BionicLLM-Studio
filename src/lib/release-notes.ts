@@ -131,6 +131,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '4.0.20',
+    headline: 'Releases can now be built, signed and published from your own computer.',
+    lines: [
+      {
+        title: 'One command builds, signs and publishes.',
+        detail: 'The MSI is signed with your updater key and uploaded as a pre-release; it reaches installed apps only after you promote it.',
+      },
+    ],
+  },
+  {
     version: '4.0.19',
     headline: 'REA now understands requests in Portuguese.',
     lines: [

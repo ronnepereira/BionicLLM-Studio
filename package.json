@@ -1,6 +1,6 @@
 {
   "name": "bionicllm-studio",
-  "version": "4.0.19",
+  "version": "4.0.20",
   "private": false,
   "description": "BionicLLM Studio: desktop AI studio for chat, agents, local models, images and video.",
   "license": "AGPL-3.0-only",
@@ -27,6 +27,8 @@
   "scripts": {
     "publication:audit": "node scripts/bionic-publication.mjs audit",
     "publication:test": "node --test scripts/bionic-publication.test.mjs",
+    "release:local": "node scripts/release-local.mjs",
+    "release:test": "node --test scripts/release-local.test.mjs",
     "dev": "vite",
     "build": "vite build",
     "dev:mobile": "VITE_LU_BUILD_TARGET=mobile vite",
