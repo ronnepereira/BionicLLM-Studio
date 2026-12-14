@@ -214,3 +214,7 @@ service-account*.json
 /publication-output/
 /SOURCE-MANIFEST.json
 /src-tauri/tauri.bionic-test.conf.json
+
+# Engine binários copiados para o build local (não entram no repo)
+/src-tauri/bin/
+
