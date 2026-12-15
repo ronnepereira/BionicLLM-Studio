@@ -100,6 +100,7 @@ function publish(dryRun) {
   const buildEnv = {
     ...process.env,
     TAURI_SIGNING_PRIVATE_KEY_PATH: join(keyDir, 'updater.key'),
+    TAURI_SIGNING_PRIVATE_KEY: readFileSync(join(keyDir, 'updater.key'), 'utf8'),
     TAURI_SIGNING_PRIVATE_KEY_PASSWORD: readFileSync(join(keyDir, 'updater-password.txt'), 'utf8').trim(),
   }
   run('npm', ['run', 'tauri', '--', 'build', '--ci', '--target', TARGET, '--bundles', 'msi', '--config', 'src-tauri/tauri.bionic-release.conf.json'], { env: buildEnv })
