@@ -28,6 +28,7 @@ import { SKILL_TEXT_LIMIT, SKILL_FILE_LIMIT, SKILL_TEMPLATES, parseSkillMarkdown
 import { toolRegistry } from '../../api/mcp'
 import { isTauri } from '../../api/backend'
 import { MCPServerSettings } from '../settings/MCPServerSettings'
+import { McpCatalog } from './McpCatalog'
 import { ReaPluginRow } from '../chat/ReaPluginRow'
 import { REA_PLUGIN } from '../../lib/plugins/rea'
 import { useReaRuntime } from '../../lib/plugins/rea-runtime'
@@ -200,6 +201,7 @@ export function SkillsView() {
           <TikTokConnector />
           <ConnectorSection testId="mcp-connectors" title={text('MCP connectors')} status={text('{v0} configured · {v1} connected', { v0: servers.length, v1: connectedServers.length })}>
           <p className="text-sm text-gray-500 dark:text-gray-400">{text('Connect services through MCP servers. Configure the command and credentials required by your chosen server.')}</p>
+          <McpCatalog />
           <MCPServerSettings />
           </ConnectorSection>
         </>}
