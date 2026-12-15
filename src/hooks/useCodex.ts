@@ -38,6 +38,7 @@ import { endLoopUnlessRearmed, useAgentLoopStore } from '../stores/agentLoopStor
 import { beginRun, isRunStopped, stopRun } from '../lib/run-stop'
 import { REJECTED_CALL_FOR_MODEL } from '../lib/rejected-call'
 import { noteStoppedIfEmpty } from '../lib/stopped-note'
+import { createRunawayGuard, RUNAWAY_NOTE } from './codex/thinking-runaway'
 import { renderApprovalPreview } from './codexShellGate'
 import { codexAsksBefore } from '../lib/agent-approval-policy'
 import { buildHermesToolPrompt, buildHermesToolResult, buildHermesToolCall, parseHermesToolCalls, stripToolCallTags, hasToolCallTags } from '../api/hermes-tool-calling'
@@ -1489,7 +1490,27 @@ export function useCodex() {
           prefix: () => fullContent,
           paint: (text) => useChatStore.getState().updateMessageContent(convId!, assistantMsg.id, text),
         })
-        const settleLivePaint = livePaint.settle
+        // Der Denktext wird wie der Antworttext hoechstens einmal pro Bild
+        // geschrieben, und ein Waechter bricht einen Zug ab, dessen Denken sich
+        // nur noch wiederholt (hooks/codex/thinking-runaway.ts). Vorher ging
+        // jedes Stueck in den Speicher; bei endloser Wiederholung stand die
+        // Oberflaeche und der Stopp-Knopf reagierte nicht mehr.
+        const thinkPaint = createLivePaint({
+          suppress: () => !keepThinking,
+          prefix: () => thinkingContent,
+          paint: (text) => useChatStore.getState().updateMessageThinking(convId!, assistantMsg.id, text),
+        })
+        const runawayGuard = createRunawayGuard()
+        let runawayHandled = false
+        const feedThinking = (t: string) => {
+          thinkPaint.feed(t)
+          if (runawayHandled || !runawayGuard.check(t)) return
+          runawayHandled = true
+          thinkPaint.settle()
+          noteStoppedIfEmpty(convId, assistantMsg.id, RUNAWAY_NOTE)
+          abort.abort()
+        }
+        const settleLivePaint = () => { livePaint.settle(); thinkPaint.settle() }
         const liveContent = livePaint.feed
 
         // The three transports, in one try for the context refusal below.
@@ -1635,12 +1656,7 @@ export function useCodex() {
                     modelToUse, sendMessages, tools,
                     { temperature: 0.1, thinking: chatOptions.thinking, maxTokens: chatOptions.maxTokens, window: chatOptions.window, signal: abort.signal },
                     liveContent,
-                    (t) => {
-                      if (keepThinking) {
-                        const combined = thinkingContent ? thinkingContent + '\n\n' + t : t
-                        useChatStore.getState().updateMessageThinking(convId!, assistantMsg.id, combined)
-                      }
-                    },
+                    feedThinking,
                   )
                   diagLog('streamWithTools-ok', { iter: i, contentLen: turn.content?.length || 0, toolCallsCount: turn.toolCalls?.length || 0 })
                 } catch (thinkErr) {
@@ -1717,12 +1733,7 @@ export function useCodex() {
             // the built-in engine (2026-07-31).
             let turn: StreamedProviderTurn
             const streamOpts = { ...chatOptions, tools }
-            const liveThinking = (t: string) => {
-              if (keepThinking) {
-                const combined = thinkingContent ? thinkingContent + '\n\n' + t : t
-                useChatStore.getState().updateMessageThinking(convId!, assistantMsg.id, combined)
-              }
-            }
+            const liveThinking = feedThinking
             // A call still being written names itself on the run anchor
             // (stores/runActivityStore, realtime pass R1).
             const onToolProgress = (p: ToolCallProgress) => {
@@ -1825,9 +1836,7 @@ export function useCodex() {
             if (!keepThinking) return
             const live = thinkSink.live()
             if (!live) return
-            useChatStore.getState().updateMessageThinking(
-              convId!, assistantMsg.id, thinkingContent ? thinkingContent + '\n\n' + live : live,
-            )
+            feedThinking(live)
           }
           const feedUI = (part: { prose: string; thinking: string }) => {
             if (part.thinking) {

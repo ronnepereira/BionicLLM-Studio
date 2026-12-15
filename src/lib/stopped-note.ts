@@ -9,12 +9,12 @@ import { useChatStore } from '../stores/chatStore'
 export const STOPPED_NOTE = 'Stopped. Send "continue" to pick up from here.'
 
 /** Write the note into the run's answer, only if the answer shows nothing yet. */
-export function noteStoppedIfEmpty(conversationId: string | null | undefined, messageId: string): void {
+export function noteStoppedIfEmpty(conversationId: string | null | undefined, messageId: string, note: string = STOPPED_NOTE): void {
   if (!conversationId) return
   const msg = useChatStore.getState().conversations
     .find((c) => c.id === conversationId)?.messages.find((m) => m.id === messageId)
   if (!msg || msg.content.trim()) return
   const shows = (msg.agentBlocks ?? []).some((b) => b.phase === 'tool_call' || (b.phase === 'answer' && b.content.trim()))
   if (shows) return
-  useChatStore.getState().updateMessageContent(conversationId, messageId, STOPPED_NOTE)
+  useChatStore.getState().updateMessageContent(conversationId, messageId, note)
 }
