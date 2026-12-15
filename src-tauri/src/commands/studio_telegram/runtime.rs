@@ -278,6 +278,21 @@ pub async fn studio_telegram_discard(app: tauri::AppHandle, window: tauri::Webvi
     save(&app, &saved)
 }
 
+/// Permanently removes one entry from the local history file.
+#[tauri::command]
+pub async fn studio_telegram_delete_delivery(app: tauri::AppHandle, window: tauri::WebviewWindow, delivery_id: String) -> Result<(), String> {
+    check_main(&window)?;
+    let _send = SEND.try_lock().map_err(|_| "Aguarde a conclusão ou interrupção do envio antes de excluir o registro.".to_string())?;
+    let _lock = OPERATION.lock().await;
+    let active = SESSION.lock().await.is_some();
+    let mut saved = load(&app)?;
+    if active && saved.history.iter().any(|row| row.id == delivery_id && row.status == "processing") { return Err("Esta mensagem está em processamento. Aguarde ou pare o receptor.".into()); }
+    let before = saved.history.len();
+    saved.history.retain(|row| row.id != delivery_id);
+    if saved.history.len() == before { return Err("Registro não encontrado.".into()); }
+    save(&app, &saved)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -350,6 +365,22 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn deleting_a_delivery_removes_it_from_the_local_history() {
+        let path = std::env::temp_dir().join("lu-telegram-delete-test.json");
+        let mut saved = saved();
+        saved.history.push(Delivery { id: "one".into(), bot_id: 42, update_id: 1, message_id: 1, chat_id: 123, text: "a".into(), received_at: 1, status: "sent".into(), reply: None, conversation_id: None });
+        let before = saved.history.len();
+        save_at(&path, &saved).unwrap();
+        let mut saved = load_at(&path).unwrap();
+        saved.history.retain(|row| row.id != "one");
+        assert_eq!(saved.history.len(), before - 1);
+        save_at(&path, &saved).unwrap();
+        let saved = load_at(&path).unwrap();
+        assert!(saved.history.iter().all(|row| row.id != "one"));
+        let _ = std::fs::remove_file(&path);
+    }
+
     #[test]
     fn pending_drafts_are_never_evicted_to_make_room() {
         let mut saved = saved();

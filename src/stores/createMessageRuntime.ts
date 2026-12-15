@@ -15,6 +15,7 @@ interface MessageApi<Id> {
   finish: (sessionId: string, id: string, reply: string | null, conversationId: string | null) => Promise<void>
   send: (sessionId: string, id: string) => Promise<void>
   discard: (id: string) => Promise<void>
+  deleteDelivery: (id: string) => Promise<void>
 }
 type Phase = 'idle' | 'loading' | 'starting' | 'listening' | 'generating' | 'stopping' | 'error'
 interface Work { id?: string; controller: AbortController; agent: StudioAgentProfile; unsubscribe?: () => void }
@@ -26,6 +27,7 @@ export interface MessageRuntimeState<Id> {
   stop: () => Promise<void>
   send: (id: string) => Promise<void>
   discard: (id: string) => Promise<void>
+  deleteDelivery: (id: string) => Promise<void>
 }
 export function createMessageRuntime<Id extends string | number>(channel: MessageChannel, api: MessageApi<Id>) {
   let work: Work | null = null
@@ -91,6 +93,10 @@ export function createMessageRuntime<Id extends string | number>(channel: Messag
     },
     discard: async id => {
       try { await api.discard(id); await get().refresh() }
+      catch (error) { set({ error: error instanceof Error ? error.message : String(error) }) }
+    },
+    deleteDelivery: async id => {
+      try { await api.deleteDelivery(id); await get().refresh() }
       catch (error) { set({ error: error instanceof Error ? error.message : String(error) }) }
     },
   }))

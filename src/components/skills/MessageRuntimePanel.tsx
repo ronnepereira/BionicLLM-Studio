@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Bot, Play, Square, Send, Trash2, MessageSquare } from 'lucide-react'
+import { Bot, Play, Square, Send, Trash2, MessageSquare, X } from 'lucide-react'
 import type { UseBoundStore, StoreApi } from 'zustand'
 import type { MessageRuntimeState } from '../../stores/createMessageRuntime'
 import type { MessageChannel } from '../../lib/messaging'
@@ -15,10 +15,11 @@ interface Props<Id extends string | number> {
   useRuntime: UseBoundStore<StoreApi<MessageRuntimeState<Id>>>
   parseChats: (value: string) => Id[]
   sourceHelp: string
+  deleteDelivery?: (id: string) => Promise<void>
   inputHelp: string
   contactsHelp?: string
 }
-export function MessageRuntimePanel<Id extends string | number>({ configured, channel, desktop, useRuntime, parseChats, sourceHelp, inputHelp, contactsHelp }: Props<Id>) {
+export function MessageRuntimePanel<Id extends string | number>({ configured, channel, desktop, useRuntime, parseChats, sourceHelp, inputHelp, contactsHelp, deleteDelivery }: Props<Id>) {
   const text = useUiText()
   const runtime = useRuntime()
   const profiles = useAgentProfileStore(state => state.profiles)
@@ -45,6 +46,14 @@ export function MessageRuntimePanel<Id extends string | number>({ configured, ch
     if (pending) return
     setPending(id)
     try { await (send ? runtime.send(id) : runtime.discard(id)) }
+    finally { setPending('') }
+  }
+  const removeDelivery = async (id: string) => {
+    if (pending || !deleteDelivery) return
+    if (!window.confirm(text('Delete this record from the local history? This cannot be undone.'))) return
+    setPending(id)
+    try { await deleteDelivery(id) }
+    catch (error) { setError(error instanceof Error ? error.message : String(error)) }
     finally { setPending('') }
   }
   const openConversation = (id: string) => {
@@ -85,6 +94,7 @@ export function MessageRuntimePanel<Id extends string | number>({ configured, ch
           {row.status === 'draft' && <button className={button} type="button" disabled={!desktop || !runtime.view?.active || !!pending} onClick={() => void action(row.id, true)}><Send size={13} />{text('Send reply')}</button>}
           {['draft', 'uncertain'].includes(row.status) && <button className={button} type="button" disabled={!desktop || !!pending} onClick={() => void action(row.id, false)}><Trash2 size={13} />{text('Discard reply')}</button>}
           {row.conversation_id && <button className={button} type="button" onClick={() => openConversation(row.conversation_id!)}><MessageSquare size={13} />{text('Open conversation')}</button>}
+          {deleteDelivery && row.status !== 'processing' && <button className={button} type="button" disabled={!desktop || !!pending} onClick={() => void removeDelivery(row.id)}><X size={13} />{text('Delete record')}</button>}
         </div>
       </article>)}
     </div>

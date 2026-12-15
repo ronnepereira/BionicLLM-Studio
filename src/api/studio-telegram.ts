@@ -53,3 +53,6 @@ export async function sendTelegram(sessionId: string, deliveryId: string): Promi
 export async function discardTelegram(deliveryId: string): Promise<void> {
   desktopOnly(); await backendCall('studio_telegram_discard', { deliveryId })
 }
+export async function deleteTelegramDelivery(deliveryId: string): Promise<void> {
+  desktopOnly(); await backendCall('studio_telegram_delete_delivery', { deliveryId })
+}

@@ -26,7 +26,7 @@ mod finder_path;
 mod host_kind;
 mod install_state;
 mod media_store;
-// Assembles the mobile client page from mobile-client/ — the same code
+// Assembles the mobile client page from mobile-client/ â€” the same code
 // build.rs runs, compiled in again here so `cargo test` can re-derive the
 // page and compare it with the embedded one. Nothing at runtime needs it:
 // remote.rs embeds the finished page with include_str!.
@@ -318,7 +318,7 @@ fn menu_bar_template_rgba(rgba: &[u8]) -> Vec<u8> {
 /// The number is a support trade-off, not a storage one: a user reporting a
 /// bug from Monday is usually asked for the log on Wednesday, and a file that
 /// was already pruned cannot be sent. Seven days of a desktop app's log is a
-/// few MB — small enough that nobody notices, long enough that a report which
+/// few MB â€” small enough that nobody notices, long enough that a report which
 /// took a weekend to write still has its evidence.
 const LOG_FILES_KEPT: usize = 7;
 
@@ -327,8 +327,8 @@ const LOG_FILES_KEPT: usize = 7;
 /// Returns the non-blocking writer together with its `WorkerGuard`. The guard
 /// is the classic `tracing-appender` trap: it owns the background thread that
 /// actually performs the writes, and dropping it shuts that thread down and
-/// flushes. Dropped at the end of the function that made it — the shape you
-/// get from `let (w, _guard) = non_blocking(...)` inside a helper — the log
+/// flushes. Dropped at the end of the function that made it â€” the shape you
+/// get from `let (w, _guard) = non_blocking(...)` inside a helper â€” the log
 /// file ends up empty or nearly so, which looks exactly like "the logging
 /// never worked". So it is handed back to `run`, which holds it for as long
 /// as the process runs. See the caller.
@@ -358,7 +358,7 @@ fn file_log_writer() -> Option<(tracing_appender::non_blocking::NonBlocking, tra
 /// something machine-readable. Default is the compact text formatter
 /// because most desktop users just want a readable terminal.
 ///
-/// `RUST_LOG` is honored as the filter — common values are `info`,
+/// `RUST_LOG` is honored as the filter â€” common values are `info`,
 /// `locally_uncensored_lib=debug` (the library name, see Cargo.toml), or a per-module spec.
 ///
 /// Audit finding #01: until now this was the stdout layer and nothing else,
@@ -367,14 +367,14 @@ fn file_log_writer() -> Option<(tracing_appender::non_blocking::NonBlocking, tra
 /// Finder; the DevTools console only opens under `debug_assertions`. Every
 /// line the app produced went nowhere, so a crash on a user's machine left no
 /// artefact at all and any bug that did not reproduce locally was unreachable.
-/// A rolling file layer is added ALONGSIDE the console layer — the terminal
+/// A rolling file layer is added ALONGSIDE the console layer â€” the terminal
 /// output a developer runs `cargo tauri dev` for is unchanged, there is simply
 /// now also a file to ask a user for.
 ///
 /// The file layer is always the plain text formatter, even under
 /// `LU_LOG_FORMAT=json`: that switch exists for someone piping stdout into a
 /// log processor, whereas the file's reader is a human reading a support
-/// attachment. ANSI is off for the same reason — escape codes in a file the
+/// attachment. ANSI is off for the same reason â€” escape codes in a file the
 /// user opens in Notepad are noise.
 ///
 /// Returns the writer's `WorkerGuard`, which the caller MUST keep alive.
@@ -578,7 +578,7 @@ pub fn run() {
 
     // `if cfg!` and not `#[cfg]`: the function is module-level on purpose so the
     // no-overwrite logic is unit-testable off Linux (see the note on it), and a
-    // `#[cfg]` here left it without a single caller in a macOS build — dead code
+    // `#[cfg]` here left it without a single caller in a macOS build â€” dead code
     // by rustc's reckoning, for a function whose whole point is being reachable
     // from the tests.
     if cfg!(target_os = "linux") {
@@ -612,7 +612,7 @@ pub fn run() {
     #[cfg(desktop)]
     let builder = builder
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
-            // 2nd launch → focus the existing window instead of spawning
+            // 2nd launch â†’ focus the existing window instead of spawning
             // another process. "The" window is the onboarding window while
             // setup runs, the main window afterwards (onboarding_window.rs).
             for url in argv.iter().filter(|a| a.starts_with("bionicllm://")) {
@@ -830,6 +830,8 @@ pub fn run() {
             commands::studio_telegram::runtime::studio_telegram_send,
             #[cfg(desktop)]
             commands::studio_telegram::runtime::studio_telegram_discard,
+            #[cfg(desktop)]
+            commands::studio_telegram::runtime::studio_telegram_delete_delivery,
             #[cfg(desktop)]
             commands::studio_whatsapp::studio_whatsapp_component,
             #[cfg(desktop)]
@@ -1196,7 +1198,7 @@ pub fn run() {
             commands::engine::stop_bundled_embed,
             commands::engine::bundled_embed_status,
             // In-process MLX media engine (macOS Apple-Silicon local image/video,
-            // spawned in-process — no separate bridge daemon). See media_cmds.rs.
+            // spawned in-process â€” no separate bridge daemon). See media_cmds.rs.
             #[cfg(desktop)]
             commands::media_cmds::mlx_status,
             #[cfg(desktop)]
@@ -1443,9 +1445,9 @@ pub fn run() {
             commands::proxy::pull_model_stream,
             commands::proxy::cancel_model_pull,
             // The Cloud switch counts its presses anonymously (funnel.rs)
-            // B7 (the web app Phase 4 inspiration) — one-shot diagnostic probe
+            // B7 (the web app Phase 4 inspiration) â€” one-shot diagnostic probe
             commands::health::system_health,
-            // Audit #01 — the app log file: the frontend mirrors its warn /
+            // Audit #01 â€” the app log file: the frontend mirrors its warn /
             // error lines into it, Settings shows and opens it.
             commands::logging::log_write,
             commands::logging::log_file_path,
@@ -1455,16 +1457,16 @@ pub fn run() {
             // instead (log_reveal) and does not carry this command.
             #[cfg(mobile)]
             commands::logging::read_log_tail,
-            // Bug BB v2.5.0 — a user GPU picker
+            // Bug BB v2.5.0 â€” a user GPU picker
             commands::gpu::detect_gpus,
             commands::gpu::set_gpu_selection,
             commands::gpu::get_gpu_selection,
             commands::gpu_roles::set_gpu_roles,
             commands::gpu_roles::get_gpu_roles,
             commands::engine::describe_gpu_roles,
-            // Codex / Sprint A #2 — Repo-Map with Aider PageRank
+            // Codex / Sprint A #2 â€” Repo-Map with Aider PageRank
             commands::repo_map::repo_map,
-            // Codex / Sprint C #7 — long-running background shell tasks
+            // Codex / Sprint C #7 â€” long-running background shell tasks
             commands::bg_tasks::shell_task_start,
             commands::bg_tasks::shell_task_status,
             commands::bg_tasks::shell_task_kill,
@@ -1536,7 +1538,7 @@ pub fn run() {
             // DevTools for debug builds used to open HERE, on the still
             // hidden main window. Measured on macOS (2026-09-01, debug
             // bundle): WebKit docks the inspector into the window and
-            // orders that window front — a hidden main window became
+            // orders that window front â€” a hidden main window became
             // visible at launch, next to the onboarding window. The
             // inspector now opens in `onboarding_window::reveal`, on
             // whichever window is actually shown, so a debug build behaves
@@ -1563,11 +1565,11 @@ pub fn run() {
                 let _ = window.with_webview(|webview| linux_media::answer_microphone_requests(&webview.inner()));
             }
 
-            // ─── Erststart: Onboarding im eigenen Fenster ───
+            // â”€â”€â”€ Erststart: Onboarding im eigenen Fenster â”€â”€â”€
             // Decided HERE, before any window is visible, from the marker file
             // (and the store backup, for installs older than the marker). With
             // the onboarding pending, a small centred window carries the wizard
-            // and the main window stays hidden until the marker is written —
+            // and the main window stays hidden until the marker is written â€”
             // see onboarding_window.rs for the whole hand-over. A failure to
             // build that window fails setup: a hidden main window plus no
             // onboarding window would be an app without a window.
@@ -1582,7 +1584,7 @@ pub fn run() {
                 onboarding_window::open(app.handle())?;
             }
 
-            // ─── Bug D (surfingbird1010): force-show fallback ───
+            // â”€â”€â”€ Bug D (surfingbird1010): force-show fallback â”€â”€â”€
             // Every window starts hidden (visible:false in tauri.conf.json, and
             // the onboarding window is built the same way) and is normally
             // revealed by the frontend's invoke('show_window') once React
@@ -1603,7 +1605,7 @@ pub fn run() {
             #[cfg(desktop)]
             onboarding_window::force_show_after(app.handle().clone(), onboarding_window::FORCE_SHOW_DELAY);
 
-            // ─── The watch on the two llama-server sidecars ───
+            // â”€â”€â”€ The watch on the two llama-server sidecars â”€â”€â”€
             // A16: a sidecar killed from outside (Task Manager, a crash, a
             // driver reset) was only noticed when something asked for its
             // status, and Settings asks once per mount. The watch asks on a
@@ -1611,7 +1613,7 @@ pub fn run() {
             // while it is standing open.
             commands::engine::spawn_sidecar_watch(app.handle().clone());
 
-            // ─── System Tray ───
+            // â”€â”€â”€ System Tray â”€â”€â”€
             // Desktop only, like the two sections after it: a phone has no
             // tray to hide in, and no Ollama or ComfyUI to start. Each
             // statement carries its own gate so the code keeps its place.
@@ -1667,7 +1669,7 @@ pub fn run() {
                         }
                         "quit" => {
                             // Tauri's AppState Drop doesn't fire reliably on
-                            // Windows after `app.exit(0)` — run the explicit
+                            // Windows after `app.exit(0)` â€” run the explicit
                             // subprocess shutdown here so tray Quit doesn't
                             // leak Ollama / ComfyUI (a user V/b, v2.4.9).
                             let state = app.state::<AppState>();
@@ -1685,14 +1687,14 @@ pub fn run() {
                 })
                 .build(app)?;
 
-            // ─── Close → hide to tray instead of quit ───
+            // â”€â”€â”€ Close â†’ hide to tray instead of quit â”€â”€â”€
             #[cfg(desktop)]
             if let Some(window) = app.get_webview_window("main") {
                 let w = window.clone();
                 window.on_window_event(move |event| {
                     if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                         api.prevent_close();
-                        // The hidden webview stays fully alive — read-aloud
+                        // The hidden webview stays fully alive â€” read-aloud
                         // would keep talking and a running dictation would
                         // keep the mic hot behind a window the user believes
                         // is closed. Tell the frontend (useVoice) to stop
@@ -1707,9 +1709,9 @@ pub fn run() {
                 });
             }
 
-            // ─── Auto-start services (off the main thread) ───
+            // â”€â”€â”€ Auto-start services (off the main thread) â”€â”€â”€
             // find_comfyui_path() walks $HOME, which can take minutes on a big
-            // disk — on the main thread that stalls window creation and the app
+            // disk â€” on the main thread that stalls window creation and the app
             // "runs with no window" until the scan finishes (2.5.6 regression).
             // Ollama/ComfyUI here are just SERVERS; no model loads until first use.
             //
@@ -1748,7 +1750,7 @@ pub fn run() {
                         && std::env::var_os("BIONICLLM_SKIP_SERVICE_AUTOSTART")
                             .as_deref() == Some(std::ffi::OsStr::new("1"));
                     if skip_services {
-                        tracing::info!("BionicLLM: inicialização automática de serviços desativada neste teste desktop");
+                        tracing::info!("BionicLLM: inicializaÃ§Ã£o automÃ¡tica de serviÃ§os desativada neste teste desktop");
                     } else {
                         commands::process::auto_start_ollama(&state);
                         commands::process::auto_start_comfyui(&state);
@@ -1778,7 +1780,7 @@ pub fn run() {
             // covered: Cmd+Q, the Apple menu, an `osascript quit`, a logout.
             // Only the tray's Quit item and the `exit_app` command called
             // shutdown_subprocesses; macOS quits fell through to `Drop for
-            // AppState`, which Tauri v2 does not reliably run — so a normal
+            // AppState`, which Tauri v2 does not reliably run â€” so a normal
             // Cmd+Q left Ollama, ComfyUI, llama-server, the embeddings
             // server, the trainer and the MLX sidecar all running. Proved
             // live on 2026-07-28: app gone, the MLX Python still resident.
@@ -1876,7 +1878,7 @@ mod tests {
         linux_webview_env(session).into_iter().map(|e| e.key).collect()
     }
 
-    // ── Bug g: the session decides, and only the session ──────────────────
+    // â”€â”€ Bug g: the session decides, and only the session â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     #[test]
     fn wayland_with_nothing_set_gets_both_webkit_switches() {
@@ -1974,7 +1976,7 @@ mod tests {
         assert_eq!(shadow_bundled_wayland(Some("/tmp/appdir"), |p| p == bundled), None);
     }
 
-    // ── Bug g: what the console says when no window came ──────────────────
+    // â”€â”€ Bug g: what the console says when no window came â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     #[test]
     fn the_no_window_hint_is_linux_only() {
@@ -2005,7 +2007,7 @@ mod tests {
     fn hiding_to_tray_keeps_local_work_alive() {
         let src = include_str!("lib.rs");
         let close = src.find("if let tauri::WindowEvent::CloseRequested").unwrap();
-        let end = src[close..].find("// ─── Auto-start services").unwrap() + close;
+        let end = src[close..].find("// â”€â”€â”€ Auto-start services").unwrap() + close;
         let handler = &src[close..end];
         assert!(handler.contains("w.hide()"));
         assert!(!handler.contains("offload_local_models_blocking"));
@@ -2107,7 +2109,7 @@ mod log_english_tests {
     /// The test above builds its own subscriber, so on its own it would still
     /// pass if `init_tracing` stopped using the wrapper. This is the other
     /// half: EVERY layer has to go through it, or a user on JSON logs keeps
-    /// the German line the text mode no longer has — and since audit #01 the
+    /// the German line the text mode no longer has â€” and since audit #01 the
     /// file layer is the one whose text actually reaches a support request.
     #[test]
     fn every_log_layer_is_wired_through_the_wrapper() {
@@ -2138,7 +2140,7 @@ mod log_english_tests {
 
 /// The log FILE itself (audit finding #01).
 ///
-/// Nothing here writes a real log — installing a global subscriber inside a
+/// Nothing here writes a real log â€” installing a global subscriber inside a
 /// unit test would fight every other test in the binary for the process-wide
 /// slot. What these pin is the part a refactor silently breaks: that the file
 /// layer exists at all, that its guard is kept, and that the rotation cannot
@@ -2158,7 +2160,7 @@ mod log_file_tests {
         // and produces an empty log file, because `_` drops the guard
         // immediately and the writer thread dies with it. A named binding in
         // `run` lives until the process ends.
-        // Bounded to run's own body — the negative assertion below matches
+        // Bounded to run's own body â€” the negative assertion below matches
         // its own source text otherwise, and the test would fail on itself.
         let main_fn = &SRC[SRC.find("\npub fn run() {").expect("run exists")..];
         let main_fn = &main_fn[..main_fn.find("\n}\n").expect("main ends")];
@@ -2254,7 +2256,7 @@ mod log_file_tests {
         tracing::subscriber::with_default(subscriber, || {
             tracing::warn!("a line that has to reach the disk");
         });
-        // Dropping the guard shuts the writer thread down AND flushes it —
+        // Dropping the guard shuts the writer thread down AND flushes it â€”
         // which is exactly why main must not drop it early.
         drop(guard);
 
@@ -2265,7 +2267,7 @@ mod log_file_tests {
             .unwrap_or_else(|e| panic!("expected {expected} in the log dir: {e}"));
         assert!(
             written.contains("a line that has to reach the disk"),
-            "the file exists but is empty — the guard was dropped too early: {written:?}"
+            "the file exists but is empty â€” the guard was dropped too early: {written:?}"
         );
     }
 
