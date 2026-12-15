@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## [4.0.23] - 2026-12-15
+
+- Janela Codigo: corrigido o travamento quando o modelo repete o proprio raciocinio sem parar (a tela congelava e o botao de parar nao respondia). O texto de raciocinio agora e desenhado no maximo uma vez por quadro, e um detector interrompe o turno quando o raciocinio entra em repeticao ou fica absurdamente longo, com um aviso na conversa.
+
 ## [4.0.22] - 2026-12-14
 
 - Telegram: botao "Excluir registro" nas Mensagens recentes e rascunhos remove a conversa do historico local, com confirmacao.
