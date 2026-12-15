@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## [4.0.22] - 2026-12-14
+
+- Telegram: botao "Excluir registro" nas Mensagens recentes e rascunhos remove a conversa do historico local, com confirmacao.
+
 ## [4.0.21] - 2026-12-14
 
 - Telegram: mensagens do mesmo chat_id agora mapeiam para uma única conversa no app em vez de criar uma conversa nova por resposta.
