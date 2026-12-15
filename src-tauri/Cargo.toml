@@ -1,6 +1,6 @@
-[package]
+﻿[package]
 name = "locally-uncensored"
-version = "4.0.20"
+version = "4.0.21"
 description = "Private, local AI chat & image/video generation"
 authors = ["purpledoubled"]
 edition = "2021"
@@ -19,7 +19,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 
 [features]
 # Test-only: let LU_NO_KEYCHAIN / ~/.lu-no-keychain bypass the OS keychain during
-# unattended rebuild→open E2E loops. NEVER enabled in a shipped build (not in any
+# unattended rebuildâ†’open E2E loops. NEVER enabled in a shipped build (not in any
 # default), so a release binary always uses the OS vault regardless of env vars or
 # marker files. Build test artifacts with: tauri build --features insecure-test-keychain
 insecure-test-keychain = []
@@ -144,7 +144,7 @@ brotli = { version = "8", default-features = false, features = ["std"] }
 zstd = { version = "0.14.3", default-features = false }
 local-ip-address = "0.6"
 socket2 = "0.5"
-# Structured tracing — used for the JSON-log mode behind `LU_LOG_FORMAT=json`
+# Structured tracing â€” used for the JSON-log mode behind `LU_LOG_FORMAT=json`
 # (the web app Phase 3 parity). Default formatter is the compact text layer so
 # the existing console output stays readable for a desktop user.
 # Local time with a real UTC offset for the agent's get_current_time tool.
@@ -153,7 +153,7 @@ socket2 = "0.5"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
-# Audit #01 — the rolling log FILE. A shipped desktop app has no stdout, so
+# Audit #01 â€” the rolling log FILE. A shipped desktop app has no stdout, so
 # until this crate arrived every line the app produced was thrown away and a
 # user's crash left no artefact to ask for. 0.2 is the series that pairs with
 # tracing-subscriber 0.3 (it re-exports `MakeWriter` from it); `max_log_files`
@@ -176,7 +176,7 @@ dom_smoothie = "0.17"
 tauri-plugin-lu-native = { path = "plugins/lu-native" }
 portable-pty = "=0.9.0"
 
-# ── Desktop only ─────────────────────────────────────────────────────────────
+# â”€â”€ Desktop only â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 # Nothing in this block exists on a phone. Checked for aarch64-apple-ios-sim
 # (mobile-docs/IOS-MACHBARKEIT.md 7.1 and 7.2): `tauri::tray` is missing, the
 # single-instance crate is empty there, `rfd` and `trash` do not compile, and
@@ -203,7 +203,7 @@ enigo = { version = "0.6", default-features = false, features = ["x11rb"] }
 # on purpose: 2.4 asks for tauri 2.12 and would move the whole app with it.
 tauri-plugin-global-shortcut = ">=2.3, <2.4"
 
-# ── Android and iOS ──────────────────────────────────────────────────────────
+# â”€â”€ Android and iOS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 [target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
 # rustls on both phones. On Android there is no choice (openssl-sys does not
 # cross-compile for aarch64-linux-android); iOS could use the system stack,
@@ -236,7 +236,7 @@ encoding_rs = "0.8"
 # Guard: src/lib/__tests__/android-manifest-security.test.ts
 tauri-plugin-deep-link = "=2.4.10"
 
-# ── Android only ─────────────────────────────────────────────────────────────
+# â”€â”€ Android only â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 [target.'cfg(target_os = "android")'.dependencies]
 # libc++ linked statically into the app library, so the APK needs no
 # libc++_shared.so next to it. The feature only acts on Android.
@@ -244,7 +244,7 @@ llama-cpp-2 = { version = "=0.1.154", default-features = false, features = ["com
 # stdout does not exist on Android. Log lines go to logcat under the tag "LU".
 tracing-android = "0.2"
 
-# ── macOS, only with the feature `inproc-engine` ─────────────────────────────
+# â”€â”€ macOS, only with the feature `inproc-engine` â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 # The same three crates as on the phones, optional, for the Metal test on a
 # Mac. See the feature above.
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -267,7 +267,7 @@ objc2-vision = { version = "0.3", default-features = false, features = ["std", "
 objc2-core-video = { version = "0.3", default-features = false, features = ["std", "CVBase", "CVBuffer", "CVImageBuffer", "CVPixelBuffer", "CVReturn"] }
 objc2-image-io = { version = "0.3", default-features = false, features = ["std", "CGImageProperties"] }
 
-# ── Every unix ───────────────────────────────────────────────────────────────
+# â”€â”€ Every unix â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 # statvfs for the free-space check (src/disk.rs). Only the phones use it in
 # production, where sysinfo's disk list reads the wrong file system inside the
 # app sandbox and refused every download on the old Android branch. It is
@@ -289,12 +289,12 @@ windows-sys = { version = "0.59", features = ["Win32_System_JobObjects", "Win32_
 # The accessibility tree for computer use (Apache-2.0). "input" is the one
 # feature its core module does not compile without.
 uiautomation = { version = "0.25", default-features = false, features = ["input"] }
-# Registry access for LM Studio install-path lookup (Bug #2 — system-wide
+# Registry access for LM Studio install-path lookup (Bug #2 â€” system-wide
 # installs in C:\Program Files\LM Studio that a user reported on v2.4.3).
 winreg = "0.55"
 
 # OS keychain for provider API keys (H5). Windows Credential Manager + macOS
-# Keychain only — both backends are built into the OS, so no extra system
+# Keychain only â€” both backends are built into the OS, so no extra system
 # libraries are pulled in. Deliberately NOT on Linux: the secret-service
 # backend needs libdbus/gnome-keyring and fails on headless/minimal desktops,
 # so Linux keeps the obfuscated-localStorage path (the frontend falls back when
@@ -323,3 +323,4 @@ codegen-units = 1
 lto = true
 opt-level = "s"
 strip = true
+
