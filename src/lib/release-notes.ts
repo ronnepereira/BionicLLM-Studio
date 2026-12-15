@@ -131,6 +131,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '4.0.24',
+    headline: 'Install MCP servers in one click.',
+    lines: [
+      {
+        title: 'MCP server catalog in Skills > Connectors.',
+        detail: 'A curated list (Blender and more) plus search in the official MCP registry. The exact command is shown before anything runs.',
+      },
+    ],
+  },
+  {
     version: '4.0.23',
     headline: 'The Code view no longer freezes when a model repeats its thinking.',
     lines: [

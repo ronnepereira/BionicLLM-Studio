@@ -770,3 +770,11 @@ Objetivo do usuário: pedir uma alteração ao modelo e ele alterar, testar, atu
 - Pré-lançamento não atualiza apps instalados: o endpoint é `releases/latest/download/latest.json`, que ignora pré-lançamentos. `npm run release:local -- --promote vX.Y.Z` promove a "latest" (aí o app instalado recebe o aviso). `--dry-run` compila, assina e confere sem publicar.
 - Requer no PC: `gh` logado com `repo` (e `workflow`), Rust/MSVC, Node. Testes: `npm run release:test`.
 - Linux/macOS continuam só pelo workflow (`bionic-desktop.yml`, plataforma `all` + `draft`), e exigem o segredo no GitHub.
+
+## Catálogo de servidores MCP — 15/12/2026 (4.0.24)
+
+- `src/lib/mcp-catalog.ts` (puro, testado): lê a resposta do registry oficial (`GET https://registry.modelcontextprotocol.io/v0/servers?version=latest&limit=30&search=&cursor=`), estreita cada campo (veio de terceiros) e monta o plano de instalação. Só aceita pacote npm (`npx -y pkg@versão`) e PyPI (`uvx pkg@versão`) com transporte stdio, os dois lançadores permitidos em `src-tauri/capabilities/default.json`. Remotos (HTTP), Docker e NuGet são recusados com o motivo. Valor digitado que começa com "-" é recusado (não vira opção do pacote).
+- `CURATED_MCP` no mesmo arquivo: Blender (`uvx mcp-for-blender`, com aviso do addon: `uvx mcp-for-blender install-addon` e ativar "Interface: MCP for Blender" no Blender), arquivos, memória, raciocínio em etapas, buscar páginas, data e hora. Não foram executados de ponta a ponta neste ambiente; o comando aparece antes de instalar.
+- Rede: comando Rust `studio_mcp_registry_search` (`studio_marketplace.rs`), endereço fixo, busca ≤ 80 caracteres e cursor validados, 2 MB de limite, sem redirecionamento. O front chama por `src/api/mcp-registry.ts`.
+- Tela: `src/components/skills/McpCatalog.tsx`, em Habilidades > Conectores, acima da lista de servidores MCP. Instalar = `addServer` + `connectExternalServer`; se não conectar, o servidor fica na lista e a mensagem diz por quê. Id do servidor: `catalog-<nome>`.
+- Pendente: gerenciador de pacotes (instalar/remover/atualizar o REA sem mexer no código), fonte skills.sh para skills, servidores MCP remotos (HTTP).

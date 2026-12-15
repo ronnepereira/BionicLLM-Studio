@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## [4.0.24] - 2026-12-15
+
+- Catalogo de servidores MCP com instalacao em um clique (Habilidades > Conectores): lista curada (Blender, arquivos, memoria, raciocinio em etapas, buscar paginas, data e hora) e busca no registry oficial do MCP. O app mostra o comando exato antes de instalar, so aceita pacotes npm (npx) e PyPI (uvx), recusa servidores remotos e Docker com o motivo, e nunca deixa um valor digitado virar opcao do pacote.
+- O Blender avisa do passo que falta dentro do proprio Blender (addon).
+
 ## [4.0.23] - 2026-12-15
 
 - Janela Codigo: corrigido o travamento quando o modelo repete o proprio raciocinio sem parar (a tela congelava e o botao de parar nao respondia). O texto de raciocinio agora e desenhado no maximo uma vez por quadro, e um detector interrompe o turno quando o raciocinio entra em repeticao ou fica absurdamente longo, com um aviso na conversa.

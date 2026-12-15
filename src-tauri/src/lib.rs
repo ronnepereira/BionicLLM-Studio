@@ -681,6 +681,7 @@ pub fn run() {
             commands::studio_skills::studio_skill_read,
             #[cfg(desktop)]
             commands::studio_marketplace::studio_marketplace_catalog,
+            commands::studio_marketplace::studio_mcp_registry_search,
             #[cfg(desktop)]
             commands::radio::search_online_radios,
             #[cfg(desktop)]
