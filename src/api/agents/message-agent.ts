@@ -1,4 +1,4 @@
-import { v4 as uuid } from 'uuid'
+﻿import { v4 as uuid } from 'uuid'
 import { getEnabledProviders, getProviderForModel } from '../providers/registry'
 import { useModelStore } from '../../stores/modelStore'
 import { useChatStore, flushChatPersist } from '../../stores/chatStore'
@@ -7,7 +7,7 @@ import { runInLane } from '../../lib/run-slot'
 import { laneOf, currentLaneFacts } from '../../lib/run-lane-of-model'
 import { settleThinking } from '../../lib/thinking-stripper'
 import { messagingReply, type MessageChannel, type MessageDelivery } from '../../lib/messaging'
-import type { StudioAgentProfile } from '../../lib/agent-profiles'
+import type { StudioAgentProfile } from '../lib/agent-profiles'
 
 export function validateMessagingModel(agent: StudioAgentProfile) {
   const model = useModelStore.getState().models.find(model => model.name === agent.model)
@@ -22,8 +22,10 @@ export async function runMessagingAgent(channel: MessageChannel, agent: StudioAg
   const { provider, modelId } = validateMessagingModel(agent)
   if (controller.signal.aborted) throw new DOMException('Execução interrompida.', 'AbortError')
   const chat = useChatStore.getState()
-  const conversationId = chat.createConversation(agent.model, '', 'lu', { agent: { profileId: agent.id, instructions: agent.instructions }, activate: false })
-  chat.renameConversation(conversationId, `${channel} · ${agent.name} · ${message.chat_id}`)
+  const existing = chat.conversations.find(c => c.title?.includes(` - ${message.chat_id}`))
+  const conversationId = existing?.id ??
+    chat.createConversation(agent.model, '', 'lu', { agent: { profileId: agent.id, instructions: agent.instructions }, activate: false })
+  if (!existing) chat.renameConversation(conversationId, `${channel} - ${agent.name} - ${message.chat_id}`)
   chat.addMessage(conversationId, { id: uuid(), role: 'user', content: message.text, timestamp: Date.now() })
   await flushChatPersist()
   let reply = ''
