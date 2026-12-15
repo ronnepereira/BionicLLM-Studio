@@ -102,7 +102,6 @@ function publish(dryRun) {
     TAURI_SIGNING_PRIVATE_KEY_PATH: join(keyDir, 'updater.key'),
     TAURI_SIGNING_PRIVATE_KEY_PASSWORD: readFileSync(join(keyDir, 'updater-password.txt'), 'utf8').trim(),
   }
-  delete buildEnv.TAURI_SIGNING_PRIVATE_KEY
   run('npm', ['run', 'tauri', '--', 'build', '--ci', '--target', TARGET, '--bundles', 'msi', '--config', 'src-tauri/tauri.bionic-release.conf.json'], { env: buildEnv })
 
   const work = mkdtempSync(join(tmpdir(), 'bionic-release-'))
@@ -134,3 +133,4 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     else publish(args.includes('--dry-run'))
   } catch (error) { console.error(error.message); process.exitCode = 1 }
 }
+
