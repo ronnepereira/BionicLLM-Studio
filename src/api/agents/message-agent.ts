@@ -7,7 +7,7 @@ import { runInLane } from '../../lib/run-slot'
 import { laneOf, currentLaneFacts } from '../../lib/run-lane-of-model'
 import { settleThinking } from '../../lib/thinking-stripper'
 import { messagingReply, type MessageChannel, type MessageDelivery } from '../../lib/messaging'
-import type { StudioAgentProfile } from '../lib/agent-profiles'
+import type { StudioAgentProfile } from '../../lib/agent-profiles'
 
 export function validateMessagingModel(agent: StudioAgentProfile) {
   const model = useModelStore.getState().models.find(model => model.name === agent.model)
