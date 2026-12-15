@@ -1,4 +1,4 @@
-﻿[package]
+[package]
 name = "locally-uncensored"
 version = "4.0.21"
 description = "Private, local AI chat & image/video generation"
