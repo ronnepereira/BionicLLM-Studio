@@ -131,6 +131,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '4.0.23',
+    headline: 'The Code view no longer freezes when a model repeats its thinking.',
+    lines: [
+      {
+        title: 'Runaway thinking is caught and stopped.',
+        detail: 'The thinking text is painted at most once per frame, and a model that loops on its own thoughts is stopped with a note instead of freezing the window.',
+      },
+    ],
+  },
+  {
     version: '4.0.20',
     headline: 'Releases can now be built, signed and published from your own computer.',
     lines: [
