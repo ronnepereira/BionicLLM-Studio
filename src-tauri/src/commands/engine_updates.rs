@@ -47,6 +47,31 @@ fn valid(m: &EngineManifest) -> bool {
                 .is_ok_and(|b| format!("{:x}", Sha256::digest(&b)) == *hash)
     })
 }
+/// Leaves only the engine in use (plus, optionally, a built-but-not-yet-active
+/// candidate). Older versions, the `previous.json` pointer and the leftovers of
+/// failed builds are removed; to go back, the version is downloaded again.
+/// Callers hold `UPDATE`, so nothing is pruned while a build is in flight.
+pub(super) fn prune(keep_candidate: bool) -> usize {
+    let mut keep = Vec::new();
+    if let Some(active) = read("active.json") {
+        keep.push(PathBuf::from(active.directory));
+    }
+    if keep_candidate {
+        if let Some(candidate) = read("candidate.json") {
+            keep.push(PathBuf::from(candidate.directory));
+        }
+    } else {
+        let _ = std::fs::remove_file(root().join("candidate.json"));
+    }
+    let _ = std::fs::remove_file(root().join("previous.json"));
+    super::engine_prune::remove_stale(&root(), &keep)
+}
+/// Startup cleanup of what earlier updates piled up. Skipped while an update runs.
+pub fn prune_at_startup() {
+    if let Ok(_guard) = UPDATE.try_lock() {
+        prune(true);
+    }
+}
 pub fn active_directory() -> Option<PathBuf> {
     read("active.json")
         .filter(valid)
@@ -111,6 +136,7 @@ pub async fn engine_source_build(
         return Err("Backend inválido".into());
     }
     tauri::async_runtime::spawn_blocking(move || {
+        prune(false);
         let staging = root().join(format!(
             "{}-{}-{}",
             tag,
@@ -216,6 +242,9 @@ pub async fn engine_source_build(
             }
         }
         check_runtime(&artifacts, &log)?;
+        // The cloned llama.cpp and the build tree are only needed to produce the runtime.
+        let _ = std::fs::remove_dir_all(&src);
+        let _ = std::fs::remove_dir_all(&build);
         let mut hashes = BTreeMap::new();
         for e in std::fs::read_dir(&artifacts).map_err(|e| e.to_string())? {
             let e = e.map_err(|e| e.to_string())?;
@@ -275,6 +304,8 @@ pub async fn engine_source_activate(app: tauri::AppHandle, rollback: bool) -> Re
     } else if root().join("active.json").exists() {
         std::fs::remove_file(root().join("active.json")).map_err(|e| e.to_string())?;
     }
+    // Only the engine now in use stays on disk; going back means downloading again.
+    prune(rollback);
     Ok(())
 }
 

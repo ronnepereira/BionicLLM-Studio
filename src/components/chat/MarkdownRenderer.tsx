@@ -11,7 +11,8 @@ import { parseChatQuestionJson } from '../../lib/chat-question'
 import { InlineHtmlPreview } from './InlineHtmlPreview'
 import { rehypeColorSwatches, remarkVisualHtml } from '../../lib/markdown-colors'
 import { codeBlockText } from '../../lib/markdown-code'
-import { openExternal } from '../../api/backend'
+import { openExternal, revealPath } from '../../api/backend'
+import { inlineTarget } from '../../lib/inline-target'
 import { useComfyViewRescue, isInlineVideoUrl } from './comfyViewRescue'
 import { log } from '../../lib/logger'
 import type { Components, Options } from 'react-markdown'
@@ -144,6 +145,24 @@ const components: Components = {
         if (clarification) return <p className="mb-3 whitespace-pre-wrap leading-relaxed">{clarification.question}</p>
       }
       return isHtmlSnippet(code, match?.[1]) ? <InlineHtmlPreview code={code} language={match?.[1]} /> : <CodeBlock code={code} language={match?.[1]} />
+    }
+
+    const target = typeof children === 'string' ? inlineTarget(children) : null
+    if (target) {
+      const open = () => void (target.kind === 'url' ? openExternal(target.url) : revealPath(target.path))
+      return (
+        <code
+          role="link"
+          tabIndex={0}
+          title={target.kind === 'url' ? target.url : target.path}
+          onClick={open}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open() } }}
+          className="bg-gray-200 dark:bg-white/10 px-1.5 py-0.5 rounded text-blue-600 dark:text-blue-400 underline decoration-dotted underline-offset-2 cursor-pointer hover:bg-gray-300 dark:hover:bg-white/20 text-sm font-mono"
+          {...props}
+        >
+          {children}
+        </code>
+      )
     }
 
     return (

@@ -244,6 +244,9 @@ export interface Settings {
   /** Seconds a chat waits for the first byte of an answer before it gives
    *  up, 0 = Off. Default 600 (issue 177, lib/chat-reply-timeout.ts). */
   chatFirstReplyTimeoutSeconds: number
+  /** Models tried, in order, when the chosen one answers HTTP 429. At most five
+   *  (lib/model-fallback.ts). Full names with the provider prefix. */
+  modelFallbackChain: string[]
   /** GitHub #19: the browser tab name of the Remote Access page on the
    *  phone. Empty keeps "AI Terminal" (lib/remote-page-title.ts). */
   remotePageTitle: string

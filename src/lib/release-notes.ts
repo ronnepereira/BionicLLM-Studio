@@ -131,6 +131,24 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '4.0.25',
+    headline: 'Fallback on 429, clickable links, tidier engine folder.',
+    lines: [
+      {
+        title: 'Fallback models on 429.',
+        detail: 'Settings > AI Backends: up to 5 models tried in order when the chosen one answers 429.',
+      },
+      {
+        title: 'Links and paths you can click.',
+        detail: 'Addresses and Windows paths in code spans open in the browser or Explorer, in chat and in Code.',
+      },
+      {
+        title: 'Only the engine in use stays on disk.',
+        detail: 'Old BU Engine versions are removed; download again to go back.',
+      },
+    ],
+  },
+  {
     version: '4.0.24',
     headline: 'Install MCP servers in one click.',
     lines: [

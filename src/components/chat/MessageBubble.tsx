@@ -30,8 +30,7 @@ import { chatToolsReach } from '../../lib/chat-tools-reach'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { extractToolCallsFromContent, looksLikeToolIntent } from '../../lib/tool-call-repair'
 import { isAgentCompatible } from '../../lib/model-compatibility'
-import { ContextMenu } from '../ui/ContextMenu'
-import { buildMessageMenu, type MessageMenuHandlers } from '../ui/menu-actions'
+import type { MessageMenuHandlers } from '../ui/menu-actions'
 import { MONOGRAM, MONOGRAM_INVERT } from '../layout/brand'
 import { AVATAR_SLOT, MODEL_MARK, MODEL_MARK_SLOT } from './avatar-slot'
 import { MOTION_S } from '../ui/motion'
@@ -88,7 +87,6 @@ function MessageBubbleImpl({ message, onRegenerate, onEdit, pendingApprovalId, o
   const [isEditing, setIsEditing] = useState(false)
   const [editContent, setEditContent] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   const editRef = useRef<HTMLTextAreaElement>(null)
   const isUser = message.role === 'user'
 
@@ -319,11 +317,6 @@ function MessageBubbleImpl({ message, onRegenerate, onEdit, pendingApprovalId, o
   return (
     <motion.div
       className={'bionic-chat-message flex gap-2 px-3 py-1 group ' + (isUser ? 'flex-row-reverse' : '')}
-      onContextMenu={(e) => {
-        if (!actionsAvailable) return
-        e.preventDefault()
-        setMenu({ x: e.clientX, y: e.clientY })
-      }}
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: MOTION_S.base }}
@@ -705,17 +698,6 @@ function MessageBubbleImpl({ message, onRegenerate, onEdit, pendingApprovalId, o
             </button>
             {!isUser && <RequestUsageLine usage={message.requestUsage} className="pl-1.5" />}
           </div>
-        )}
-
-        {/* Rechtsklick auf die Nachricht — dieselben Aktionen, derselbe Code. */}
-        {menu && (
-          <ContextMenu
-            items={buildMessageMenu(actions, { copied, confirmDelete })}
-            x={menu.x}
-            y={menu.y}
-            label={isUser ? uiText("Message actions") : uiText("Response actions")}
-            onClose={() => setMenu(null)}
-          />
         )}
 
         {/* RAG sources */}

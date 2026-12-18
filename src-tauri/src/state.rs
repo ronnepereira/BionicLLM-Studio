@@ -597,6 +597,12 @@ impl AppState {
     /// from every quit path instead so a user's Ollama-orphan stays fixed even
     /// when Tauri's destructor chain skips us.
     pub fn shutdown_subprocesses(&self) {
+        // Windows ends the session itself: starting helper programs now only
+        // makes them fail to launch and show an error dialog.
+        if crate::session_end::session_is_ending() {
+            println!("[Shutdown] Windows is ending the session; it closes the child processes itself");
+            return;
+        }
         // The Cloudflare quick tunnel — FIRST, and the position is an
         // argument, not an accident. `the_tunnel_is_the_first_thing_the_quit_path_kills`
         // (remote.rs) holds this line here; moving it turns that test red.

@@ -79,6 +79,8 @@ pub mod plugin_rea;
 #[cfg(desktop)]
 pub mod plugin_remotion;
 pub mod plugin_updates;
+pub mod engine_prune;
+pub mod reveal;
 pub mod engine_updates;
 // What a phone must not run, and the check in front of every command.
 pub mod mobile_guard;

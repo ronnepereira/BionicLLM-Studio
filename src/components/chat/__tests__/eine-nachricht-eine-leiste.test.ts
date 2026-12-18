@@ -87,24 +87,16 @@ describe('D-S07: die Leiste erscheint, wenn man sie meint', () => {
 })
 
 describe('D-S07: das Verstecken ist nur mit dem zweiten Weg vertretbar', () => {
-  it('das Kontextmenue auf der Nachricht existiert', () => {
-    expect(CODE).toMatch(/<ContextMenu/)
-    expect(CODE).toMatch(/onContextMenu=\{\(e\) => \{/)
+  it('the message has no custom right-click menu any more (4.0.25)', () => {
+    expect(CODE).not.toMatch(/<ContextMenu/)
+    expect(CODE).not.toMatch(/onContextMenu/)
   })
 
-  it('und bietet DIESELBEN Aktionen ueber DIESELBEN Handler an', () => {
-    // `buildMessageMenu` reicht die Funktionen unveraendert als `run` durch.
-    // Zwei getrennte Handler-Saetze waeren die Doppelung, die dieses Projekt
-    // schon mehrfach bezahlt hat.
-    expect(CODE).toMatch(/items=\{buildMessageMenu\(actions, \{ copied, confirmDelete \}\)\}/)
+  it('the bar still reads from one actions object under one condition', () => {
     expect(CODE).toMatch(/const actions: MessageMenuHandlers = \{/)
     expect(CODE).toMatch(/onClick=\{actions\.copy\}/)
     expect(CODE).toMatch(/onClick=\{actions\.remove\}/)
-  })
-
-  it('beide haengen an derselben Bedingung — sonst laufen sie auseinander', () => {
     expect(CODE).toMatch(/const actionsAvailable = !isEditing && !isStreaming/)
-    expect(CODE).toMatch(/if \(!actionsAvailable\) return/)
     expect(CODE).toMatch(/\{actionsAvailable && \(/)
   })
 })

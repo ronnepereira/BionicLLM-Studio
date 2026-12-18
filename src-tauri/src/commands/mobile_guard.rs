@@ -108,6 +108,7 @@ pub const BLOCKED: &[&str] = &[
     "synthesize",
     "synthesize_external",
     "log_reveal",
+    "studio_reveal_path",
     // The desktop update lane: stops the engines and starts LU again. A phone
     // is updated by its store.
     "restart_after_update",

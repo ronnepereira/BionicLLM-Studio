@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## [4.0.25] - 2026-12-17
+
+- Motor BU (LU Engine): so a versao em uso fica no disco. Versoes antigas, candidatas e restos de compilacao sao apagados ao iniciar e a cada instalacao ou troca; para voltar a uma versao anterior, baixe de novo (o motor original do app nao precisa de download).
+- Fallback automatico de modelo: Configuracoes > Mecanismos de IA > Modelos de fallback (429). Ate 5 modelos, tentados em ordem quando o modelo escolhido responde 429. A troca so acontece antes de a resposta comecar.
+- Links e caminhos clicaveis: enderecos (como http://localhost:9876) e caminhos do Windows escritos em codigo na resposta do modelo agora abrem no navegador externo ou mostram o arquivo/pasta no Explorer, no chat e na janela Codigo.
+- Chat: o clique direito em texto selecionado usa o menu padrao (igual a janela Codigo), sem as opcoes de editar e gerar novamente (continuam nos botoes da mensagem).
+- Windows: ao desligar ou reiniciar o PC com o app na bandeja, o app nao tenta mais encerrar processos filhos com taskkill durante o desligamento e deixa a janela fechar, evitando a mensagem de erro.
+
 ## [4.0.24] - 2026-12-15
 
 - Catalogo de servidores MCP com instalacao em um clique (Habilidades > Conectores): lista curada (Blender, arquivos, memoria, raciocinio em etapas, buscar paginas, data e hora) e busca no registry oficial do MCP. O app mostra o comando exato antes de instalar, so aceita pacotes npm (npx) e PyPI (uvx), recusa servidores remotos e Docker com o motivo, e nunca deixa um valor digitado virar opcao do pacote.

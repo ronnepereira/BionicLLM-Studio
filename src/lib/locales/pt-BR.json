@@ -5995,5 +5995,9 @@
   "This exact command will run on your PC": "Este comando exato será executado no seu PC",
   "Requires {v0} installed. The first start may download the server and take a few minutes.": "Requer {v0} instalado. A primeira partida pode baixar o servidor e levar alguns minutos.",
   "This server comes from the public MCP registry, which does not vouch for its safety. Only install servers you trust: they run code on your computer.": "Este servidor vem do registry público do MCP, que não garante a segurança dele. Instale só servidores em que você confia: eles executam código no seu computador.",
-  "Install and connect": "Instalar e conectar"
+  "Install and connect": "Instalar e conectar",
+  "Fallback models (429)": "Modelos de fallback (429)",
+  "When the chosen model answers 429 (too many requests), the same message goes to the next model of this list. Up to 5, tried in order. It only switches before the answer starts.": "Quando o modelo escolhido responde 429 (muitas requisições), a mesma mensagem vai para o próximo modelo desta lista. Até 5, tentados em ordem. A troca só acontece antes de a resposta começar.",
+  "Fallback model {n}": "Modelo de fallback {n}",
+  "None": "Nenhum"
 }
