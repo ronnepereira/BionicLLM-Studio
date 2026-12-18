@@ -24,7 +24,7 @@ interface PackageOption { backend: string; label: string; bytes: number }
 export interface PackageCatalog { tag: string; options: PackageOption[] }
 interface PluginTarget { id: string; name: string; package: string; sourceKind: 'npm' | 'pypi' }
 interface PluginStatus { target: PluginTarget; installed: string | null; latest: string; available: boolean }
-interface Manifest { version: string; tarball: string; source: string; nodeRange: string }
+interface Manifest { version: string; tarball: string; source: string; nodeRange: string; bin?: string }
 type Activity = { name: string; phase: 'download' | 'validate' | 'activate' }
 
 export const useComponentUpdateStore = create<{
@@ -58,6 +58,28 @@ export function pluginTarget(server: ReturnType<typeof useMCPStore.getState>['se
   const match = sourceKind === 'pypi' ? spec?.match(/^([\w.-]+)(?:==([^/]+))?$/) : spec?.match(/^(@[\w.-]+\/[\w.-]+|[\w.-]+)(?:@([^/]+))?$/)
   const pkg = server.sourcePackage || match?.[1]
   if (pkg) return { id: server.id, name: server.name, package: pkg, sourceKind }
+}
+
+/**
+ * Arguments that start a verified, downloaded package.
+ * npm: `npx --yes --package=<file.tgz> -- <command> ...`. The bare .tgz path
+ * must never be the command: Windows then asks which app opens a .tgz (4.0.27).
+ * PyPI: `uvx --from <file> ...`.
+ */
+export function pluginLaunchArgs(args: string[], sourceKind: string, pkg: string, tarball: string, bin?: string): string[] {
+  if (sourceKind === 'pypi') {
+    const at = args.indexOf('--from')
+    return at >= 0 ? args.map((a, i) => i === at + 1 ? tarball : a) : ['--from', tarball, ...args]
+  }
+  const dashDash = args.indexOf('--')
+  if (args.some(a => a.startsWith('--package=')) && dashDash >= 0) {
+    return args.map(a => a.startsWith('--package=') ? `--package=${tarball}` : a)
+  }
+  // Original form: `-y <package>[@version] <arguments the server needs>`.
+  const index = args.findIndex(a => !a.startsWith('-'))
+  const rest = index >= 0 ? args.slice(index + 1) : []
+  const command = bin || pkg.split('/').pop() || pkg
+  return ['--yes', `--package=${tarball}`, '--', command, ...rest]
 }
 
 function newer(latest: string, installed: string) {
@@ -211,12 +233,7 @@ export function updatePlugin(status: PluginStatus, automatic = false) {
           if (useReaRuntime.getState().phase !== 'on') throw new Error(useReaRuntime.getState().error || 'Falha ao iniciar o REA.')
         }
       } else if (server) {
-        const packageIndex = server.args.findIndex(arg => !arg.startsWith('-'))
-        const args = sourceKind === 'pypi'
-          ? (server.args.includes('--from') ? server.args.map((a, i) => i === server.args.indexOf('--from') + 1 ? manifest.tarball : a) : ['--from', manifest.tarball, ...server.args])
-          : server.args.some(a => a.startsWith('--package='))
-            ? server.args.map(a => a.startsWith('--package=') ? `--package=${manifest.tarball}` : a)
-            : ['--yes', ...server.args.map((a, i) => i === packageIndex ? manifest.tarball : a).filter(a => a !== '-y' && a !== '--yes')]
+        const args = pluginLaunchArgs(server.args, sourceKind, pkg, manifest.tarball, manifest.bin)
         const config = { ...server, sourcePackage: pkg, sourceKind, args, env: { ...server.env, npm_config_engine_strict: 'true', npm_config_ignore_scripts: 'true' } }
         candidate = new MCPExternalClient({ ...config, id: `${id}-update-check` })
         await candidate.connect()
