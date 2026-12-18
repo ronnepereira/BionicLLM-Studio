@@ -131,6 +131,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '4.0.26',
+    headline: 'Fallback models page fixed.',
+    lines: [
+      {
+        title: 'No more crash in Fallback models.',
+        detail: 'Opening Settings > AI Backends > Fallback models no longer shows an error.',
+      },
+    ],
+  },
+  {
     version: '4.0.25',
     headline: 'Fallback on 429, clickable links, tidier engine folder.',
     lines: [

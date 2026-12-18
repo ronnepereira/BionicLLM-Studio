@@ -2100,7 +2100,7 @@ export function SettingsPage() {
             <ProviderSettings />
           </Section>
 
-          <Section title="Fallback models (429)">
+          <Section title="Fallback models">
             <ModelFallbackSettings />
           </Section>
 
