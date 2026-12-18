@@ -89,7 +89,7 @@ export function sectionsFor(tab: SettingsTab, flags: SettingsSectionFlags): stri
     case 'backends':
       return [
         'Providers',
-        'Fallback models (429)',
+        'Fallback models',
         'Storage',
         'CivitAI API key',
         'Hugging Face token',

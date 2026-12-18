@@ -786,3 +786,7 @@ Objetivo do usuário: pedir uma alteração ao modelo e ele alterar, testar, atu
 - Links/caminhos: `src/lib/inline-target.ts` detecta URL/`localhost:porta`/caminho do Windows em código inline; `MarkdownRenderer.tsx` os torna clicáveis (`openExternal` ou `revealPath` → comando Rust `studio_reveal_path` em `reveal.rs`, só mostra no gerenciador de arquivos, nunca executa; bloqueado no mobile). Texto solto (sem crases) ainda não vira link, exceto URLs `http(s)://` que o GFM já linka.
 - Chat: removido o menu de clique direito da mensagem (`MessageBubble.tsx`); vale o menu padrão do webview, como na janela Código. As ações continuam nos botões.
 - Windows desligando: `src-tauri/src/session_end.rs` (`GetSystemMetrics(SM_SHUTTINGDOWN)`); durante o desligamento a janela fecha de verdade e `shutdown_subprocesses` não dispara `taskkill`. Causa NÃO confirmada (hipótese); se persistir, ver o Visualizador de Eventos (Application, erro, perto do desligamento).
+
+## Versão 4.0.26 — 17/12/2026
+
+- Corrigido o erro React #185 (laço de renderização) em `ModelFallbackSettings.tsx`: o seletor do zustand devolvia um array novo a cada chamada (`normalizeFallbackChain` dentro do seletor). Agora seleciona o valor guardado e normaliza com `useMemo`. Regra: nunca criar objeto/array novo dentro de um seletor do zustand. Teste: `model-fallback-settings.test.tsx` (falha com o código antigo). Título da seção: "Modelos de fallback" (sem 429).

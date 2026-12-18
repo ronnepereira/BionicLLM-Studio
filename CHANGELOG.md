@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## [4.0.26] - 2026-12-17
+
+- Corrigido o erro "Ocorreu um problema" (React #185) ao abrir Configuracoes > Mecanismos de IA > Modelos de fallback: o seletor entrava em laco de renderizacao. A secao agora se chama apenas "Modelos de fallback" (sem o 429 no titulo).
+
 ## [4.0.25] - 2026-12-17
 
 - Motor BU (LU Engine): so a versao em uso fica no disco. Versoes antigas, candidatas e restos de compilacao sao apagados ao iniciar e a cada instalacao ou troca; para voltar a uma versao anterior, baixe de novo (o motor original do app nao precisa de download).

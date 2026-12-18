@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useUiText } from '../../lib/ui-text'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { useModelStore } from '../../stores/modelStore'
@@ -11,7 +12,10 @@ import { displayModelName } from '../../api/providers/registry'
  */
 export function ModelFallbackSettings() {
   const uiText = useUiText()
-  const saved = useSettingsStore((s) => normalizeFallbackChain(s.settings.modelFallbackChain))
+  // Select the stored value as it is: a selector that builds a new array on
+  // every call makes zustand re-render forever (React error #185).
+  const stored = useSettingsStore((s) => s.settings.modelFallbackChain)
+  const saved = useMemo(() => normalizeFallbackChain(stored), [stored])
   const updateSettings = useSettingsStore((s) => s.updateSettings)
   const models = useModelStore((s) => s.models)
   const textModels = models.filter((m) => m.type === 'text')
