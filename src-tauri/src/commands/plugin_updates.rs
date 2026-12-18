@@ -16,6 +16,30 @@ pub struct Manifest {
     pub node_range: String,
     #[serde(default)]
     pub runner: String,
+    /// Command name an npm package installs (its `bin`). Needed to start the
+    /// downloaded tarball as `npx --package=<file> -- <bin>`; handing npx the
+    /// bare .tgz path makes Windows ask which app opens a .tgz.
+    #[serde(default)]
+    pub bin: String,
+}
+
+/// The command an npm package installs, from the `bin` field of its registry
+/// metadata (a string, or an object of name -> file). Falls back to the
+/// package name without its scope.
+pub(crate) fn npm_bin_name(package: &str, bin: &serde_json::Value) -> String {
+    let plain = package.rsplit('/').next().unwrap_or(package).to_string();
+    let ok = |s: &str| s.starts_with(|c: char| c.is_ascii_alphanumeric()) && s.len() <= 100 && s.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c));
+    match bin {
+        serde_json::Value::Object(map) if !map.is_empty() => {
+            if map.contains_key(&plain) {
+                plain
+            } else {
+                let first = map.keys().next().cloned().unwrap_or_default();
+                if ok(&first) { first } else { plain }
+            }
+        }
+        _ => plain,
+    }
 }
 pub fn directory(id: &str) -> Result<PathBuf, String> {
     if id.is_empty()
@@ -150,6 +174,7 @@ pub async fn plugin_source_stage(
             .unwrap_or("not declared")
             .into(),
         runner: "npx".into(),
+        bin: npm_bin_name(&package, &body["bin"]),
     };
     if check_only {
         return Ok(m);
@@ -251,6 +276,7 @@ async fn stage_pypi(
         source: format!("https://pypi.org/project/{package}/"),
         node_range: String::new(),
         runner: "uvx".into(),
+        bin: String::new(),
     };
     if check_only {
         return Ok(m);
@@ -327,6 +353,16 @@ mod tests {
         m.integrity=format!("sha256-{:x}",Sha256::digest(b"official package"));assert!(verified(&m));
         std::fs::write(&file,b"changed package").unwrap();assert!(!verified(&m));
     }
+    #[test]
+    fn the_command_of_an_npm_package_comes_from_its_bin_field() {
+        use serde_json::json;
+        assert_eq!(npm_bin_name("@modelcontextprotocol/server-memory", &json!({"mcp-server-memory": "dist/index.js"})), "mcp-server-memory");
+        assert_eq!(npm_bin_name("@modelcontextprotocol/server-memory", &json!("dist/index.js")), "server-memory");
+        assert_eq!(npm_bin_name("pkg", &json!({"a": "a.js", "pkg": "p.js"})), "pkg");
+        assert_eq!(npm_bin_name("pkg", &json!({"--evil": "a.js"})), "pkg");
+        assert_eq!(npm_bin_name("pkg", &json!(null)), "pkg");
+    }
+
     #[test]
     fn plugin_ids_cannot_escape_their_directory() {
         assert!(directory("../other").is_err());assert!(directory("C:\\other").is_err());

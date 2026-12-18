@@ -790,3 +790,7 @@ Objetivo do usuário: pedir uma alteração ao modelo e ele alterar, testar, atu
 ## Versão 4.0.26 — 17/12/2026
 
 - Corrigido o erro React #185 (laço de renderização) em `ModelFallbackSettings.tsx`: o seletor do zustand devolvia um array novo a cada chamada (`normalizeFallbackChain` dentro do seletor). Agora seleciona o valor guardado e normaliza com `useMemo`. Regra: nunca criar objeto/array novo dentro de um seletor do zustand. Teste: `model-fallback-settings.test.tsx` (falha com o código antigo). Título da seção: "Modelos de fallback" (sem 429).
+
+## Versão 4.0.27 — 18/12/2026
+
+- Bug: "Instalar pacote verificado" (Configurações > Atualizações > plugins) abria a janela "abrir .tgz com". Causa: para plugins npm que não são o REA, os argumentos viravam `--yes <caminho.tgz>`, e o caminho do .tgz era tratado como o comando. Correção: `pluginLaunchArgs` em `componentUpdateStore.ts` gera `--yes --package=<tgz> -- <bin> <args>`; `bin` vem do campo `bin` dos metadados do npm (`npm_bin_name` em `plugin_updates.rs`, gravado no `Manifest`). PyPI (`uvx --from <arquivo>`) não mudou. Teste: `plugin-launch-args.test.ts`. Não validado de ponta a ponta no Windows até o build.

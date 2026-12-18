@@ -131,6 +131,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '4.0.27',
+    headline: 'Plugin updates install by themselves.',
+    lines: [
+      {
+        title: 'No more "open .tgz with" window.',
+        detail: 'Install verified package now starts the downloaded npm package directly, like REA.',
+      },
+    ],
+  },
+  {
     version: '4.0.26',
     headline: 'Fallback models page fixed.',
     lines: [

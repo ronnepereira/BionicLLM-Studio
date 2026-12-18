@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## [4.0.27] - 2026-12-18
+
+- Atualizacoes de plugins MCP (Memoria, Raciocinio em etapas, ArtCraft etc.): "Instalar pacote verificado" nao abre mais a janela do Windows pedindo um app para abrir .tgz. O pacote npm agora e iniciado como `npx --package=<arquivo> -- <comando>` (o mesmo formato do REA), com o comando lido dos metadados do pacote.
+
 ## [4.0.26] - 2026-12-17
 
 - Corrigido o erro "Ocorreu um problema" (React #185) ao abrir Configuracoes > Mecanismos de IA > Modelos de fallback: o seletor entrava em laco de renderizacao. A secao agora se chama apenas "Modelos de fallback" (sem o 429 no titulo).
