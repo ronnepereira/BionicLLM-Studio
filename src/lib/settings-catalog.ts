@@ -297,7 +297,7 @@ export const LOCK_RULES: readonly LockRule[] = [
 
 /** Internal values the model never sees. */
 export const HIDDEN_KEYS: readonly string[] = [
-  'onboardingDone', 'localEffortChosen', 'userAvatarDataUrl', 'extraModelIds', 'contextWindowByModel',
+  'onboardingDone', 'localEffortChosen', 'userAvatarDataUrl', 'extraModelIds', 'contextWindowByModel', 'modelFallbackChain',
   'cloudSendWindowByModel', 'preferredImageModel', 'preferredVideoT2VModel', 'preferredVideoI2VModel',
   'builtinEngine.mlock', 'builtinEngine.noMmap', 'builtinEngine.ctxChosen',
   // Multi-GPU selection lives with its own detection UI, the architect model
