@@ -51,8 +51,9 @@ export function EngineSourceSettings() {
     </div>}
     {manualEnginePending && <p role="status">Download concluído. A atualização será ativada quando as tarefas terminarem.</p>}
     {engine?.rollback && <button type="button" className="lu-control lu-control--outline" disabled={busy} onClick={() => { setCheckError(''); rollbackEngine() }}>
-      Voltar para a versão anterior · {engine.rollback.tag} · {engine.rollback.backend.toUpperCase()}
+      Voltar para o motor original do app · {engine.rollback.tag} · {engine.rollback.backend.toUpperCase()}
     </button>}
+    {engine?.active && <p className="text-xs text-gray-500 dark:text-gray-400">Só a versão em uso fica no disco. Para usar outra versão, baixe-a de novo.</p>}
     {(checkError || error) && <p role="alert" className="break-words">{checkError || error}</p>}
     <label className="flex items-center gap-2">
       <input type="checkbox" checked={automatic} onChange={event => useSettingsStore.getState().updateSettings({ engineAutoUpdate: event.target.checked })} />

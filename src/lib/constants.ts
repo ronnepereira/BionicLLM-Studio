@@ -89,6 +89,8 @@ export const DEFAULT_SETTINGS: Settings = {
   videoGenTimeoutMinutes: 60,
   // Issue 177: the wait for the first byte of a chat answer, 0 = Off.
   chatFirstReplyTimeoutSeconds: 600,
+  // 4.0.25: no fallback models until the person picks some.
+  modelFallbackChain: [],
   // GitHub #19: empty means the page keeps its own name, AI Terminal.
   remotePageTitle: '',
   // Shared chats: new chats are not shared with the phone unless asked.

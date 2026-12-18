@@ -1072,6 +1072,17 @@ export function isSafeExternalUrl(url: string): boolean {
   }
 }
 
+/** Show a file (selected) or a folder in the system file manager. Desktop only; never runs the file. */
+export async function revealPath(path: string): Promise<void> {
+  if (!isTauri() || isMobile()) return
+  const invoke = await getInvoke()
+  try {
+    await invoke('studio_reveal_path', { path })
+  } catch (e) {
+    console.warn('[revealPath]', e)
+  }
+}
+
 /** Open a URL in the system's default browser (works in both dev and Tauri) */
 export async function openExternal(url: string): Promise<void> {
   if (!isSafeExternalUrl(url)) {

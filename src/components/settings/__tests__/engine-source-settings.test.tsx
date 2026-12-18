@@ -89,7 +89,7 @@ it('restores the saved engine and excludes the replaced version from automatic i
     return null
   })
   render(<EngineSourceSettings />)
-  fireEvent.click(await screen.findByRole('button', { name: /Voltar para a versão anterior · b9949/ }))
+  fireEvent.click(await screen.findByRole('button', { name: /Voltar para o motor original do app · b9949/ }))
   await screen.findByText(/Versão instalada: b9949/)
   expect(backendCall).toHaveBeenCalledWith('engine_source_activate', { rollback: true })
   expect(useSettingsStore.getState().settings.engineSkippedUpdateTag).toBe(newEngine.tag)

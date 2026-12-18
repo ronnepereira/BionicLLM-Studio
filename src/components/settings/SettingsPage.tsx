@@ -18,6 +18,7 @@ import { armedScopeFor, type ResetArm, type ResetArmScope } from '../../lib/rese
 import { sectionAnchorId, sectionsFor, type SettingsSectionFlags } from './settings-nav'
 import { AssistantIdentitySettings } from './AssistantIdentitySettings'
 import { ChatReplyTimeoutSettings } from './ChatReplyTimeoutSettings'
+import { ModelFallbackSettings } from './ModelFallbackSettings'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { usePermissionStore } from '../../stores/permissionStore'
 import { useUIStore } from '../../stores/uiStore'
@@ -2097,6 +2098,10 @@ export function SettingsPage() {
         {tab === 'backends' && (<>
           <Section title="Providers" defaultOpen>
             <ProviderSettings />
+          </Section>
+
+          <Section title="Fallback models (429)">
+            <ModelFallbackSettings />
           </Section>
 
           <Section title="Storage">

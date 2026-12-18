@@ -15,6 +15,8 @@ import { isCompatProviderId } from './compat-id'
 import { useProviderStore } from '../../stores/providerStore'
 import { cachedClient } from './client-cache'
 import { openaiEntryOfModel } from './model-name'
+import { useSettingsStore } from '../../stores/settingsStore'
+import { chainFor, withModelFallback } from '../../lib/model-fallback'
 
 // Cache und Namens-Helfer sind aus diesem Modul herausgezogen (Audit W-T2,
 // Begründung steht in client-cache.ts bzw. model-name.ts). Re-Export, damit
@@ -89,6 +91,19 @@ export function getOpenAIEntryProvider(entryId: string): ProviderClient {
  * If no prefix, defaults to Ollama (backward compatibility).
  */
 export function getProviderForModel(modelName: string): { provider: ProviderClient; modelId: string } {
+  const own = resolveModel(modelName)
+  // 4.0.25: on HTTP 429 the request moves on to the models of the fallback
+  // list (Settings, AI Backends). Empty list: the provider as it was.
+  const chain = chainFor(modelName, useSettingsStore.getState().settings.modelFallbackChain)
+  if (chain.length === 0) return own
+  const provider = withModelFallback(own.provider, chain, (name) => {
+    const t = resolveModel(name)
+    return { provider: t.provider, modelId: t.modelId, name }
+  }, (from, to) => console.warn(`[fallback] 429 em ${from}; usando ${to}`))
+  return { provider, modelId: own.modelId }
+}
+
+function resolveModel(modelName: string): { provider: ProviderClient; modelId: string } {
   const parts = modelName.split('::')
 
   if (parts.length === 2) {

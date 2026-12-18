@@ -49,6 +49,7 @@ mod shown_path;
 #[cfg(feature = "e2e-remote")]
 mod e2e_remote;
 mod runtime_root;
+mod session_end;
 mod storage_move;
 mod state;
 // Test-only OS helpers (a shell, a sleeper, "is this pid alive"), shared by
@@ -1078,6 +1079,7 @@ pub fn run() {
             commands::plugin_updates::plugin_source_stage,
             commands::plugin_updates::plugin_source_installed,
             commands::engine_updates::engine_source_status,
+            commands::reveal::studio_reveal_path,
             commands::engine_updates::engine_source_latest,
             commands::engine_packages::engine_package_catalog,
             commands::engine_packages::engine_package_download,
@@ -1514,6 +1516,8 @@ pub fn run() {
             #[cfg(desktop)]
             commands::desktop_runtime::start(app.handle())?;
             #[cfg(desktop)]
+            std::thread::spawn(commands::engine_updates::prune_at_startup);
+            #[cfg(desktop)]
             if let Some(profile) = debug_webview_profile("main") {
                 // This Tauri version does not forward WindowConfig.data_directory
                 // to WebviewAttributes; the builder setter is required for tests.
@@ -1694,6 +1698,11 @@ pub fn run() {
                 let w = window.clone();
                 window.on_window_event(move |event| {
                     if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                        // While Windows ends the session the window must close
+                        // for real, or Windows reports an app blocking shutdown.
+                        if !session_end::close_hides_to_tray(session_end::session_is_ending()) {
+                            return;
+                        }
                         api.prevent_close();
                         // The hidden webview stays fully alive â€” read-aloud
                         // would keep talking and a running dictation would

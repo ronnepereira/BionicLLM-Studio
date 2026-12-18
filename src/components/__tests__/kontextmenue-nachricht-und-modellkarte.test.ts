@@ -141,27 +141,17 @@ describe('Platzierung: das Menü bleibt im Fenster', () => {
 })
 
 describe('ein Menü, ein Aufrufweg — Gegenprobe an der Quelle', () => {
-  it('MessageBubble: Leiste und Menü lesen aus DEMSELBEN actions-Objekt', () => {
+  it('MessageBubble: the bar reads from ONE actions object and has no custom right-click menu', () => {
     const src = read('components', 'chat', 'MessageBubble.tsx')
     expect(src).toContain('const actions: MessageMenuHandlers = {')
-    expect(src).toContain('buildMessageMenu(actions,')
-    // Die vier sichtbaren Knöpfe hängen an `actions.*`, nicht mehr an den
-    // Handlern direkt — sonst gäbe es wieder zwei Wege zur selben Aktion.
     for (const call of ['onClick={actions.copy}', 'onClick={actions.remove}', 'onClick={actions.edit}', 'onClick={actions.regenerate}']) {
       expect(src).toContain(call)
     }
-    // Und die alten Direktaufrufe stehen nicht mehr in der Leiste.
-    expect(src).not.toContain('onClick={handleCopy}')
-    expect(src).not.toContain('onClick={handleDelete}')
-    expect(src).not.toContain('onClick={startEdit}')
-  })
-
-  it('MessageBubble: Menü und Leiste stehen unter derselben Bedingung', () => {
-    const src = read('components', 'chat', 'MessageBubble.tsx')
-    // Während des Streamens und beim Bearbeiten zeigt die Leiste nichts —
-    // dann darf auch der Rechtsklick nichts anbieten.
-    expect(src).toContain('const actionsAvailable = !isEditing && !isStreaming')
-    expect(src).toContain('if (!actionsAvailable) return')
+    // 4.0.25: right-click on selected text in the chat gives the same default
+    // menu as the Code window (copy, select all), not edit/regenerate.
+    expect(src).not.toContain('onContextMenu')
+    expect(src).not.toContain('<ContextMenu')
+    expect(src).not.toContain('buildMessageMenu(')
   })
 
   it('ModelCard: Knöpfe und Menü lesen aus DEMSELBEN actions-Objekt', () => {
@@ -175,10 +165,8 @@ describe('ein Menü, ein Aufrufweg — Gegenprobe an der Quelle', () => {
     expect(src).toContain('onClick={actions.select}')
   })
 
-  it('beide benutzen dasselbe ui/ContextMenu, nicht je ein eigenes', () => {
-    for (const [dir, file] of [['chat', 'MessageBubble.tsx'], ['models', 'ModelCard.tsx']] as const) {
-      expect(read('components', dir, file)).toContain("import { ContextMenu } from '../ui/ContextMenu'")
-    }
+  it('the model card uses the shared ui/ContextMenu', () => {
+    expect(read('components', 'models', 'ModelCard.tsx')).toContain("import { ContextMenu } from '../ui/ContextMenu'")
   })
 })
 

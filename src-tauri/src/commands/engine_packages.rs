@@ -281,6 +281,7 @@ pub async fn engine_package_download(
         .ok_or("Não foi possível confirmar a revisão oficial")?
         .to_string();
     tauri::async_runtime::spawn_blocking(move || {
+        engine_updates::prune(false);
         let staging = engine_updates::root()
             .join(format!("{tag}-{backend}-{}", uuid::Uuid::new_v4().simple()));
         let runtime = staging.join("runtime");
