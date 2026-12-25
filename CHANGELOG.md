@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## [4.0.29] - 2026-12-25
+
+- Painel lateral: ao fechar a aba aberta (Contexto, Revisao, Terminal, Abrir arquivo, Navegador) o painel inteiro fecha e o chat volta a ocupar a tela, em vez de mostrar a lista de opcoes dentro do painel. A lista de opcoes agora so abre e fecha pelo icone do painel no topo.
+
 ## [4.0.28] - 2026-12-24
 
 - Nova aba "Contexto" no painel lateral (como no OpenCode): ao clicar no botao de contexto (ex.: 9.3K/819.2K) ela abre com a porcentagem usada, a barra com a marca da compactacao automatica, a divisao do contexto (Skills, catalogo de ferramentas, sistema, mensagens, arquivos, shell), o grafico "Adicionados ao longo do tempo" e as listas Sessao e Configuracao e regras. O raciocinio aparece, mas nao conta no total porque nao e reenviado.

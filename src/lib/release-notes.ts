@@ -131,6 +131,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '4.0.29',
+    headline: 'Closing a side tab closes the panel.',
+    lines: [
+      {
+        title: 'Back to the chat in one click.',
+        detail: 'Closing the open tab now closes the whole side panel. The list of tools opens only from the panel icon at the top.',
+      },
+    ],
+  },
+  {
     version: '4.0.28',
     headline: 'A Context tab in the side panel.',
     lines: [
