@@ -18,7 +18,7 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-it('shows only the selected tool and restores the menu when its tab is closed', () => {
+it('shows only the selected tool and closes the whole panel when its tab is closed', () => {
   render(<SidePanel visible />)
   expect(screen.queryByRole('complementary', { name: 'Painel lateral' })).toBeNull()
   act(() => useSidePanelStore.getState().showMenu())
@@ -30,11 +30,16 @@ it('shows only the selected tool and restores the menu when its tab is closed', 
   expect(screen.getByRole('region', { name: 'Abrir arquivo' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: /Revisão|Navegador|Terminal/ })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Fechar Abrir arquivo' }))
+  // 4.0.29: no list of tools inside the panel, the chat is back.
+  expect(useSidePanelStore.getState().open).toBe(false)
+  expect(screen.queryByRole('complementary', { name: 'Painel lateral' })).toBeNull()
   expect(explorer.closest('[role="region"]')?.hasAttribute('hidden')).toBe(true)
+  // The header icon opens the list again; picking Revisão then closing closes all.
+  act(() => useSidePanelStore.getState().showMenu())
   fireEvent.click(screen.getByRole('button', { name: /^Revisão/ }))
   expect(screen.getByRole('region', { name: 'Revisão' })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Fechar Revisão' }))
-  expect(screen.getByRole('button', { name: /^Terminal/ })).toBeTruthy()
+  expect(useSidePanelStore.getState().open).toBe(false)
 })
 
 it('AI/browser opening reveals the browser tab, hides the native view on other tabs or views and can close', () => {
@@ -53,7 +58,7 @@ it('AI/browser opening reveals the browser tab, hides the native view on other t
   expect(useBrowserStore.getState().ownerToken).toBeNull()
 })
 
-it('keeps browser tabs independent and shows the menu only after the last is closed', () => {
+it('keeps browser tabs independent and closes the panel after the last is closed', () => {
   act(() => useSidePanelStore.getState().showMenu())
   render(<SidePanel visible />)
   fireEvent.click(screen.getByRole('button', { name: /^Navegador/ }))
@@ -70,8 +75,8 @@ it('keeps browser tabs independent and shows the menu only after the last is clo
   expect(screen.getByRole('tab', { name: 'Nova aba' })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Fechar Nova aba' }))
   expect(screen.queryByRole('tab')).toBeNull()
-  expect(screen.getByRole('button', { name: /^Revisão/ })).toBeTruthy()
-  expect(useSidePanelStore.getState().open).toBe(true)
+  expect(screen.queryByRole('button', { name: /^Revisão/ })).toBeNull()
+  expect(useSidePanelStore.getState().open).toBe(false)
 })
 
 it.each(['pointerup', 'pointercancel', 'lostpointercapture', 'missing-button'])('releases the shared resize handle after %s', type => {
