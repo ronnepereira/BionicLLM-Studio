@@ -16,7 +16,7 @@
  * Run: npx vitest run src/components/chat/__tests__/kontextliste-endet-am-fenster.test.tsx
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import type { ActiveContext } from '../../../hooks/useActiveContextWindow'
 
 /** Was der Haken der Kaskade liefert, je Test gesetzt. */
