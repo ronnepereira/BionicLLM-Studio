@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## [4.0.28] - 2026-12-24
+
+- Nova aba "Contexto" no painel lateral (como no OpenCode): ao clicar no botao de contexto (ex.: 9.3K/819.2K) ela abre com a porcentagem usada, a barra com a marca da compactacao automatica, a divisao do contexto (Skills, catalogo de ferramentas, sistema, mensagens, arquivos, shell), o grafico "Adicionados ao longo do tempo" e as listas Sessao e Configuracao e regras. O raciocinio aparece, mas nao conta no total porque nao e reenviado.
+- A lista de tamanhos da janela de contexto (Automatico, 16K ... max) continua disponivel, agora no fim da aba Contexto.
+- Tambem abre pelo menu do painel lateral e por Ctrl+Alt+X.
+
 ## [4.0.27] - 2026-12-18
 
 - Atualizacoes de plugins MCP (Memoria, Raciocinio em etapas, ArtCraft etc.): "Instalar pacote verificado" nao abre mais a janela do Windows pedindo um app para abrir .tgz. O pacote npm agora e iniciado como `npx --package=<arquivo> -- <comando>` (o mesmo formato do REA), com o comando lido dos metadados do pacote.

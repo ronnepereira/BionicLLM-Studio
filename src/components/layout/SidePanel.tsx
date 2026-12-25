@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { FileDiff, Globe, TerminalSquare, FolderOpen, Loader2, X } from 'lucide-react'
+import { FileDiff, Gauge, Globe, TerminalSquare, FolderOpen, Loader2, X } from 'lucide-react'
 import { useSidePanelStore, type SidePanelTab } from '../../stores/sidePanelStore'
 import { useBrowserStore } from '../../stores/browserStore'
 import { useChatStore } from '../../stores/chatStore'
@@ -7,6 +7,7 @@ import { useCodexStore } from '../../stores/codexStore'
 import { BrowserPanel, BrowserTabs } from '../browser/BrowserPanel'
 import { ExplorerPanel } from '../chat/ExplorerPanel'
 import { ReviewPanel } from './ReviewPanel'
+import { ContextPanel } from './ContextPanel'
 const TerminalPanel = lazy(() => import('./TerminalPanel').then(m => ({ default: m.TerminalPanel })))
 
 const TABS = [
@@ -14,6 +15,7 @@ const TABS = [
   { id: 'browser', label: 'Navegador', icon: Globe, color: 'text-blue-400', key: 'B' },
   { id: 'terminal', label: 'Terminal', icon: TerminalSquare, color: 'text-green-500', key: 'T' },
   { id: 'files', label: 'Abrir arquivo', icon: FolderOpen, color: 'text-yellow-500', key: 'P' },
+  { id: 'context', label: 'Contexto', icon: Gauge, color: 'text-pink-400', key: 'X' },
 ] as const
 
 function openTool(id: SidePanelTab) {
@@ -58,6 +60,7 @@ export function SidePanel({ visible }: { visible: boolean }) {
       {visited.map(tab => <div key={tab} role="region" aria-label={TABS.find(item => item.id === tab)?.label} hidden={active !== tab} className={active === tab ? 'min-h-0 min-w-0 flex-1 overflow-hidden' : 'hidden'}>
         {tab === 'browser' && <BrowserPanel embedded active={shown && active === tab} />}
         {tab === 'review' && <ReviewPanel />}
+        {tab === 'context' && <ContextPanel />}
         {tab === 'terminal' && <Suspense fallback={<div className="p-4"><Loader2 size={18} className="animate-spin" /></div>}><TerminalPanel active={shown && active === tab} /></Suspense>}
         {tab === 'files' && <ExplorerPanel embedded showPlan={codeMode} onApprovePlan={instruction => window.dispatchEvent(new CustomEvent('bionic:approve-code-plan', { detail: { instruction, conversationId: useChatStore.getState().activeConversationId } }))} />}
       </div>)}

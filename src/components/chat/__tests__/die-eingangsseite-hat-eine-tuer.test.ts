@@ -171,7 +171,7 @@ describe('D-S06: eine Kontextanzeige, nicht zwei', () => {
   it('ein Cloud-Modell verliert seinen Fuellstand nicht, nur seinen Regler', () => {
     // Ohne diesen Zweig haette das Zusammenlegen den Fuellstand ueberall
     // mitgenommen, wo das Fenster nicht verstellbar ist.
-    expect(DROPDOWN).toMatch(/if \(!activeModel \|\| !ctx\.adjustable\) return <>\{children\}<\/>/)
+    expect(DROPDOWN).toMatch(/if \(!activeModel \|\| !ctx\.adjustable\) return variant === 'panel' \? null : <>\{children\}<\/>/)
   })
 })
 

@@ -1,6 +1,5 @@
 import { useUiText } from "../../lib/ui-text"
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { useDismissOnEscape } from '../../hooks/useDismissOnEscape'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { ChevronDown, Check, Loader2, AlertTriangle } from 'lucide-react'
 import { useModelStore } from '../../stores/modelStore'
 import { useChatStore } from '../../stores/chatStore'
@@ -19,7 +18,7 @@ import { formatContextWindow } from '../../lib/formatters'
 import { ENGINE_DEFAULT_CTX } from '../../lib/builtin-ctx'
 import { SOURCE_LABEL, withStoredWindow } from '../../lib/context-source'
 import { savedLmStudioContext, withLmStudioPick } from '../../lib/lmstudio-context-pick'
-import { usePopoverPlatz } from '../../hooks/usePopoverPlatz'
+import { useSidePanelStore } from '../../stores/sidePanelStore'
 
 const PRESETS = [4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 1000000, 1048576, 2097152]
 
@@ -57,7 +56,7 @@ const PRESETS = [4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 100000
  *     Zweig haette das Zusammenlegen den Fuellstand auf Cloud-Modellen mit
  *     entfernt, wo er vorher stand.
  */
-export function ContextDropdown({ children }: { children?: ReactNode }) {
+export function ContextDropdown({ children, variant = 'button' }: { children?: ReactNode; variant?: 'button' | 'panel' }) {
   const uiText = useUiText()
 
   // `useId` und keine Modulkonstante: die Kopfzeile kann diesen Knopf mehr als
@@ -69,8 +68,6 @@ export function ContextDropdown({ children }: { children?: ReactNode }) {
   const activeModel = useModelStore((s) => s.activeModel)
   const override = useSettingsStore((s) => s.settings.contextWindowOverride)
   const updateSettings = useSettingsStore((s) => s.updateSettings)
-  const [open, setOpen] = useState(false)
-  useDismissOnEscape(open, () => setOpen(false))
   /* Wohin die Liste aufgeht, gemessen statt angenommen.
    *
    * Der Befund vom 07.09.2026: die Liste ging fest nach unten auf, und ihr
@@ -86,8 +83,6 @@ export function ContextDropdown({ children }: { children?: ReactNode }) {
    * Bauteil selbst, sondern `usePopoverPlatz`, derselbe Haken wie fuer jedes
    * andere Aufklappmenue der App.
    */
-  const listeRef = useRef<HTMLDivElement>(null)
-  const platz = usePopoverPlatz(listeRef, open, { breiteDeckeln: true })
   const [busy, setBusy] = useState(false)
   // Reload failure, surfaced instead of swallowed: the engine's start error
   // (out of memory for the new ctx, port held by a stranger) is actionable,
@@ -102,7 +97,7 @@ export function ContextDropdown({ children }: { children?: ReactNode }) {
   // model. Said in the list, below the choices: this is where the window is
   // set, so this is where its price is shown. Never in or above the composer.
   const [cpuNote, setCpuNote] = useState<{ model: string; text: string } | null>(null)
-  const ollamaModel = open && activeModel && ctx.provider === 'ollama' ? activeModel : null
+  const ollamaModel = variant === 'panel' && activeModel && ctx.provider === 'ollama' ? activeModel : null
   useEffect(() => {
     if (!ollamaModel) return
     let cancelled = false
@@ -147,7 +142,7 @@ export function ContextDropdown({ children }: { children?: ReactNode }) {
   )
 
   // Nicht verstellbar (Cloud): kein Regler, aber der Fuellstand bleibt stehen.
-  if (!activeModel || !ctx.adjustable) return <>{children}</>
+  if (!activeModel || !ctx.adjustable) return variant === 'panel' ? null : <>{children}</>
 
   // Hinweis erst, wenn der Nutzer ueber den Standard gegangen ist, vorher
   // nicht (30.09.2026). Grau, kein Gelb (Regel vom 04.09.).
@@ -187,7 +182,6 @@ export function ContextDropdown({ children }: { children?: ReactNode }) {
   const selectedNow = (ctx.clampedFrom ?? 0) > 0 ? ctx.contextWindow : selected
 
   const apply = async (value: number) => {
-    setOpen(false)
     /*
      * Cloud model: its own window is fixed, the pick is how much of the chat
      * each step SENDS (and pays for), saved per model. Nothing to reload, the
@@ -284,83 +278,8 @@ export function ContextDropdown({ children }: { children?: ReactNode }) {
         : 'text-gray-500 hover:bg-gray-50 dark:hover:bg-white/[0.04] hover:text-gray-700 dark:hover:text-gray-200'
     }`
 
-  return (
-    <div className="relative">
-      <button
-        onClick={() => setOpen((o) => !o)}
-        disabled={busy}
-        title={
-          cloud
-            ? uiText("Context sent per step: how much of this chat the model sees on every step. More remembers more and costs more per step.")
-            : ctx.provider === 'custom'
-            ? uiText("Context window: {v0}. This server decides its own context; pick the value it actually runs with so the counter and the request budget match it.", { v0: uiText(SOURCE_LABEL[ctx.source]) })
-            : uiText("Context window: {v0}. Changing it reloads the model so it takes effect now.", { v0: uiText(ctx.provider === 'lmstudio' ? "LM Studio loaded context" : ctx.provider === 'builtin' ? "BU Engine loaded context" : 'Ollama num_ctx') })
-        }
-        /* KF-9: der Knopf verdeckte seinen eigenen Messwert.
-         *
-         * Hier stand `aria-label="Context window"`. Ein `aria-label` ERSETZT
-         * den Namen aus dem Inhalt; sichtbar steht im Knopf aber „117/16.4k".
-         * Damit war der Name genau das, was WCAG 2.5.3 (Label in Name)
-         * verbietet: er enthielt die sichtbare Beschriftung nicht. Und seit
-         * D-S06 die zwei Anzeigen zusammengelegt hat, ist dieser Knopf die
-         * EINZIGE Stelle, an der die Zahl ueberhaupt noch steht, ein
-         * Screenreader-Nutzer bekam sie nirgends mehr.
-         *
-         * `aria-labelledby` statt eines zusammengebauten `aria-label`-Strings:
-         * der Name zeigt damit auf den GERENDERTEN Knoten und kann nicht von
-         * ihm abweichen. Ein `aria-label={`Context window ${…}`}` waere eine
-         * zweite Ableitung derselben Zahl, also genau der zweite Pflegeweg,
-         * den D-S06 gerade weggenommen hat.
-         *
-         * Der Name lautet jetzt „Context window 117/16.4k" bzw. „Context
-         * window ctx 8K": das unsichtbare Wort zuerst (es sagt, WAS der Knopf
-         * ist), der sichtbare Text danach (er ist die Beschriftung). Der Name
-         * bleibt damit ueber ein STABILES Praefix greifbar, obwohl er sich
-         * mitbewegt, siehe die Anpassung in e2e/builtin-ctx.spec.ts.
-         */
-        aria-labelledby={`${labelId} ${valueId}`}
-        aria-expanded={open}
-        aria-haspopup="menu"
-        className="flex items-center gap-1 px-1.5 py-0.5 rounded border border-gray-200 dark:border-white/[0.06] hover:border-gray-400 dark:hover:border-white/15 text-gray-500 transition-colors text-[0.55rem] lu-hud-num disabled:opacity-60"
-      >
-        <span id={labelId} className="sr-only">{uiText("Context window")}</span>
-        {busy ? <Loader2 size={9} className="animate-spin" /> : null}
-        {applyError && !busy ? <AlertTriangle size={9} className="text-red-400" /> : null}
-        {raised && !applyError && !busy ? <AlertTriangle size={9} className="text-gray-400" aria-label={uiText("Larger context costs more")} /> : null}
-        {/* Der Fuellstand IST die Beschriftung. Nur wenn es keinen gibt (leerer
-            Chat), steht hier wieder das Fenster allein. */}
-        <span id={valueId}>
-          {hasFill ? children : <span>{uiText("ctx ")}{formatContextWindow(cloud ? ctx.sendWindow : ctx.contextWindow)}</span>}
-        </span>
-        <ChevronDown size={8} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
-      </button>
-      {applyError && !open && (
-        <div
-          onClick={() => setApplyError(null)}
-          title={uiText("Click to dismiss")}
-          className="absolute right-0 top-full mt-1 z-50 w-64 p-2 rounded-md border border-red-500/25 bg-white dark:bg-lu-sheet shadow-xl cursor-pointer"
-        >
-          <div className="flex items-start gap-1.5 text-red-500 dark:text-red-300">
-            <AlertTriangle size={10} className="mt-0.5 shrink-0" />
-            <span className="text-[0.55rem] leading-snug break-words">{uiText("Couldn't reload with the new context: ")}{applyError}
-            </span>
-          </div>
-        </div>
-      )}
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          {/* Die Hoehe ist der zweite Teil derselben Zusage: kippen allein
-              reicht nicht, wenn auch oben zu wenig Platz ist (flaches Fenster).
-              Ueber dem Deckel scrollt die Liste, statt aus ihrer Flaeche zu
-              laufen. */}
-          <div
-            ref={listeRef}
-            style={platz.style}
-            className={`studio-control-menu absolute right-0 z-50 w-[340px] min-w-0 rounded-lg lu-elevated p-1 flex flex-col gap-0.5 overflow-y-auto scrollbar-thin ${
-              platz.nachOben ? 'bottom-full mb-1' : 'top-full mt-1'
-            }`}
-          >
+  const choices = (
+    <>
             <button onClick={() => apply(0)} className={rowCls(selectedNow === 0)}>
               <span>{uiText("Auto")}{ctx.provider === 'ollama' ? ` · ${formatContextWindow(ctx.autoWindow ?? ollamaWindowFor(windowUse, ctx.modelMax))}` : ctx.provider === 'builtin' ? ` · ${formatContextWindow(ENGINE_DEFAULT_CTX)}` : ctx.provider === 'custom' && ctx.source !== 'user' ? ` · ${formatContextWindow(ctx.contextWindow)}` : cloud ? ` · ${formatContextWindow(Math.floor(ctx.contextWindow * 0.8))}` : ''}</span>
               {selectedNow === 0 && <Check size={10} />}
@@ -421,8 +340,80 @@ export function ContextDropdown({ children }: { children?: ReactNode }) {
                   ? uiText("Your saved {v0} is more than this server runs, so {v1} is used. Start the server larger to use it.", { v0: formatContextWindow(ctx.clampedFrom ?? 0), v1: formatContextWindow(ctx.contextWindow) })
                   : uiText("Current value {v0}. Your pick is saved for this model on this server.", { v0: uiText(SOURCE_LABEL[ctx.source]) })}
             </div>
+    </>
+  )
+
+  // 4.0.28: in the panel the list is the page itself, not a popover.
+  if (variant === 'panel') {
+    return (
+      <div className="flex flex-col gap-0.5" data-testid="context-window-choices">
+        {choices}
+        {busy && <Loader2 size={12} className="animate-spin text-gray-400" />}
+        {applyError && <div className="flex items-start gap-1.5 text-red-500 dark:text-red-300 text-xs"><AlertTriangle size={12} className="mt-0.5 shrink-0" />{uiText("Couldn't reload with the new context: ")}{applyError}</div>}
+      </div>
+    )
+  }
+
+  return (
+    <div className="relative">
+      <button
+        onClick={() => useSidePanelStore.getState().show('context')}
+        disabled={busy}
+        title={
+          cloud
+            ? uiText("Context sent per step: how much of this chat the model sees on every step. More remembers more and costs more per step.")
+            : ctx.provider === 'custom'
+            ? uiText("Context window: {v0}. This server decides its own context; pick the value it actually runs with so the counter and the request budget match it.", { v0: uiText(SOURCE_LABEL[ctx.source]) })
+            : uiText("Context window: {v0}. Changing it reloads the model so it takes effect now.", { v0: uiText(ctx.provider === 'lmstudio' ? "LM Studio loaded context" : ctx.provider === 'builtin' ? "BU Engine loaded context" : 'Ollama num_ctx') })
+        }
+        /* KF-9: der Knopf verdeckte seinen eigenen Messwert.
+         *
+         * Hier stand `aria-label="Context window"`. Ein `aria-label` ERSETZT
+         * den Namen aus dem Inhalt; sichtbar steht im Knopf aber „117/16.4k".
+         * Damit war der Name genau das, was WCAG 2.5.3 (Label in Name)
+         * verbietet: er enthielt die sichtbare Beschriftung nicht. Und seit
+         * D-S06 die zwei Anzeigen zusammengelegt hat, ist dieser Knopf die
+         * EINZIGE Stelle, an der die Zahl ueberhaupt noch steht, ein
+         * Screenreader-Nutzer bekam sie nirgends mehr.
+         *
+         * `aria-labelledby` statt eines zusammengebauten `aria-label`-Strings:
+         * der Name zeigt damit auf den GERENDERTEN Knoten und kann nicht von
+         * ihm abweichen. Ein `aria-label={`Context window ${…}`}` waere eine
+         * zweite Ableitung derselben Zahl, also genau der zweite Pflegeweg,
+         * den D-S06 gerade weggenommen hat.
+         *
+         * Der Name lautet jetzt „Context window 117/16.4k" bzw. „Context
+         * window ctx 8K": das unsichtbare Wort zuerst (es sagt, WAS der Knopf
+         * ist), der sichtbare Text danach (er ist die Beschriftung). Der Name
+         * bleibt damit ueber ein STABILES Praefix greifbar, obwohl er sich
+         * mitbewegt, siehe die Anpassung in e2e/builtin-ctx.spec.ts.
+         */
+        aria-labelledby={`${labelId} ${valueId}`}
+        className="flex items-center gap-1 px-1.5 py-0.5 rounded border border-gray-200 dark:border-white/[0.06] hover:border-gray-400 dark:hover:border-white/15 text-gray-500 transition-colors text-[0.55rem] lu-hud-num disabled:opacity-60"
+      >
+        <span id={labelId} className="sr-only">{uiText("Context window")}</span>
+        {busy ? <Loader2 size={9} className="animate-spin" /> : null}
+        {applyError && !busy ? <AlertTriangle size={9} className="text-red-400" /> : null}
+        {raised && !applyError && !busy ? <AlertTriangle size={9} className="text-gray-400" aria-label={uiText("Larger context costs more")} /> : null}
+        {/* Der Fuellstand IST die Beschriftung. Nur wenn es keinen gibt (leerer
+            Chat), steht hier wieder das Fenster allein. */}
+        <span id={valueId}>
+          {hasFill ? children : <span>{uiText("ctx ")}{formatContextWindow(cloud ? ctx.sendWindow : ctx.contextWindow)}</span>}
+        </span>
+        <ChevronDown size={8} className="-rotate-90" />
+      </button>
+      {applyError && (
+        <div
+          onClick={() => setApplyError(null)}
+          title={uiText("Click to dismiss")}
+          className="absolute right-0 top-full mt-1 z-50 w-64 p-2 rounded-md border border-red-500/25 bg-white dark:bg-lu-sheet shadow-xl cursor-pointer"
+        >
+          <div className="flex items-start gap-1.5 text-red-500 dark:text-red-300">
+            <AlertTriangle size={10} className="mt-0.5 shrink-0" />
+            <span className="text-[0.55rem] leading-snug break-words">{uiText("Couldn't reload with the new context: ")}{applyError}
+            </span>
           </div>
-        </>
+        </div>
       )}
     </div>
   )

@@ -60,8 +60,8 @@ beforeEach(() => {
 
 describe('Kontextwaehler am eigenen Endpunkt', () => {
   it('endet am laufenden Fenster und nennt es max', () => {
-    render(<ContextDropdown />)
-    fireEvent.click(screen.getByRole('button', { name: /^Context window/ }))
+    // 4.0.28: the list lives in the side tab "Contexto", always open there.
+    render(<ContextDropdown variant="panel" />)
 
     expect(zeilen()).toContain('16K · max')
     expect(zeilen()).toContain('8K')
@@ -74,8 +74,8 @@ describe('Kontextwaehler am eigenen Endpunkt', () => {
 
   it('ohne laufendes Fenster reicht die Liste bis zur trainierten Decke', () => {
     ctx = vomServer({ contextWindow: 40960, modelMax: 40960, source: 'trained', isTrue: false })
-    render(<ContextDropdown />)
-    fireEvent.click(screen.getByRole('button', { name: /^Context window/ }))
+    // 4.0.28: the list lives in the side tab "Contexto", always open there.
+    render(<ContextDropdown variant="panel" />)
 
     expect(zeilen()).toContain('40K · max')
     expect(zeilen()).toContain('32K')
@@ -85,8 +85,8 @@ describe('Kontextwaehler am eigenen Endpunkt', () => {
   it('sagt in einer Zeile, warum die gespeicherte Wahl nicht gilt', () => {
     useSettingsStore.getState().updateSettings({ contextWindowByModel: { [WINDOW_KEY]: 40960 } })
     ctx = vomServer({ source: 'user', clampedFrom: 40960 })
-    render(<ContextDropdown />)
-    fireEvent.click(screen.getByRole('button', { name: /^Context window/ }))
+    // 4.0.28: the list lives in the side tab "Contexto", always open there.
+    render(<ContextDropdown variant="panel" />)
 
     expect(screen.getByText(/Your saved 40K is more than this server runs, so 16K is used/))
       .toBeTruthy()
