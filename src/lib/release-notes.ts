@@ -131,6 +131,20 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '4.0.28',
+    headline: 'A Context tab in the side panel.',
+    lines: [
+      {
+        title: 'See what fills the context.',
+        detail: 'The context button now opens a side tab with skills, tool catalog, messages, files and shell, plus usage over time.',
+      },
+      {
+        title: 'Window size still there.',
+        detail: 'The list of context sizes sits at the bottom of the same tab.',
+      },
+    ],
+  },
+  {
     version: '4.0.27',
     headline: 'Plugin updates install by themselves.',
     lines: [

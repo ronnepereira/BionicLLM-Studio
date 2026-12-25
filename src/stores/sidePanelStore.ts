@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-export type SidePanelTab = 'review' | 'browser' | 'terminal' | 'files'
+export type SidePanelTab = 'review' | 'browser' | 'terminal' | 'files' | 'context'
 interface SidePanelState {
   open: boolean
   active: SidePanelTab | null
