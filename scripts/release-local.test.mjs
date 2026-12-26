@@ -1,6 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { findKeyDir, latestForWindows, notesFromChangelog } from './release-local.mjs'
+import { mkdtempSync, mkdirSync, writeFileSync, existsSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { cleanStaleBundles, findKeyDir, latestForWindows, notesFromChangelog } from './release-local.mjs'
 
 const changelog = '# Changelog\n\n## [4.0.20] - 2026-12-14\n\n- Novo item.\n\n## [4.0.19] - 2026-12-12\n\n- Antigo.\n'
 
@@ -26,3 +29,13 @@ test('a pasta da chave precisa ter chave, pública e senha', () => {
 })
 
 function require_sep() { return process.platform === 'win32' ? '\\' : '/' }
+
+test('MSIs de builds antigos são apagados antes de compilar', () => {
+  const bundle = mkdtempSync(join(tmpdir(), 'bundle-'))
+  assert.equal(cleanStaleBundles(bundle), null)
+  mkdirSync(join(bundle, 'msi'))
+  writeFileSync(join(bundle, 'msi', 'BionicLLM Studio_4.0.29_x64_en-US.msi'), 'x')
+  writeFileSync(join(bundle, 'msi', 'BionicLLM Studio_4.0.29_x64_en-US.msi.sig'), 'x')
+  assert.equal(cleanStaleBundles(bundle), join(bundle, 'msi'))
+  assert.equal(existsSync(join(bundle, 'msi')), false)
+})

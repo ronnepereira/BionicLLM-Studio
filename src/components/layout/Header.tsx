@@ -560,13 +560,13 @@ export function Header() {
             purple like the website. Gated: flipping ON without a usable
             account opens the CloudGateModal; the first successful flip runs
             the one-time cloud onboarding. */}
+        <ComponentUpdateBadge />
         <button type="button" aria-label="Painel lateral" title="Painel lateral" aria-pressed={panelOpen && currentView === 'chat'} onClick={() => {
           if (panelOpen && currentView === 'chat') useSidePanelStore.getState().close()
           else { useCompareStore.getState().setComparing(false); useUIStore.getState().setView('chat'); useSidePanelStore.getState().showMenu() }
         }} className="rounded-md p-1 text-gray-500 hover:bg-gray-100 aria-pressed:text-blue-500 dark:hover:bg-white/5"><PanelRightOpen size={16} /></button>
         <DownloadBadge />
         <UpdateBadge />
-        <ComponentUpdateBadge />
         <button
           onClick={revealBrowser}
           className="p-1 rounded-md text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors aria-pressed:text-blue-500"
