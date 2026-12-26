@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## [4.0.30] - 2026-12-26
+
+- Motor BU: corrigida a limpeza das versoes antigas em `engine-versions`. As pastas dos pacotes CUDA (nome com a versao do CUDA, como `b9949-cuda-12.4-...`) nao eram reconhecidas e ficavam no disco, ocupando varios GB. Agora sao reconhecidas e apagadas ao iniciar o app e a cada instalacao ou troca; so a versao em uso permanece.
+
 ## [4.0.29] - 2026-12-25
 
 - Painel lateral: ao fechar a aba aberta (Contexto, Revisao, Terminal, Abrir arquivo, Navegador) o painel inteiro fecha e o chat volta a ocupar a tela, em vez de mostrar a lista de opcoes dentro do painel. A lista de opcoes agora so abre e fecha pelo icone do painel no topo.

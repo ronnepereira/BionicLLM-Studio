@@ -804,3 +804,7 @@ Objetivo do usuário: pedir uma alteração ao modelo e ele alterar, testar, atu
 ## Versão 4.0.29 — 25/12/2026
 
 - `sidePanelStore.dismiss(tab)` agora também define `open: false` quando a aba fechada é a ativa: fechar a aba fecha o painel todo e devolve o chat. A lista de ferramentas dentro do painel (`active === null`) só aparece via `showMenu()`, chamado pelo ícone do painel no cabeçalho (`Header.tsx`, que alterna abrir/fechar). Vale para todas as abas, inclusive o navegador (a última aba do navegador fechada chama `dismiss('browser')`). Testes ajustados em `side-panel.test.tsx`.
+
+## Versão 4.0.30 — 26/12/2026
+
+- Bug da 4.0.25: `engine_prune::is_version_dir_name` só aceitava os backends `cpu|vulkan|cuda`, mas os pacotes CUDA criam pastas `bNNNN-cuda-12.4-<32 hex>` (o nome do backend leva a versão do CUDA, ver `engine_packages.rs`). Essas pastas, as maiores, nunca eram apagadas (o usuário apagou mais de 20 GB à mão). Corrigido: a verificação separa pelo último `-` (id de 32 hex) e aceita `cuda-<dígitos e pontos>`. Testes em `engine_prune.rs` (validados num crate de rascunho; compilação real só no build do Windows). A limpeza roda no início do app (`prune_at_startup`), então as pastas antigas somem sozinhas na primeira abertura da 4.0.30.
