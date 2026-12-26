@@ -131,6 +131,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '4.0.30',
+    headline: 'Old CUDA engine folders are cleaned up.',
+    lines: [
+      {
+        title: 'Only the engine in use stays on disk.',
+        detail: 'Old CUDA engine versions were not recognised and piled up. They are now removed at startup and after each update.',
+      },
+    ],
+  },
+  {
     version: '4.0.29',
     headline: 'Closing a side tab closes the panel.',
     lines: [

@@ -7,17 +7,27 @@
 //! again when it is needed.
 use std::path::{Path, PathBuf};
 
-/// A version folder as the updater creates it: `b9949-vulkan-<32 hex>`.
-/// Anything that does not match is somebody else's file and is never touched.
+/// A version folder as the updater creates it: `b9949-vulkan-<32 hex>`, or
+/// `b9949-cuda-12.4-<32 hex>` for the CUDA packages, whose backend name carries
+/// the CUDA version. Anything that does not match is somebody else's file and
+/// is never touched.
+///
+/// (4.0.30: the first version of this check only knew `cpu|vulkan|cuda`, so the
+/// CUDA folders, the biggest ones, were never recognised and piled up.)
 pub(super) fn is_version_dir_name(name: &str) -> bool {
-    let mut parts = name.splitn(3, '-');
-    let (Some(tag), Some(backend), Some(id)) = (parts.next(), parts.next(), parts.next()) else {
+    let Some((head, id)) = name.rsplit_once('-') else {
         return false;
     };
+    let Some((tag, backend)) = head.split_once('-') else {
+        return false;
+    };
+    let cuda_version = backend
+        .strip_prefix("cuda-")
+        .is_some_and(|v| !v.is_empty() && v.bytes().all(|c| c.is_ascii_digit() || c == b'.'));
     tag.len() >= 2
         && tag.starts_with('b')
         && tag[1..].chars().all(|c| c.is_ascii_digit())
-        && ["cpu", "vulkan", "cuda"].contains(&backend)
+        && (["cpu", "vulkan", "cuda"].contains(&backend) || cuda_version)
         && id.len() == 32
         && id.chars().all(|c| matches!(c, '0'..='9' | 'a'..='f'))
 }
@@ -66,6 +76,7 @@ mod tests {
     const A: &str = "b9949-vulkan-0123456789abcdef0123456789abcdef";
     const B: &str = "b9950-cuda-fedcba9876543210fedcba9876543210";
     const C: &str = "b9948-cpu-00000000000000000000000000000000";
+    const D: &str = "b9948-cuda-12.4-11111111111111111111111111111111";
 
     #[test]
     fn only_updater_folders_are_recognised() {
@@ -75,21 +86,27 @@ mod tests {
         assert!(!is_version_dir_name("b99x9-vulkan-0123456789abcdef0123456789abcdef"));
         assert!(!is_version_dir_name("b9949-metal-0123456789abcdef0123456789abcdef"));
         assert!(!is_version_dir_name("b9949-vulkan-0123456789ABCDEF0123456789ABCDEF"));
+        // The CUDA packages carry their CUDA version in the backend name.
+        assert!(is_version_dir_name("b9949-cuda-12.4-0123456789abcdef0123456789abcdef"));
+        assert!(is_version_dir_name("b9949-cuda-13.1-0123456789abcdef0123456789abcdef"));
+        assert!(!is_version_dir_name("b9949-cuda--0123456789abcdef0123456789abcdef"));
+        assert!(!is_version_dir_name("b9949-cuda-12.x-0123456789abcdef0123456789abcdef"));
+        assert!(!is_version_dir_name("b9949-0123456789abcdef0123456789abcdef"));
     }
 
     #[test]
     fn keeps_the_active_version_and_removes_the_rest() {
         let root = temp("keep");
-        for name in [A, B, C] {
+        for name in [A, B, C, D] {
             std::fs::create_dir_all(root.join(name).join("runtime")).unwrap();
             std::fs::write(root.join(name).join("runtime").join("bu-llama-server.exe"), b"x").unwrap();
         }
         std::fs::create_dir_all(root.join("outra-pasta")).unwrap();
         std::fs::write(root.join("active.json"), b"{}").unwrap();
         let active = root.join(B).join("runtime");
-        assert_eq!(remove_stale(&root, &[active.clone()]), 2);
+        assert_eq!(remove_stale(&root, &[active.clone()]), 3);
         assert!(root.join(B).join("runtime").join("bu-llama-server.exe").is_file());
-        assert!(!root.join(A).exists() && !root.join(C).exists());
+        assert!(!root.join(A).exists() && !root.join(C).exists() && !root.join(D).exists());
         assert!(root.join("outra-pasta").is_dir() && root.join("active.json").is_file());
         assert_eq!(remove_stale(&root, &[active]), 0);
         let _ = std::fs::remove_dir_all(&root);
