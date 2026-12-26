@@ -808,3 +808,8 @@ Objetivo do usuário: pedir uma alteração ao modelo e ele alterar, testar, atu
 ## Versão 4.0.30 — 26/12/2026
 
 - Bug da 4.0.25: `engine_prune::is_version_dir_name` só aceitava os backends `cpu|vulkan|cuda`, mas os pacotes CUDA criam pastas `bNNNN-cuda-12.4-<32 hex>` (o nome do backend leva a versão do CUDA, ver `engine_packages.rs`). Essas pastas, as maiores, nunca eram apagadas (o usuário apagou mais de 20 GB à mão). Corrigido: a verificação separa pelo último `-` (id de 32 hex) e aceita `cuda-<dígitos e pontos>`. Testes em `engine_prune.rs` (validados num crate de rascunho; compilação real só no build do Windows). A limpeza roda no início do app (`prune_at_startup`), então as pastas antigas somem sozinhas na primeira abertura da 4.0.30.
+
+## Versão 4.0.31 — 26/12/2026
+
+- `ComponentUpdateBadge.tsx` reescrito: botão de 24 px só com ícone (anel SVG de progresso enquanto baixa, anel girando quando não há porcentagem, seta `ArrowUp` com pontinho azul quando há atualização disponível); o texto fica em `title`/`aria-label` (`activityLabel`, exportada). Em `Header.tsx` o componente agora vem ANTES do botão "Painel lateral" (antes ficava entre Downloads/UpdateBadge e o navegador interno). Teste: `component-update-badge.test.tsx`. Não validado visualmente no Windows até o build.
+- `scripts/release-local.mjs`: `cleanStaleBundles(bundleDir)` apaga `bundle/msi` antes de `tauri build`. Causa do erro "Expected exactly one updater payload": `bionic-release-assets.mjs collect` conta todo `*.msi` da pasta e um MSI de versão antiga fazia passar de um. Teste em `scripts/release-local.test.mjs` (`npm run release:test`).

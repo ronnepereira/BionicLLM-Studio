@@ -12,7 +12,7 @@
 // para o ambiente do processo de build (TAURI_SIGNING_PRIVATE_KEY_PATH) e a senha
 // também só por ambiente. Nada disso entra em argumentos de linha de comando.
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -46,6 +46,19 @@ export function findKeyDir(candidates, exists = existsSync) {
     if (['updater.key', 'updater.key.pub', 'updater-password.txt'].every((name) => exists(join(dir, name)))) return dir
   }
   return null
+}
+
+/**
+ * Apaga o que sobrou de builds anteriores em bundle/msi. O `collect` exige
+ * exatamente um instalador; um MSI antigo ali dentro faz o release falhar
+ * depois de o build inteiro já ter terminado ("Expected exactly one updater payload").
+ * Devolve a pasta limpa, ou null se ela não existia.
+ */
+export function cleanStaleBundles(bundleDir) {
+  const msiDir = join(bundleDir, 'msi')
+  if (!existsSync(msiDir)) return null
+  rmSync(msiDir, { recursive: true, force: true })
+  return msiDir
 }
 
 function keyCandidates() {
@@ -103,6 +116,8 @@ function publish(dryRun) {
     TAURI_SIGNING_PRIVATE_KEY: readFileSync(join(keyDir, 'updater.key'), 'utf8'),
     TAURI_SIGNING_PRIVATE_KEY_PASSWORD: readFileSync(join(keyDir, 'updater-password.txt'), 'utf8').trim(),
   }
+  const cleaned = cleanStaleBundles(join(ROOT, 'src-tauri', 'target', TARGET, 'release', 'bundle'))
+  if (cleaned) console.log('Instaladores de builds anteriores removidos de bundle\\msi.')
   run('npm', ['run', 'tauri', '--', 'build', '--ci', '--target', TARGET, '--bundles', 'msi', '--config', 'src-tauri/tauri.bionic-release.conf.json'], { env: buildEnv })
 
   const work = mkdtempSync(join(tmpdir(), 'bionic-release-'))

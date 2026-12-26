@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## [4.0.31] - 2026-12-26
+
+- Topo do app: o indicador de atualizacao da engine (e dos plugins) agora fica antes do icone do painel lateral, bem mais discreto: so um icone de 24 px, com anel de progresso enquanto baixa e uma seta com um pontinho quando ha atualizacao. O texto ("Baixando BU Engine ... 42%") aparece ao passar o mouse.
+- Script de release local (`release:local`): apaga os instaladores de builds anteriores em `bundle\msi` antes de compilar. Antes, um MSI antigo sobrando fazia a etapa final falhar com "Expected exactly one updater payload".
+
 ## [4.0.30] - 2026-12-26
 
 - Motor BU: corrigida a limpeza das versoes antigas em `engine-versions`. As pastas dos pacotes CUDA (nome com a versao do CUDA, como `b9949-cuda-12.4-...`) nao eram reconhecidas e ficavam no disco, ocupando varios GB. Agora sao reconhecidas e apagadas ao iniciar o app e a cada instalacao ou troca; so a versao em uso permanece.

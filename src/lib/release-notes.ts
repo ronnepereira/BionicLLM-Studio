@@ -131,6 +131,20 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '4.0.31',
+    headline: 'A quieter engine update indicator.',
+    lines: [
+      {
+        title: 'Smaller and in a better place.',
+        detail: 'The engine and plugin update indicator is now a small icon with a progress ring, placed before the side panel button. Details show on hover.',
+      },
+      {
+        title: 'Local release script cleans old installers.',
+        detail: 'Leftover installers from earlier builds no longer make the final release step fail.',
+      },
+    ],
+  },
+  {
     version: '4.0.30',
     headline: 'Old CUDA engine folders are cleaned up.',
     lines: [
