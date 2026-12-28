@@ -684,6 +684,10 @@ pub fn run() {
             commands::studio_marketplace::studio_marketplace_catalog,
             commands::studio_marketplace::studio_mcp_registry_search,
             #[cfg(desktop)]
+            commands::studio_marketplace::studio_plugin_github_file,
+            #[cfg(desktop)]
+            commands::studio_marketplace::studio_plugin_github_tree,
+            #[cfg(desktop)]
             commands::radio::search_online_radios,
             #[cfg(desktop)]
             commands::agent_protocol::register_agent_protocol,
