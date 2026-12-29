@@ -1,4 +1,5 @@
 import { pollComponentUpdates } from '../../stores/componentUpdateStore'
+import '../../lib/plugin-commands-sync'
 import { useDesktopRuntime } from '../../hooks/useDesktopRuntime'
 import { ScheduleResultsHost } from '../agents/ScheduleResultsHost'
 import { singleModelSlot } from '../../lib/capabilities'

@@ -104,8 +104,8 @@ export function parseMarketplace(raw: unknown, origin: MarketplaceOrigin): Marke
 export interface TreeEntry { path: string; type: string; size?: number }
 export interface PluginPlan {
   skills: { name: string; path: string }[]
-  commands: string[]
-  agents: string[]
+  commands: { name: string; path: string }[]
+  agents: { name: string; path: string }[]
   hasHooks: boolean
   mcpPath: string | null
   manifestPath: string | null
@@ -127,11 +127,12 @@ export function planFromTree(tree: TreeEntry[], base: string, skillDirs: string[
     const match = new RegExp(`^${under('skills').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/([^/]+)/SKILL\\.md$`).exec(path)
     if (match) addSkill(`${under('skills')}/${match[1]}`)
   }
-  const names = (folder: string) => [...files].filter(path => path.startsWith(`${under(folder)}/`) && /\.md$/.test(path) && !path.slice(under(folder).length + 1).includes('/')).map(path => basename(path).replace(/\.md$/, '')).sort()
+  const entries = (folder: string) => [...files].filter(path => path.startsWith(`${under(folder)}/`) && /\.md$/.test(path) && !path.slice(under(folder).length + 1).includes('/'))
+    .sort().map(path => ({ name: basename(path).replace(/\.md$/, ''), path }))
   return {
     skills,
-    commands: names('commands'),
-    agents: names('agents'),
+    commands: entries('commands'),
+    agents: entries('agents'),
     hasHooks: [...files].some(path => path.startsWith(`${under('hooks')}/`)),
     mcpPath: files.has(under('.mcp.json')) ? under('.mcp.json') : null,
     manifestPath: files.has(under('.claude-plugin/plugin.json')) ? under('.claude-plugin/plugin.json') : null,
@@ -194,3 +195,61 @@ export function pluginServerId(plugin: string, server: string): string {
   return `plugin-${plugin}-${server}`.toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 80)
 }
 export const pluginKey = (marketplaceId: string, name: string) => `${marketplaceId}:${name}`
+
+// ---- Comandos "/" e agentes do plugin --------------------------------------
+
+/** Front matter simples (`chave: valor`, uma linha por chave) e o corpo do arquivo. */
+export function splitFrontMatter(markdown: string): { data: Record<string, string>; body: string } {
+  const match = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)([\s\S]*)$/.exec(markdown)
+  if (!match) return { data: {}, body: markdown.trim() }
+  const data: Record<string, string> = {}
+  for (const line of match[1].split(/\r?\n/)) {
+    const pair = /^([A-Za-z][\w-]*):\s*(.*)$/.exec(line)
+    if (pair) data[pair[1].toLowerCase()] = pair[2].replace(/^(["'])([\s\S]*)\1$/, '$2').trim()
+  }
+  return { data, body: match[2].trim() }
+}
+
+export interface PluginCommand { name: string; summary: string; argHint: string; body: string }
+export const COMMAND_BODY_LIMIT = 16_000
+
+/** Nome de comando aceito pelo chat: letras minúsculas, números, `-` e `_`, começando por letra. */
+export function commandSlug(name: string): string | null {
+  const slug = name.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^[^a-z]+/, '').replace(/-+$/, '').slice(0, 40)
+  return slug || null
+}
+
+/**
+ * Um arquivo de commands/*.md. Devolve o comando, ou o motivo de não ser usado.
+ * Linhas que pedem para executar comandos antes do prompt (`!`) não são
+ * suportadas: o app não roda nada por conta própria ao expandir um comando.
+ */
+export function parseCommandMarkdown(fileName: string, markdown: string): { command: PluginCommand } | { skipped: string } {
+  const name = commandSlug(fileName)
+  if (!name) return { skipped: 'nome inválido' }
+  const { data, body } = splitFrontMatter(markdown)
+  if (!body) return { skipped: 'vazio' }
+  if (body.length > COMMAND_BODY_LIMIT) return { skipped: 'grande demais' }
+  if (/(^|\s)!`/.test(body)) return { skipped: 'executa comandos do sistema antes do prompt' }
+  return { command: { name, summary: (data.description || body.split(/\r?\n/)[0]).slice(0, 160), argHint: (data['argument-hint'] ?? '').slice(0, 80), body } }
+}
+
+/** Substitui `$ARGUMENTS` e `$1`..`$9`; sem marcador, os argumentos vão no fim. */
+export function expandCommandBody(body: string, args: string): string {
+  const words = args.trim().split(/\s+/).filter(Boolean)
+  const hasMarker = /\$ARGUMENTS|\$[1-9]\b/.test(body)
+  const text = body.replace(/\$ARGUMENTS/g, args.trim()).replace(/\$([1-9])\b/g, (_all, n: string) => words[Number(n) - 1] ?? '')
+  return !hasMarker && args.trim() ? `${text}\n\nArguments: ${args.trim()}` : text
+}
+
+export interface PluginAgent { name: string; instructions: string }
+
+/** Um arquivo de agents/*.md: o corpo vira as instruções; modelo e ferramentas do plugin são ignorados. */
+export function parseAgentMarkdown(fileName: string, markdown: string): { agent: PluginAgent } | { skipped: string } {
+  const { data, body } = splitFrontMatter(markdown)
+  const name = (data.name || fileName).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 80)
+  if (!name) return { skipped: 'sem nome' }
+  if (!body) return { skipped: 'vazio' }
+  if (body.length > 16_000) return { skipped: 'instruções grandes demais' }
+  return { agent: { name, instructions: body } }
+}

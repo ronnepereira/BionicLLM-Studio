@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## [4.0.33] - 2026-12-29
+
+- Biblioteca de plugins: os comandos "/" e os agentes dos plugins agora funcionam. Ao instalar um plugin, cada arquivo de commands/ vira um comando que aparece ao digitar / no chat (com $ARGUMENTS e $1..$9) e cada arquivo de agents/ vira um perfil no menu Agentes (as instrucoes do plugin; o modelo fica o que voce escolher). Remover o plugin remove os comandos e os agentes.
+- Comandos que mandam executar programas do sistema antes do pedido (linhas com !`...`) sao ignorados, e a tela diz quantos foram. Se o nome de um comando ja existir, o do plugin vira `plugin-comando`; os comandos nativos nunca sao trocados.
+- Remover um plugin cujo agente nao puder ser apagado (agenda bloqueada) deixa tudo instalado e mostra o erro, para tentar de novo.
+
 ## [4.0.32] - 2026-12-28
 
 - Habilidades e integracoes: nova aba "Biblioteca" (agora a primeira), no estilo da Biblioteca do Claude Desktop. Em "Descobrir" aparecem os plugins em cartoes com miniatura, categorias, busca e paginacao; em "Instalados" ficam os que voce instalou. Instalar e remover e um clique: o app baixa as skills do plugin (ja ativas, se couberem no limite de skills ativas) e, se houver, configura o servidor MCP local (npx ou uvx) mostrando antes o comando exato que vai rodar. Remover apaga tudo o que o plugin trouxe.

@@ -5,11 +5,12 @@ import { githubFile, githubJson, githubTree } from '../api/plugin-github'
 import { connectExternalServer, disconnectExternalServer } from '../api/mcp/external-session'
 import { useSkillStore } from './skillStore'
 import { useMCPStore } from './mcpStore'
+import { useAgentProfileStore } from './agentProfileStore'
 import { ACTIVE_SKILL_TEXT_LIMIT, parseSkillMarkdown } from '../lib/skills'
 import { isRecord } from '../types/json-guards'
 import {
-  parseMarketplace, parseMcpServers, parseRepoInput, planFromTree, pluginKey, pluginServerId, skillDescription,
-  type Marketplace, type PluginListing, type PluginMcpServer, type PluginPlan,
+  parseAgentMarkdown, parseCommandMarkdown, parseMarketplace, parseMcpServers, parseRepoInput, planFromTree, pluginKey, pluginServerId, skillDescription,
+  type Marketplace, type PluginCommand, type PluginListing, type PluginMcpServer, type PluginPlan,
 } from '../lib/plugin-package'
 
 export interface MarketplaceRef { id: string; owner: string; repo: string; ref: string; builtin: boolean }
@@ -24,12 +25,16 @@ export interface InstalledPlugin {
   installedAt: number
   skillIds: string[]
   serverIds: string[]
-  /** O que o plugin traz e esta versão ainda não usa. */
+  /** Comandos "/" do plugin (o texto fica aqui; o chat os lê pelo registro de comandos). */
+  commands: PluginCommand[]
+  /** Perfis criados no menu Agentes. */
+  agentIds: string[]
+  /** O que o plugin traz e não foi usado: comandos/agentes ignorados, hooks e servidores. */
   notUsed: { commands: number; agents: number; hooks: boolean; servers: string[] }
 }
 export interface CatalogState { loading: boolean; error: string; marketplace: Marketplace | null; fetchedAt: number }
 export interface Inspection { plan: PluginPlan; servers: PluginMcpServer[] }
-export interface InstallResult { skills: number; skillsEnabled: number; skillsFailed: number; servers: number; message: string }
+export interface InstallResult { skills: number; skillsEnabled: number; skillsFailed: number; servers: number; commands: number; agents: number; message: string }
 
 export const DEFAULT_MARKETPLACES: MarketplaceRef[] = [
   { id: 'anthropics/claude-plugins-official', owner: 'anthropics', repo: 'claude-plugins-official', ref: 'main', builtin: true },
@@ -38,6 +43,19 @@ export const DEFAULT_MARKETPLACES: MarketplaceRef[] = [
 const MARKETPLACE_FILE = '.claude-plugin/marketplace.json'
 const REFRESH_AFTER = 15 * 60_000
 const MAX_SKILLS = 80
+const MAX_COMMANDS = 60
+const MAX_AGENTS = 30
+
+/** Baixa em lotes de 6; o que falhar vira null. */
+async function downloadAll(source: Parameters<typeof githubFile>[0], items: { name: string; path: string }[]) {
+  const out: ({ name: string; path: string; markdown: string } | null)[] = []
+  for (let start = 0; start < items.length; start += 6) {
+    out.push(...await Promise.all(items.slice(start, start + 6).map(async item => {
+      try { return { ...item, markdown: await githubFile(source, item.path) } } catch { return null }
+    })))
+  }
+  return out
+}
 
 interface State {
   marketplaces: MarketplaceRef[]
@@ -140,6 +158,16 @@ export const usePluginLibraryStore = create<State>()(persist((set, get) => {
       }
       if (wanted.length > 0 && files.length === 0) throw new Error('Não foi possível baixar as skills do plugin. Verifique a conexão e tente de novo.')
 
+      const commandFiles = await downloadAll(source, inspection.plan.commands.slice(0, MAX_COMMANDS))
+      const agentFiles = await downloadAll(source, inspection.plan.agents.slice(0, MAX_AGENTS))
+      let commandsIgnored = Math.max(0, inspection.plan.commands.length - MAX_COMMANDS)
+      let agentsIgnored = Math.max(0, inspection.plan.agents.length - MAX_AGENTS)
+      const commands: PluginCommand[] = []
+      for (const file of commandFiles) {
+        const parsed = file ? parseCommandMarkdown(file.name, file.markdown) : { skipped: 'download' }
+        if ('command' in parsed && !commands.some(item => item.name === parsed.command.name)) commands.push(parsed.command); else commandsIgnored += 1
+      }
+
       const skills = useSkillStore.getState()
       const skillIds: string[] = []
       let enabled = 0
@@ -152,6 +180,14 @@ export const usePluginLibraryStore = create<State>()(persist((set, get) => {
           // Como no Claude, a skill nova já vem ativa, desde que caiba no limite de texto das skills ativas.
           if (budget + parsed.instructions.length <= ACTIVE_SKILL_TEXT_LIMIT) { useSkillStore.getState().setEnabled(id, true); budget += parsed.instructions.length; enabled += 1 }
         } catch { failed += 1 }
+      }
+
+      const agentIds: string[] = []
+      for (const file of agentFiles) {
+        const parsed = file ? parseAgentMarkdown(file.name, file.markdown) : { skipped: 'download' }
+        if ('agent' in parsed) {
+          try { agentIds.push(useAgentProfileStore.getState().add(parsed.agent.name, parsed.agent.instructions, '')) } catch { agentsIgnored += 1 }
+        } else agentsIgnored += 1
       }
 
       const serverIds: string[] = []
@@ -169,23 +205,37 @@ export const usePluginLibraryStore = create<State>()(persist((set, get) => {
 
       const entry: InstalledPlugin = {
         key, name: listing.name, marketplaceId, description: listing.description, author: listing.author,
-        version: listing.version, homepage: listing.homepage, installedAt: Date.now(), skillIds, serverIds,
+        version: listing.version, homepage: listing.homepage, installedAt: Date.now(), skillIds, serverIds, commands, agentIds,
         notUsed: {
-          commands: inspection.plan.commands.length, agents: inspection.plan.agents.length, hooks: inspection.plan.hasHooks,
+          commands: commandsIgnored, agents: agentsIgnored, hooks: inspection.plan.hasHooks,
           servers: inspection.servers.filter(server => server.unsupported).map(server => server.name),
         },
       }
       set(state => ({ installed: [...state.installed, entry] }))
-      const parts = [`${skillIds.length} skill${skillIds.length === 1 ? '' : 's'}`, ...(serverIds.length ? [`${serverIds.length} servidor${serverIds.length === 1 ? '' : 'es'} MCP`] : [])]
+      const parts = [
+        ...(skillIds.length || !(commands.length || agentIds.length || serverIds.length) ? [`${skillIds.length} skill${skillIds.length === 1 ? '' : 's'}`] : []),
+        ...(commands.length ? [`${commands.length} comando${commands.length === 1 ? '' : 's'} /`] : []),
+        ...(agentIds.length ? [`${agentIds.length} agente${agentIds.length === 1 ? '' : 's'}`] : []),
+        ...(serverIds.length ? [`${serverIds.length} servidor${serverIds.length === 1 ? '' : 'es'} MCP`] : []),
+      ]
       return {
-        skills: skillIds.length, skillsEnabled: enabled, skillsFailed: failed, servers: serverIds.length,
-        message: `${listing.name} instalado: ${parts.join(' e ')}.${connectError ? ` O servidor MCP não conectou: ${connectError}` : ''}`,
+        skills: skillIds.length, skillsEnabled: enabled, skillsFailed: failed, servers: serverIds.length, commands: commands.length, agents: agentIds.length,
+        message: `${listing.name} instalado: ${parts.join(', ').replace(/, ([^,]*)$/, ' e $1')}.${connectError ? ` O servidor MCP não conectou: ${connectError}` : ''}`,
       }
     },
 
     remove: async key => {
       const plugin = get().installed.find(item => item.key === key)
       if (!plugin) return
+      // Agentes primeiro: apagar um perfil também apaga as tarefas agendadas dele, e isso pode falhar.
+      // Se falhar, nada mais é removido e os agentes que sobraram ficam registrados para tentar de novo.
+      const left = [...plugin.agentIds]
+      for (const id of plugin.agentIds) {
+        try { await useAgentProfileStore.getState().remove(id); left.splice(left.indexOf(id), 1) } catch (error) {
+          set(state => ({ installed: state.installed.map(item => item.key === key ? { ...item, agentIds: left } : item) }))
+          throw new Error(`Não foi possível remover um agente do plugin: ${error instanceof Error ? error.message : String(error)}`)
+        }
+      }
       for (const id of plugin.serverIds) {
         try { await disconnectExternalServer(id) } catch { /* já estava desconectado */ }
         useMCPStore.getState().removeServer(id)
@@ -218,7 +268,9 @@ export const usePluginLibraryStore = create<State>()(persist((set, get) => {
           version: typeof raw.version === 'string' ? raw.version.slice(0, 40) : '',
           homepage: typeof raw.homepage === 'string' && /^https:\/\//.test(raw.homepage) ? raw.homepage.slice(0, 300) : '',
           installedAt: typeof raw.installedAt === 'number' ? raw.installedAt : 0,
-          skillIds: strings(raw.skillIds), serverIds: strings(raw.serverIds),
+          skillIds: strings(raw.skillIds), serverIds: strings(raw.serverIds), agentIds: strings(raw.agentIds),
+          commands: (Array.isArray(raw.commands) ? raw.commands : []).flatMap(item => isRecord(item) && typeof item.name === 'string' && typeof item.body === 'string' && item.body.length <= 16_000
+            ? [{ name: item.name.slice(0, 40), summary: typeof item.summary === 'string' ? item.summary.slice(0, 160) : '', argHint: typeof item.argHint === 'string' ? item.argHint.slice(0, 80) : '', body: item.body }] : []).slice(0, 60),
           notUsed: { commands: typeof notUsed.commands === 'number' ? notUsed.commands : 0, agents: typeof notUsed.agents === 'number' ? notUsed.agents : 0, hooks: notUsed.hooks === true, servers: strings(notUsed.servers) },
         })
       }

@@ -479,10 +479,23 @@ Say so plainly and end with ${LOOP_DONE_MARKER} if you are genuinely stuck: the 
 
 const BY_NAME = new Map(AGENT_COMMANDS.map((c) => [c.name, c]))
 
+/**
+ * Comandos que vêm de fora do código, hoje os dos plugins instalados
+ * (lib/plugin-commands-sync.ts). Os nativos têm prioridade: um nome já usado
+ * nunca é trocado por um comando de plugin.
+ */
+let extraCommands: AgentCommand[] = []
+let extraByName = new Map<string, AgentCommand>()
+export function setExtraAgentCommands(commands: AgentCommand[]): void {
+  extraCommands = commands.filter((c) => !BY_NAME.has(c.name))
+  extraByName = new Map(extraCommands.map((c) => [c.name, c]))
+}
+
 /** Look a command up by name (without the slash). */
 export function getAgentCommand(name: string): AgentCommand | undefined {
   const key = name.toLowerCase()
-  return BY_NAME.get(key === 'skill' ? 'skills' : key)
+  const wanted = key === 'skill' ? 'skills' : key
+  return BY_NAME.get(wanted) ?? extraByName.get(wanted)
 }
 
 /**
@@ -527,5 +540,5 @@ export function matchAgentCommands(
   const m = /^\/([a-z0-9_-]*)$/i.exec(input.replace(/^\s+/, ''))
   if (!m) return []
   const prefix = m[1].toLowerCase()
-  return AGENT_COMMANDS.filter((c) => c.name.startsWith(prefix) && commandInScope(c, scope))
+  return [...AGENT_COMMANDS, ...extraCommands].filter((c) => c.name.startsWith(prefix) && commandInScope(c, scope))
 }

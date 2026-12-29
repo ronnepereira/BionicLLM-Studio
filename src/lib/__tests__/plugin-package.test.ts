@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanPath, githubFromUrl, parseMarketplace, parseMcpServers, parseRepoInput, planFromTree, pluginServerId, skillDescription } from '../plugin-package'
+import { cleanPath, commandSlug, expandCommandBody, githubFromUrl, parseAgentMarkdown, parseCommandMarkdown, parseMarketplace, parseMcpServers, parseRepoInput, planFromTree, pluginServerId, skillDescription, splitFrontMatter } from '../plugin-package'
 
 const origin = { owner: 'anthropics', repo: 'claude-plugins-official', ref: 'main' }
 
@@ -75,8 +75,8 @@ describe('planFromTree', () => {
   it('só olha dentro da pasta do plugin', () => {
     const plan = planFromTree(tree, 'plugins/x')
     expect(plan.skills.map(skill => skill.name)).toEqual(['a', 'b'])
-    expect(plan.commands).toEqual(['rev'])
-    expect(plan.agents).toEqual(['rv'])
+    expect(plan.commands).toEqual([{ name: 'rev', path: 'plugins/x/commands/rev.md' }])
+    expect(plan.agents).toEqual([{ name: 'rv', path: 'plugins/x/agents/rv.md' }])
     expect(plan.hasHooks).toBe(true)
     expect(plan.mcpPath).toBe('plugins/x/.mcp.json')
     expect(plan.manifestPath).toBe('plugins/x/.claude-plugin/plugin.json')
@@ -117,5 +117,38 @@ describe('detalhes', () => {
     expect(skillDescription('---\nname: x\ndescription: "Faz coisas"\n---\ncorpo')).toBe('Faz coisas')
     expect(skillDescription('sem front matter')).toBe('')
     expect(pluginServerId('Meu Plugin', 'srv.1')).toBe('plugin-meu-plugin-srv-1')
+  })
+})
+
+describe('comandos e agentes do plugin', () => {
+  it('separa o front matter do corpo', () => {
+    expect(splitFrontMatter('---\ndescription: "Revisa"\nargument-hint: [arquivo]\n---\nCorpo')).toEqual({ data: { description: 'Revisa', 'argument-hint': '[arquivo]' }, body: 'Corpo' })
+    expect(splitFrontMatter('só corpo')).toEqual({ data: {}, body: 'só corpo' })
+  })
+  it('comando: nome, resumo e dica de argumento', () => {
+    const result = parseCommandMarkdown('Code Review', '---\ndescription: Revisa o código\nargument-hint: [arquivo]\n---\nRevise $ARGUMENTS')
+    expect(result).toEqual({ command: { name: 'code-review', summary: 'Revisa o código', argHint: '[arquivo]', body: 'Revise $ARGUMENTS' } })
+    expect(parseCommandMarkdown('x', 'Primeira linha\nresto')).toMatchObject({ command: { summary: 'Primeira linha' } })
+  })
+  it('comando: recusa o que o app não executa com segurança', () => {
+    expect(parseCommandMarkdown('x', 'Veja: !`git status`')).toEqual({ skipped: 'executa comandos do sistema antes do prompt' })
+    expect(parseCommandMarkdown('x', '---\ndescription: a\n---\n')).toEqual({ skipped: 'vazio' })
+    expect(parseCommandMarkdown('x', 'a'.repeat(17_000))).toEqual({ skipped: 'grande demais' })
+    expect(parseCommandMarkdown('123', 'texto')).toEqual({ skipped: 'nome inválido' })
+  })
+  it('expande $ARGUMENTS e $1', () => {
+    expect(expandCommandBody('Faça $ARGUMENTS agora', 'a b')).toBe('Faça a b agora')
+    expect(expandCommandBody('Arquivo $1, motivo $2.', 'x.ts lento')).toBe('Arquivo x.ts, motivo lento.')
+    expect(expandCommandBody('Sem marcador', 'extra')).toBe('Sem marcador\n\nArguments: extra')
+    expect(expandCommandBody('Sem marcador', '')).toBe('Sem marcador')
+  })
+  it('nome de comando seguro', () => {
+    expect(commandSlug('Meu_Cmd.v2')).toBe('meu_cmd-v2')
+    expect(commandSlug('---')).toBeNull()
+  })
+  it('agente: nome vem do front matter e o corpo vira instruções', () => {
+    expect(parseAgentMarkdown('rv', '---\nname: Revisor\ndescription: x\nmodel: sonnet\n---\nVocê revisa código.')).toEqual({ agent: { name: 'Revisor', instructions: 'Você revisa código.' } })
+    expect(parseAgentMarkdown('rv', 'Instruções')).toEqual({ agent: { name: 'rv', instructions: 'Instruções' } })
+    expect(parseAgentMarkdown('rv', '---\nname: a\n---\n')).toEqual({ skipped: 'vazio' })
   })
 })
