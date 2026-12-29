@@ -825,3 +825,13 @@ Objetivo do usuário: pedir uma alteração ao modelo e ele alterar, testar, atu
 - A aba antiga "Marketplace" (catálogos Cline e Hermes) continua como estava.
 - Testes: `plugin-package.test.ts`, `plugin-library-store.test.ts`, `plugin-library.test.tsx`. Prints gerados com o app no Chrome do sandbox (`vite` + Playwright; marketplace e árvore servidos de clones locais) — avatares do GitHub não carregam lá e aparecem como iniciais.
 - Próximas etapas combinadas: comandos e agentes do plugin ligados ao menu Agentes; MCP remoto com OAuth; arquivos de apoio das skills.
+
+## Versão 4.0.33 — 29/12/2026
+
+- **Etapa 3 do plano de plugins** (comandos "/" e agentes). `plugin-package.ts`: `splitFrontMatter`, `parseCommandMarkdown` (recusa corpo com `!` + crase, maior que 16.000 caracteres ou nome inválido), `expandCommandBody` (`$ARGUMENTS`, `$1..$9`; sem marcador, anexa "Arguments: ..."), `parseAgentMarkdown` (nome do front matter, corpo = instruções; `model`/`tools` do plugin são ignorados). `PluginPlan.commands/agents` agora são `{name, path}`.
+- **Comandos:** guardados em `InstalledPlugin.commands` (texto inteiro). `src/lib/plugin-commands-sync.ts` (importado em `AppShell.tsx`, para valer desde a inicialização) monta `AgentCommand[]` (`scope: 'chat'`, vale no chat e no agente) e entrega a `setExtraAgentCommands` em `agent-commands.ts`; `getAgentCommand` e `matchAgentCommands` consultam esse registro DEPOIS dos nativos. Conflito de nome: vira `plugin-comando`; senão é ignorado (`buildPluginCommands`, testado).
+- **Agentes:** `useAgentProfileStore.add(nome, instruções, '')`; ids em `InstalledPlugin.agentIds`. `remove` apaga agentes primeiro (apagar um perfil também apaga as tarefas agendadas dele e pode falhar): se falhar, nada mais é removido, os agentes restantes ficam registrados e o erro aparece na janela.
+- `notUsed.commands/agents` passou a contar os ARQUIVOS IGNORADOS (não os existentes). Hooks e servidores MCP não suportados continuam em "Ainda não usado pelo app".
+- Limites: 60 comandos e 30 agentes por plugin. Frontmatter `allowed-tools` dos comandos é ignorado (as permissões de ferramentas do app continuam valendo). Se o usuário editar um agente do plugin no menu Agentes, remover o plugin apaga a versão editada.
+- Testes: `plugin-package.test.ts` (comandos/agentes), `plugin-library-store.test.ts` (instalar, remover, falha de agenda, nomes), `plugin-library.test.tsx`. Prints: Biblioteca com feature-dev, `/` no chat e menu Agentes.
+- Próximo combinado: MCP remoto (HTTP e OAuth) e arquivos de apoio das skills; hooks seguem fora.

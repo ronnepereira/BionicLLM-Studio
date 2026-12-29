@@ -16,7 +16,7 @@ const h = vi.hoisted(() => ({
 vi.mock('../../../api/plugin-github', () => ({
   githubJson: vi.fn(async () => h.market),
   githubTree: vi.fn(async () => h.tree),
-  githubFile: vi.fn(async () => '---\nname: revisar\ndescription: Revisa\n---\nPasso a passo'),
+  githubFile: vi.fn(async (_src: unknown, path: string) => path.includes('/commands/') ? 'Revise $ARGUMENTS' : '---\nname: revisar\ndescription: Revisa\n---\nPasso a passo'),
 }))
 vi.mock('../../../api/mcp/external-session', () => ({ connectExternalServer: vi.fn(), disconnectExternalServer: vi.fn() }))
 vi.mock('../../../api/backend', async importOriginal => ({ ...(await importOriginal<object>()), openExternal: vi.fn() }))
@@ -52,9 +52,9 @@ describe('PluginLibrary', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Abrir code-review' })[0])
     const install = await screen.findByRole('button', { name: /^Instalar$/ })
     await waitFor(() => expect((install as HTMLButtonElement).disabled).toBe(false))
-    expect(screen.getByText(/Ainda não usado pelo app/)).toBeTruthy()
+    expect(screen.getByText(/Comandos \/ \(1\)/)).toBeTruthy()
     fireEvent.click(install)
-    await screen.findByText(/code-review instalado: 1 skill/)
+    await screen.findByText(/code-review instalado: 1 skill e 1 comando \//)
     expect(useSkillStore.getState().skills).toHaveLength(1)
     expect(useSkillStore.getState().skills[0].enabled).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Concluir' }))

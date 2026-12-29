@@ -131,6 +131,20 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '4.0.33',
+    headline: 'Plugin commands and agents now work.',
+    lines: [
+      {
+        title: 'Slash commands from plugins.',
+        detail: 'Commands inside an installed plugin show up when you type / in the chat, with arguments.',
+      },
+      {
+        title: 'Plugin agents in the Agents menu.',
+        detail: 'Agents from a plugin become agent profiles that use the model you pick. Removing the plugin removes them.',
+      },
+    ],
+  },
+  {
     version: '4.0.32',
     headline: 'A plugin library with one-click install.',
     lines: [

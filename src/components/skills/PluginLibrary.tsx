@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { BookOpen, Check, ChevronLeft, ChevronRight, ExternalLink, Loader2, Plug, Plus, RefreshCw, Trash2, TriangleAlert, Wrench } from 'lucide-react'
+import { Bot, BookOpen, Check, ChevronLeft, ChevronRight, ExternalLink, Loader2, Plug, Plus, RefreshCw, Terminal, Trash2, TriangleAlert, Wrench } from 'lucide-react'
 import { Modal } from '../ui/Modal'
 import { openExternal } from '../../api/backend'
 import { commandLine } from '../../lib/mcp-catalog'
@@ -70,11 +70,14 @@ function PluginDialog({ entry, installed, onClose }: { entry: Entry; installed: 
     try { setResult(await install(marketplaceId, listing, state.data, env)) } catch (err) { setError(err instanceof Error ? err.message : String(err)) }
     setBusy(false)
   }
-  const doRemove = async () => { setBusy(true); try { await remove(pluginKey(marketplaceId, listing.name)); onClose() } finally { setBusy(false) } }
+  const doRemove = async () => {
+    setBusy(true); setError('')
+    try { await remove(pluginKey(marketplaceId, listing.name)); onClose() } catch (err) { setError(err instanceof Error ? err.message : String(err)) } finally { setBusy(false) }
+  }
   const data = state.data
   const runnable = data?.servers.filter(server => !server.unsupported) ?? []
   const skipped = data?.servers.filter(server => server.unsupported) ?? []
-  const nothing = Boolean(data) && data!.plan.skills.length === 0 && runnable.length === 0
+  const nothing = Boolean(data) && data!.plan.skills.length === 0 && data!.plan.commands.length === 0 && data!.plan.agents.length === 0 && runnable.length === 0
 
   return <Modal open title={listing.name} onClose={onClose} maxWidth="max-w-2xl">
     <div className="space-y-4">
@@ -83,22 +86,26 @@ function PluginDialog({ entry, installed, onClose }: { entry: Entry; installed: 
           <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">{listing.description || 'Sem descrição.'}</p></div></div>
 
       {!installed && !listing.source && <p role="alert" className="rounded-lg border border-amber-500/30 p-3 text-sm text-amber-700 dark:text-amber-300">Este plugin não pode ser instalado aqui: {listing.unsupported}</p>}
-      {installed && !result && <div className="space-y-2 text-sm"><p className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400"><Check size={15} />Instalado: {installed.skillIds.length} skill(s){installed.serverIds.length > 0 && ` e ${installed.serverIds.length} servidor(es) MCP`}.</p>
-        {(installed.notUsed.commands > 0 || installed.notUsed.agents > 0 || installed.notUsed.hooks || installed.notUsed.servers.length > 0) && <p className="text-xs text-gray-500">Não usado nesta versão: {[installed.notUsed.commands > 0 && `${installed.notUsed.commands} comando(s)`, installed.notUsed.agents > 0 && `${installed.notUsed.agents} agente(s)`, installed.notUsed.hooks && 'hooks', ...installed.notUsed.servers.map(name => `servidor ${name}`)].filter(Boolean).join(', ')}.</p>}</div>}
+      {installed && !result && <div className="space-y-2 text-sm"><p className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400"><Check size={15} />Instalado: {[`${installed.skillIds.length} skill(s)`, installed.commands.length > 0 && `${installed.commands.length} comando(s) /`, installed.agentIds.length > 0 && `${installed.agentIds.length} agente(s)`, installed.serverIds.length > 0 && `${installed.serverIds.length} servidor(es) MCP`].filter(Boolean).join(', ')}.</p>
+        {(installed.notUsed.commands > 0 || installed.notUsed.agents > 0 || installed.notUsed.hooks || installed.notUsed.servers.length > 0) && <p className="text-xs text-gray-500">Não usado nesta versão: {[installed.notUsed.commands > 0 && `${installed.notUsed.commands} comando(s) ignorado(s)`, installed.notUsed.agents > 0 && `${installed.notUsed.agents} agente(s) ignorado(s)`, installed.notUsed.hooks && 'hooks', ...installed.notUsed.servers.map(name => `servidor ${name}`)].filter(Boolean).join(', ')}.</p>}</div>}
       {state.status === 'loading' && <p role="status" className="flex items-center gap-2 text-sm text-gray-500"><Loader2 size={15} className="animate-spin" />Lendo o conteúdo do plugin…</p>}
       {state.status === 'error' && <p role="alert" className="rounded-lg border border-red-400/40 p-3 text-sm text-red-600 dark:text-red-400">Não foi possível ler o plugin: {state.error}</p>}
 
       {data && !result && <div className="space-y-3 text-sm">
-        {nothing && <p role="alert" className="rounded-lg border border-amber-500/30 p-3 text-amber-700 dark:text-amber-300">Nada neste plugin pode ser instalado ainda: ele não traz skills e os servidores dele não são suportados nesta versão.</p>}
+        {nothing && <p role="alert" className="rounded-lg border border-amber-500/30 p-3 text-amber-700 dark:text-amber-300">Nada neste plugin pode ser instalado ainda: ele não traz skills, comandos nem agentes, e os servidores dele não são suportados nesta versão.</p>}
         <section><h3 className="mb-1 flex items-center gap-2 font-medium"><BookOpen size={15} />Skills ({data.plan.skills.length})</h3>
           {data.plan.skills.length ? <p className="text-gray-600 dark:text-gray-400">{data.plan.skills.slice(0, 12).map(skill => skill.name).join(', ')}{data.plan.skills.length > 12 && `… e mais ${data.plan.skills.length - 12}`}. Entram ativas, se couberem no limite de skills ativas. Arquivos de apoio (scripts e referências) não são copiados nesta versão.</p> : <p className="text-gray-500">Este plugin não traz skills.</p>}</section>
+        {data.plan.commands.length > 0 && <section><h3 className="mb-1 flex items-center gap-2 font-medium"><Terminal size={15} />Comandos / ({data.plan.commands.length})</h3>
+          <p className="text-gray-600 dark:text-gray-400">{data.plan.commands.slice(0, 12).map(command => `/${command.name}`).join(', ')}{data.plan.commands.length > 12 && `… e mais ${data.plan.commands.length - 12}`}. Aparecem ao digitar / no chat. Comandos que executam programas do sistema antes do pedido são ignorados.</p></section>}
+        {data.plan.agents.length > 0 && <section><h3 className="mb-1 flex items-center gap-2 font-medium"><Bot size={15} />Agentes ({data.plan.agents.length})</h3>
+          <p className="text-gray-600 dark:text-gray-400">{data.plan.agents.slice(0, 12).map(agent => agent.name).join(', ')}{data.plan.agents.length > 12 && `… e mais ${data.plan.agents.length - 12}`}. Entram no menu Agentes com o modelo que você escolher; o modelo e as ferramentas definidos pelo plugin não são usados.</p></section>}
         {runnable.length > 0 && <section><h3 className="mb-1 flex items-center gap-2 font-medium"><Plug size={15} />Servidores MCP ({runnable.length})</h3>
           <p className="mb-2 text-xs text-gray-500">Estes comandos serão executados no seu PC. Instale só se confiar na origem do plugin.</p>
           {runnable.map(server => <div key={server.name} className="mb-2 rounded-lg border border-gray-200 p-3 dark:border-white/10"><p className="text-xs font-medium">{server.name}</p>
             <pre className="mt-1 overflow-auto whitespace-pre-wrap break-all rounded bg-black/5 p-2 text-xs dark:bg-white/5">{commandLine(server.command as string, server.args)}</pre>
             {server.envInputs.map(name => <label key={name} className="mt-2 block text-xs font-medium">{name} *<input type="password" autoComplete="off" aria-label={name} className={`${field} mt-1`} value={env[server.name]?.[name] ?? ''} onChange={event => setEnv(old => ({ ...old, [server.name]: { ...old[server.name], [name]: event.target.value } }))} /></label>)}</div>)}</section>}
-        {(skipped.length > 0 || data.plan.commands.length > 0 || data.plan.agents.length > 0 || data.plan.hasHooks) && <section className="rounded-lg border border-gray-200 p-3 text-xs text-gray-500 dark:border-white/10"><h3 className="mb-1 flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300"><Wrench size={14} />Ainda não usado pelo app</h3>
-          <ul className="list-disc space-y-0.5 pl-4">{data.plan.commands.length > 0 && <li>{data.plan.commands.length} comando(s) /</li>}{data.plan.agents.length > 0 && <li>{data.plan.agents.length} agente(s)</li>}{data.plan.hasHooks && <li>Hooks</li>}{skipped.map(server => <li key={server.name}>Servidor {server.name}: {server.unsupported}</li>)}</ul></section>}
+        {(skipped.length > 0 || data.plan.hasHooks) && <section className="rounded-lg border border-gray-200 p-3 text-xs text-gray-500 dark:border-white/10"><h3 className="mb-1 flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300"><Wrench size={14} />Ainda não usado pelo app</h3>
+          <ul className="list-disc space-y-0.5 pl-4">{data.plan.hasHooks && <li>Hooks</li>}{skipped.map(server => <li key={server.name}>Servidor {server.name}: {server.unsupported}</li>)}</ul></section>}
       </div>}
 
       {result && <div role="status" className="space-y-1 rounded-lg border border-emerald-500/30 p-3 text-sm text-emerald-700 dark:text-emerald-300"><p>{result.message}</p>
@@ -181,7 +188,7 @@ export function PluginLibrary({ query }: { query: string }) {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{filtered.map(item => <article key={item.key} className="flex min-w-0 flex-col gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-white/10 dark:bg-white/[0.02]" data-testid="installed-plugin-card">
         <button type="button" className="flex items-start gap-3 text-left" onClick={() => setOpen({ marketplaceId: item.marketplaceId, listing: { name: item.name, description: item.description, author: item.author, category: '', homepage: item.homepage, version: item.version, source: null, unsupported: '', skillDirs: [] } })} aria-label={`Abrir ${item.name}`}>
           <PluginThumb name={item.name} owner={item.marketplaceId.split('/')[0]} />
-          <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{item.name}</span><span className="block truncate text-xs text-gray-500">{item.skillIds.length} skill(s){item.serverIds.length > 0 && ` · ${item.serverIds.length} MCP`} · {item.marketplaceId}</span></span></button>
+          <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{item.name}</span><span className="block truncate text-xs text-gray-500">{[`${item.skillIds.length} skill(s)`, item.commands.length > 0 && `${item.commands.length} /`, item.agentIds.length > 0 && `${item.agentIds.length} agente(s)`, item.serverIds.length > 0 && `${item.serverIds.length} MCP`].filter(Boolean).join(' · ')} · {item.marketplaceId}</span></span></button>
         <p className="line-clamp-2 text-sm text-gray-600 dark:text-gray-400">{item.description || 'Sem descrição.'}</p>
       </article>)}</div>
     </>}
