@@ -131,6 +131,20 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '4.0.32',
+    headline: 'A plugin library with one-click install.',
+    lines: [
+      {
+        title: 'New Library tab in Skills and integrations.',
+        detail: 'Browse plugins from the official Anthropic marketplace as cards, install with one click and remove just as easily. Add your own GitHub marketplaces too.',
+      },
+      {
+        title: 'What a plugin brings is shown before you install.',
+        detail: 'Skills, local MCP servers with the exact command, and what this version does not use yet.',
+      },
+    ],
+  },
+  {
     version: '4.0.31',
     headline: 'A quieter engine update indicator.',
     lines: [

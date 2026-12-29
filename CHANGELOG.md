@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## [4.0.32] - 2026-12-28
+
+- Habilidades e integracoes: nova aba "Biblioteca" (agora a primeira), no estilo da Biblioteca do Claude Desktop. Em "Descobrir" aparecem os plugins em cartoes com miniatura, categorias, busca e paginacao; em "Instalados" ficam os que voce instalou. Instalar e remover e um clique: o app baixa as skills do plugin (ja ativas, se couberem no limite de skills ativas) e, se houver, configura o servidor MCP local (npx ou uvx) mostrando antes o comando exato que vai rodar. Remover apaga tudo o que o plugin trouxe.
+- Marketplaces: vem com o oficial da Anthropic (claude-plugins-official, cerca de 320 plugins) e o anthropics/skills. Voce pode adicionar qualquer repositorio publico do GitHub que tenha .claude-plugin/marketplace.json.
+- Limites desta versao (ditos na propria tela): arquivos de apoio das skills (scripts e referencias) nao sao copiados; comandos /, agentes e hooks do plugin ainda nao sao usados; servidores MCP remotos (HTTP e login OAuth) e servidores que usam outros programas alem de npx e uvx ficam para as proximas versoes.
+- Interno: novos comandos Rust somente leitura `studio_plugin_github_file` e `studio_plugin_github_tree` (so github.com, entradas validadas).
+
 ## [4.0.31] - 2026-12-26
 
 - Topo do app: o indicador de atualizacao da engine (e dos plugins) agora fica antes do icone do painel lateral, bem mais discreto: so um icone de 24 px, com anel de progresso enquanto baixa e uma seta com um pontinho quando ha atualizacao. O texto ("Baixando BU Engine ... 42%") aparece ao passar o mouse.

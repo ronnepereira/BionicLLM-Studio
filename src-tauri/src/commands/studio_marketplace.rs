@@ -80,6 +80,73 @@ pub async fn studio_mcp_registry_search(search: Option<String>, cursor: Option<S
     String::from_utf8(bytes).map_err(|e| format!("A resposta do registry MCP não é texto UTF-8 válido: {}", e))
 }
 
+// ---- Leitura de plugins no GitHub (somente leitura) ----------------------
+const GH_FILE_MAX_BYTES: usize = 2 * 1024 * 1024;
+const GH_TREE_MAX_BYTES: usize = 8 * 1024 * 1024;
+
+/// Dono ou repositório: só letras, números, `-`, `_` e `.`, sem começar por ponto.
+fn gh_name_ok(name: &str) -> bool {
+    !name.is_empty() && name.len() <= 100 && !name.starts_with('.')
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
+}
+
+/// Branch, tag ou commit: sem `..`, sem barra no começo e sem caracteres de URL.
+fn gh_ref_ok(value: &str) -> bool {
+    !value.is_empty() && value.len() <= 100 && !value.starts_with('/') && !value.starts_with('-')
+        && !value.contains("..") && !value.ends_with('/')
+        && value.chars().all(|c| c.is_ascii_alphanumeric() || "-_./".contains(c))
+}
+
+/// Caminho dentro do repositório: segmentos simples, sem `.` nem `..`.
+fn gh_path_ok(path: &str) -> bool {
+    !path.is_empty() && path.len() <= 300
+        && path.split('/').all(|seg| !seg.is_empty() && seg != "." && seg != ".."
+            && seg.chars().all(|c| c.is_ascii_alphanumeric() || "-_.@+ ()".contains(c)))
+}
+
+fn gh_encode_path(path: &str) -> String {
+    path.split('/').map(|seg| seg.replace(' ', "%20")).collect::<Vec<_>>().join("/")
+}
+
+async fn gh_get(url: &str, max: usize, what: &str) -> Result<String, String> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(25))
+        .redirect(reqwest::redirect::Policy::none())
+        .user_agent("BionicLLM-Studio")
+        .build().map_err(|e| format!("Não foi possível preparar a consulta ao GitHub: {}", e))?;
+    let mut response = client.get(url).send().await
+        .map_err(|e| format!("Não foi possível consultar o GitHub ({}): {}", what, e))?;
+    if !response.status().is_success() {
+        return Err(format!("O GitHub respondeu {} ao buscar {}.", response.status(), what));
+    }
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(|e| format!("A consulta ao GitHub foi interrompida: {}", e))? {
+        if bytes.len() + chunk.len() > max { return Err(format!("{} excede o limite permitido.", what)); }
+        bytes.extend_from_slice(&chunk);
+    }
+    String::from_utf8(bytes).map_err(|_| format!("{} não é texto UTF-8.", what))
+}
+
+/// Um arquivo de texto de um repositório público (raw.githubusercontent.com).
+#[tauri::command]
+pub async fn studio_plugin_github_file(owner: String, repo: String, git_ref: String, path: String) -> Result<String, String> {
+    if !gh_name_ok(&owner) || !gh_name_ok(&repo) || !gh_ref_ok(&git_ref) || !gh_path_ok(&path) {
+        return Err("Endereço do arquivo inválido.".into());
+    }
+    let url = format!("https://raw.githubusercontent.com/{}/{}/{}/{}", owner, repo, git_ref, gh_encode_path(&path));
+    gh_get(&url, GH_FILE_MAX_BYTES, &path).await
+}
+
+/// A lista completa de arquivos de um repositório público (API de árvore do GitHub).
+#[tauri::command]
+pub async fn studio_plugin_github_tree(owner: String, repo: String, git_ref: String) -> Result<String, String> {
+    if !gh_name_ok(&owner) || !gh_name_ok(&repo) || !gh_ref_ok(&git_ref) {
+        return Err("Endereço do repositório inválido.".into());
+    }
+    let url = format!("https://api.github.com/repos/{}/{}/git/trees/{}?recursive=1", owner, repo, git_ref);
+    gh_get(&url, GH_TREE_MAX_BYTES, "a lista de arquivos").await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -105,5 +172,15 @@ mod tests {
         for name in ["https://example.com", "http://127.0.0.1", "hermes", "../secrets"] {
             assert!(serde_json::from_value::<CatalogFeed>(serde_json::json!(name)).is_err());
         }
+    }
+    #[test]
+    fn github_inputs_are_closed() {
+        assert!(gh_name_ok("anthropics") && gh_name_ok("claude-plugins-official") && gh_name_ok("a.b_c"));
+        assert!(!gh_name_ok("") && !gh_name_ok(".hidden") && !gh_name_ok("a/b") && !gh_name_ok("a b") && !gh_name_ok("a?b"));
+        assert!(gh_ref_ok("main") && gh_ref_ok("v1.2.3") && gh_ref_ok("feature/x") && gh_ref_ok(&"a".repeat(40)));
+        assert!(!gh_ref_ok("") && !gh_ref_ok("../x") && !gh_ref_ok("/x") && !gh_ref_ok("-x") && !gh_ref_ok("a b") && !gh_ref_ok("a?b") && !gh_ref_ok("a#b"));
+        assert!(gh_path_ok("skills/xlsx/SKILL.md") && gh_path_ok(".mcp.json") && gh_path_ok("my plugin/a.md"));
+        assert!(!gh_path_ok("") && !gh_path_ok("../x") && !gh_path_ok("a//b") && !gh_path_ok("a/./b") && !gh_path_ok("a\\b") && !gh_path_ok("a?x") && !gh_path_ok("a#x") && !gh_path_ok("a%2e"));
+        assert_eq!(gh_encode_path("my plugin/a b.md"), "my%20plugin/a%20b.md");
     }
 }

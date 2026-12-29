@@ -10,11 +10,12 @@ import { LinkedInConnector } from './LinkedInConnector'
 import { YouTubeConnector } from './YouTubeConnector'
 import { TikTokConnector } from './TikTokConnector'
 import { useRef, useState, type KeyboardEvent } from 'react'
-import { Plus, Upload, Pencil, Trash2, BookOpen, Plug, Cable, Wrench, Store } from 'lucide-react'
+import { Plus, Upload, Pencil, Trash2, BookOpen, Plug, Cable, Wrench, Store, Library } from 'lucide-react'
 import { LocalSkillsDiscovery } from './LocalSkillsDiscovery'
 import { useUiText } from '../../lib/ui-text'
 import { ReaInstallation } from './ReaInstallation'
 import { OnlineMarketplace } from './OnlineMarketplace'
+import { PluginLibrary } from './PluginLibrary'
 import { TelegramConnector } from './TelegramConnector'
 import { WhatsappConnector } from './WhatsappConnector'
 import { MetaWhatsappConnector } from './MetaWhatsappConnector'
@@ -34,6 +35,7 @@ import { REA_PLUGIN } from '../../lib/plugins/rea'
 import { useReaRuntime } from '../../lib/plugins/rea-runtime'
 
 const TABS = [
+  { id: 'library', label: 'Library', Icon: Library },
   { id: 'skills', label: 'Skills', Icon: BookOpen },
   { id: 'plugins', label: 'Plugins', Icon: Plug },
   { id: 'connectors', label: 'Connectors', Icon: Cable },
@@ -54,7 +56,7 @@ export function SkillsView() {
   useComputerStore(s => s.enabled)
   const permissions = usePermissionStore(s => s.globalPermissions)
   const openSettings = useUIStore(s => s.openSettingsAt)
-  const [tab, setTab] = useState<Tab>('skills')
+  const [tab, setTab] = useState<Tab>('library')
   const [query, setQuery] = useState('')
   const [category, selectCategory] = useState<SkillCategoryFilter>('all')
   const [editCategory, setEditCategory] = useState<SkillCategory | 'auto'>('auto')
@@ -137,7 +139,8 @@ export function SkillsView() {
       </div>
       {error && <p role="alert" className="rounded-lg border border-red-400/40 p-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
       <section role="tabpanel" id={`cap-panel-${tab}`} aria-labelledby={`cap-tab-${tab}`} className="space-y-4">
-        {(tab === 'skills' || tab === 'tools' || tab === 'marketplace') && <input className={field} value={query} onChange={e => setQuery(e.target.value)} aria-label={text('Search capabilities')} placeholder={text('Search by name or description...')} />}
+        {(tab === 'library' || tab === 'skills' || tab === 'tools' || tab === 'marketplace') && <input className={field} value={query} onChange={e => setQuery(e.target.value)} aria-label={text('Search capabilities')} placeholder={text('Search by name or description...')} />}
+        {tab === 'library' && <PluginLibrary query={query} />}
         {tab === 'skills' && <>
           <div className="flex flex-wrap items-center gap-2">
             <button className={button} onClick={() => edit()}><Plus size={15} />{text('New skill')}</button>
