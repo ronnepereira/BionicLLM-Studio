@@ -131,6 +131,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '4.0.34',
+    headline: 'Plugin skills now bring their supporting files',
+    lines: [
+      { title: 'References and templates', detail: 'Installing a plugin also copies the text files next to each skill (references, templates, scripts to read). The model opens them on demand.' },
+      { title: 'Safe by design', detail: 'Only small text files are copied, scripts are read and never run, and removing the plugin removes the files too.' },
+    ],
+  },
+  {
     version: '4.0.33',
     headline: 'Plugin commands and agents now work.',
     lines: [

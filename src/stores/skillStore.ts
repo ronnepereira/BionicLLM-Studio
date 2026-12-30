@@ -4,12 +4,12 @@ import { persist, createJSONStorage } from 'zustand/middleware'
 import { v4 as uuid } from 'uuid'
 import { idbStorage } from '../lib/idbStorage'
 import { isRecord } from '../types/json-guards'
-import { SKILL_TEMPLATES, skillInput, type StudioSkill } from '../lib/skills'
+import { SKILL_TEMPLATES, cleanSkillFiles, skillInput, type SkillFile, type StudioSkill } from '../lib/skills'
 
 interface SkillState {
   skills: StudioSkill[]
   add: (name: string, instructions: string) => string
-  importLocal: (path: string, name: string, instructions: string, description: string) => string
+  importLocal: (path: string, name: string, instructions: string, description: string, files?: SkillFile[]) => string
   install: (templateId: string) => string
   update: (id: string, name: string, instructions: string) => void
   setCategory: (id: string, category?: SkillCategory) => void
@@ -34,13 +34,13 @@ export const useSkillStore = create<SkillState>()(persist((set, get) => ({
     set(s => ({ skills: [...s.skills, { id, templateId, name: template.name, instructions: template.instructions, enabled: false }] }))
     return id
   },
-  importLocal: (path, name, instructions, description) => {
+  importLocal: (path, name, instructions, description, files) => {
     const input = skillInput(name, instructions)
     if (!path || path.length > 4000 || path.includes('\0')) throw new Error('O caminho da habilidade é inválido.')
     const existing = get().skills.find(skill => skill.sourcePath?.toLocaleLowerCase() === path.toLocaleLowerCase())
     if (existing) return existing.id
     const id = uuid()
-    set(state => ({ skills: [...state.skills, { ...input, id, enabled: false, sourcePath: path, description: description.slice(0, 1200) }] }))
+    set(state => ({ skills: [...state.skills, { ...input, id, enabled: false, sourcePath: path, description: description.slice(0, 1200), ...(files?.length ? { files: cleanSkillFiles(files) } : {}) }] }))
     return id
   },
   update: (id, name, instructions) => {
@@ -72,7 +72,7 @@ export const useSkillStore = create<SkillState>()(persist((set, get) => ({
         const templateId = typeof raw.templateId === 'string' && SKILL_TEMPLATES.some(t => t.id === raw.templateId) ? raw.templateId : undefined
         const sourcePath = typeof raw.sourcePath === 'string' && raw.sourcePath.length <= 4000 && !raw.sourcePath.includes('\0') ? raw.sourcePath : undefined
         const description = typeof raw.description === 'string' ? raw.description.slice(0, 1200) : undefined
-        skills.push({ ...input, id: raw.id, enabled, templateId, sourcePath, description, category: isSkillCategory(raw.category) ? raw.category : undefined })
+        skills.push({ ...input, id: raw.id, enabled, templateId, sourcePath, description, files: cleanSkillFiles(raw.files).length ? cleanSkillFiles(raw.files) : undefined, category: isSkillCategory(raw.category) ? raw.category : undefined })
       } catch { /* An invalid imported entry must not break startup. */ }
     }
     return { ...current, skills }

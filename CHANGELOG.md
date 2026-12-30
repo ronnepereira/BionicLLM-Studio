@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## [4.0.34] - 2026-12-29
+
+- Biblioteca de plugins: os arquivos de apoio das skills agora vao junto. Alem do SKILL.md, o app copia os arquivos de texto da pasta da skill (referencias, modelos, scripts para leitura; ate 12 arquivos, 60.000 caracteres cada e 200.000 por skill). O modelo ve a lista ao carregar a skill e abre cada arquivo sob demanda, dentro do limite de contexto da execucao. Scripts sao lidos, nao executados. Imagens e outros arquivos binarios nao sao copiados.
+- Se um arquivo de apoio nao baixar, a skill entra sem ele e a mensagem diz quantos faltaram. Remover o plugin apaga a skill e seus arquivos.
+
 ## [4.0.33] - 2026-12-29
 
 - Biblioteca de plugins: os comandos "/" e os agentes dos plugins agora funcionam. Ao instalar um plugin, cada arquivo de commands/ vira um comando que aparece ao digitar / no chat (com $ARGUMENTS e $1..$9) e cada arquivo de agents/ vira um perfil no menu Agentes (as instrucoes do plugin; o modelo fica o que voce escolher). Remover o plugin remove os comandos e os agentes.

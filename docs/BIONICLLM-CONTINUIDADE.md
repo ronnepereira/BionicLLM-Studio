@@ -835,3 +835,13 @@ Objetivo do usuário: pedir uma alteração ao modelo e ele alterar, testar, atu
 - Limites: 60 comandos e 30 agentes por plugin. Frontmatter `allowed-tools` dos comandos é ignorado (as permissões de ferramentas do app continuam valendo). Se o usuário editar um agente do plugin no menu Agentes, remover o plugin apaga a versão editada.
 - Testes: `plugin-package.test.ts` (comandos/agentes), `plugin-library-store.test.ts` (instalar, remover, falha de agenda, nomes), `plugin-library.test.tsx`. Prints: Biblioteca com feature-dev, `/` no chat e menu Agentes.
 - Próximo combinado: MCP remoto (HTTP e OAuth) e arquivos de apoio das skills; hooks seguem fora.
+
+## Versão 4.0.34 — 2026-12-29
+
+- **Arquivos de apoio das skills de plugins.** `planFromTree` agora devolve `skills[].files` (`{path,size}`): só arquivos de texto (extensões em `SUPPORT_EXT`), dentro da pasta da skill, sem pastas/arquivos ocultos, no máximo 12 por skill, 60.000 caracteres cada e 200.000 no total (usa o `size` da árvore do GitHub; sem tamanho, ignora).
+- `StudioSkill.files?: SkillFile[]` (`{path, content}`) em `src/lib/skills.ts`; `cleanSkillFiles` valida (caminho relativo sem `..`, `\`, `/` inicial ou nulo; sem duplicados; limites). `skillStore.importLocal(..., files?)` guarda e o `merge` do persist também passa por `cleanSkillFiles` (campo novo precisa estar no sanitizer, senão some ao recarregar).
+- `pluginLibraryStore.install` baixa os arquivos de apoio em lotes de 6 antes de mexer no app; falha de um arquivo não derruba a skill (mensagem informa quantos faltaram). Remover o plugin apaga a skill e, com ela, os arquivos.
+- **Ferramenta `studio_skill_lookup`:** ao carregar a skill (`skillId`) a resposta inclui `files: [{path, chars}]`; `skillId` + `file` devolve o conteúdo, respeitando o orçamento de contexto da execução (`remaining`, `maxResultChars`). `file` sozinho é erro.
+- Scripts são só texto para o modelo ler; não há execução em disco (exigiria comando Rust com jail de caminho — fica para depois, se pedido). Binários (imagens, fontes) não são copiados.
+- Testes: `plugin-package.test.ts`, `skill-files.test.ts`, `skill-tools.test.ts`, `plugin-library-store.test.ts`. Tela: aviso da janela do plugin atualizado.
+- Próximo combinado: MCP remoto (HTTP e OAuth); hooks seguem fora.
