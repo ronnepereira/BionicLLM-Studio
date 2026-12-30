@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanPath, commandSlug, expandCommandBody, githubFromUrl, parseAgentMarkdown, parseCommandMarkdown, parseMarketplace, parseMcpServers, parseRepoInput, planFromTree, pluginServerId, skillDescription, splitFrontMatter } from '../plugin-package'
+import { cleanPath, commandSlug, expandCommandBody, fillHeaders, isRemoteUrl, githubFromUrl, parseAgentMarkdown, parseCommandMarkdown, parseMarketplace, parseMcpServers, parseRepoInput, planFromTree, pluginServerId, skillDescription, splitFrontMatter } from '../plugin-package'
 
 const origin = { owner: 'anthropics', repo: 'claude-plugins-official', ref: 'main' }
 
@@ -103,7 +103,7 @@ describe('parseMcpServers', () => {
     expect(by('py')).toMatchObject({ command: 'uvx', unsupported: '', envInputs: ['API_KEY'], env: { MODE: 'fast' } })
     expect(by('discord').unsupported).toMatch(/bun/)
     expect(by('local').unsupported).toMatch(/arquivos do plugin/)
-    expect(by('remote').unsupported).toMatch(/remoto/)
+    expect(by('remote')).toMatchObject({ url: 'https://mcp.example.com', unsupported: '' })
     expect(servers.map(server => server.name)).not.toContain('nome ruim!')
   })
   it('aceita o formato sem a chave mcpServers e entrada inválida', () => {
@@ -161,5 +161,27 @@ describe('comandos e agentes do plugin', () => {
     expect(plan.skills[0].files.map(file => file.path)).toEqual(['s/a/references/guia.md', 's/a/scripts/run.py'])
     const many = planFromTree([entry('s/a/SKILL.md', 1), ...Array.from({ length: 30 }, (_, i) => entry(`s/a/r${String(i).padStart(2, '0')}.md`, 100))], '', ['s/a'])
     expect(many.skills[0].files).toHaveLength(12)
+  })
+})
+
+describe('servidores MCP remotos', () => {
+  it('aceita https com cabeçalhos e pede as variáveis ${VAR}', () => {
+    const [server] = parseMcpServers({ mcpServers: { api: { type: 'http', url: 'https://mcp.exemplo.com/mcp', headers: { Authorization: 'Bearer ${TOKEN}', 'X-Fixo': 'a', Host: 'x', 'Content-Type': 'y' } } } })
+    expect(server).toMatchObject({ url: 'https://mcp.exemplo.com/mcp', command: null, unsupported: '', envInputs: ['TOKEN'] })
+    expect(server.headers).toEqual({ Authorization: 'Bearer ${TOKEN}', 'X-Fixo': 'a' })
+    expect(fillHeaders(server.headers ?? {}, { TOKEN: 'abc' })).toEqual({ Authorization: 'Bearer abc', 'X-Fixo': 'a' })
+  })
+  it('recusa http fora do computador, SSE antigo e endereço com variável', () => {
+    const servers = parseMcpServers({ mcpServers: {
+      a: { url: 'http://exemplo.com/mcp' }, b: { type: 'sse', url: 'https://x.com/sse' }, c: { url: 'https://${HOST}/mcp' }, d: { url: 'http://localhost:3000/mcp' }, e: { url: 'https://u:p@x.com/' },
+    } })
+    expect(servers.map(server => server.unsupported !== '')).toEqual([true, true, true, false, true])
+  })
+  it('isRemoteUrl', () => {
+    expect(isRemoteUrl('https://a.com/x')).toBe(true)
+    expect(isRemoteUrl('http://127.0.0.1:1/x')).toBe(true)
+    expect(isRemoteUrl('http://a.com')).toBe(false)
+    expect(isRemoteUrl('https://a.com/a b')).toBe(false)
+    expect(isRemoteUrl('')).toBe(false)
   })
 })

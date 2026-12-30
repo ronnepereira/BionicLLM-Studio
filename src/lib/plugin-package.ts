@@ -159,12 +159,31 @@ export function planFromTree(tree: TreeEntry[], base: string, skillDirs: string[
 export interface PluginMcpServer {
   name: string
   command: 'npx' | 'uvx' | null
+  /** Servidor remoto (HTTP): endereço e cabeçalhos; `command` fica nulo. */
+  url?: string
+  headers?: Record<string, string>
   args: string[]
   /** Variáveis que o usuário precisa preencher (o plugin traz só o `${NOME}`). */
   envInputs: string[]
   env: Record<string, string>
   /** Vazio quando o app consegue iniciar; senão, o motivo em palavras. */
   unsupported: string
+}
+
+const REMOTE_BLOCKED_HEADERS = new Set(['host', 'content-length', 'content-type', 'accept', 'mcp-session-id', 'transfer-encoding', 'connection', 'cookie', 'set-cookie', 'upgrade', 'te', 'expect'])
+
+/** https em qualquer lugar; http só no próprio computador; sem login no endereço e sem `${}`. */
+export function isRemoteUrl(raw: string): boolean {
+  if (!raw || raw.length > 2000 || /[\u0000-\u0020]|\$\{/.test(raw)) return false
+  let url: URL
+  try { url = new URL(raw) } catch { return false }
+  if (url.username || url.password || url.hash) return false
+  return url.protocol === 'https:' || (url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))
+}
+
+/** Troca `${VAR}` pelo valor informado pelo usuário. */
+export function fillHeaders(headers: Record<string, string>, values: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(headers).map(([key, val]) => [key, val.replace(/\$\{([A-Za-z_][A-Za-z0-9_]{0,79})\}/g, (_all, name: string) => values[name] ?? '')]))
 }
 
 /** Servidores do `.mcp.json` (ou do plugin.json) e o que o app consegue iniciar. */
@@ -176,7 +195,21 @@ export function parseMcpServers(raw: unknown): PluginMcpServer[] {
     if (!NAME.test(name) || !isRecord(value)) continue
     const base = { name, command: null, args: [], envInputs: [], env: {} } as const
     if (typeof value.url === 'string' || value.type === 'http' || value.type === 'sse') {
-      servers.push({ ...base, args: [], envInputs: [], env: {}, unsupported: 'Servidor remoto (HTTP e login OAuth): chega em uma versão futura.' })
+      const url = text(value.url, 2000)
+      if (value.type === 'sse') {
+        servers.push({ ...base, args: [], envInputs: [], env: {}, unsupported: 'Servidor remoto no formato SSE antigo: o app só fala o protocolo HTTP atual.' })
+      } else if (!isRemoteUrl(url)) {
+        servers.push({ ...base, args: [], envInputs: [], env: {}, unsupported: 'Endereço remoto inválido: o app aceita só https:// (ou http no próprio computador), sem variáveis.' })
+      } else {
+        const headers: Record<string, string> = {}
+        const envInputs: string[] = []
+        for (const [key, val] of Object.entries(isRecord(value.headers) ? value.headers : {}).slice(0, 20)) {
+          if (!/^[A-Za-z0-9-]{1,64}$/.test(key) || REMOTE_BLOCKED_HEADERS.has(key.toLowerCase()) || typeof val !== 'string' || val.length > 4000 || /[\u0000-\u001f]/.test(val)) continue
+          headers[key] = val
+          for (const match of val.matchAll(/\$\{([A-Za-z_][A-Za-z0-9_]{0,79})\}/g)) if (!envInputs.includes(match[1])) envInputs.push(match[1])
+        }
+        servers.push({ ...base, args: [], env: {}, url, headers, envInputs, unsupported: '' })
+      }
       continue
     }
     const command = text(value.command, 80)

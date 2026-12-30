@@ -1,9 +1,10 @@
 import { useMCPStore } from '../../stores/mcpStore'
 import { toolRegistry } from './tool-registry'
 import type { MCPExternalClient } from './external-client'
+import type { MCPHttpClient } from './external-http-client'
 import type { MCPServerConfig } from './types'
 
-const clients = new Map<string, MCPExternalClient>()
+const clients = new Map<string, MCPExternalClient | MCPHttpClient>()
 
 function clearServer(id: string) {
   clients.delete(id)
@@ -13,10 +14,10 @@ function clearServer(id: string) {
 }
 
 export async function connectExternalServer(server: MCPServerConfig) {
-  const { MCPExternalClient } = await import('./external-client')
-  const client = new MCPExternalClient(server, {
-    onExit: id => { if (clients.get(id) === client) clearServer(id) },
-  })
+  const onExit = (id: string) => { if (clients.get(id) === client) clearServer(id) }
+  const client = server.url
+    ? new (await import('./external-http-client')).MCPHttpClient(server)
+    : new (await import('./external-client')).MCPExternalClient(server, { onExit })
   const tools = await client.connect()
   clients.set(server.id, client)
   useMCPStore.getState().setConnected(server.id, true)
