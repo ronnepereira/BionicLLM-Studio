@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## [4.0.35] - 2026-12-29
+
+- Servidores MCP remotos (HTTP): o app agora conecta a servidores MCP pela internet, sem instalar nada no PC. Em Configuracoes > Servidores MCP, escolha "Remoto (URL)", informe o endereco (https://...) e, se precisar, o token de acesso (enviado como Authorization: Bearer). Plugins da Biblioteca que trazem servidor remoto (por exemplo com url no .mcp.json) agora instalam e conectam; se o cabecalho tiver uma variavel como ${TOKEN}, a janela pede o valor antes de instalar.
+- Seguranca: so https (http apenas para localhost), sem usuario e senha no endereco, cabecalhos limitados, sem seguir redirecionamentos e com limite de tamanho nas respostas. O login pelo navegador (OAuth) ainda nao esta disponivel: um servidor que exigir isso mostra a orientacao de usar um token.
+
 ## [4.0.34] - 2026-12-29
 
 - Biblioteca de plugins: os arquivos de apoio das skills agora vao junto. Alem do SKILL.md, o app copia os arquivos de texto da pasta da skill (referencias, modelos, scripts para leitura; ate 12 arquivos, 60.000 caracteres cada e 200.000 por skill). O modelo ve a lista ao carregar a skill e abre cada arquivo sob demanda, dentro do limite de contexto da execucao. Scripts sao lidos, nao executados. Imagens e outros arquivos binarios nao sao copiados.

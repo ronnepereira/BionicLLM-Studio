@@ -5,6 +5,7 @@ import { Plus, Trash2, Power, PowerOff, Pencil } from 'lucide-react'
 import { useMCPStore } from '../../stores/mcpStore'
 import { connectExternalServer, disconnectExternalServer } from '../../api/mcp/external-session'
 import type { MCPServerConfig } from '../../api/mcp/types'
+import { isRemoteUrl } from '../../lib/plugin-package'
 
 export function MCPServerSettings() {
   const uiText = useUiText()
@@ -19,11 +20,17 @@ export function MCPServerSettings() {
   const [formCommand, setFormCommand] = useState('')
   const [formArgs, setFormArgs] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [formRemote, setFormRemote] = useState(false)
+  const [formUrl, setFormUrl] = useState('')
+  const [formToken, setFormToken] = useState('')
 
   const closeForm = () => {
     setFormName('')
     setFormCommand('')
     setFormArgs('')
+    setFormRemote(false)
+    setFormUrl('')
+    setFormToken('')
     setEditingId(null)
     setShowAddForm(false)
   }
@@ -43,17 +50,32 @@ export function MCPServerSettings() {
     setFormName(server.name)
     setFormCommand(server.command)
     setFormArgs(server.args.join(' '))
+    setFormRemote(Boolean(server.url))
+    setFormUrl(server.url ?? '')
+    setFormToken('')
     setError(null)
     setShowAddForm(true)
   }
 
+  const urlOk = isRemoteUrl(formUrl.trim())
+  const canSave = Boolean(formName.trim()) && (formRemote ? urlOk : Boolean(formCommand.trim()))
+
   const handleSave = async () => {
-    if (!formName.trim() || !formCommand.trim()) return
-    const felder = {
-      name: formName.trim(),
-      command: formCommand.trim(),
-      args: formArgs.trim() ? formArgs.trim().split(' ') : [],
-    }
+    if (!canSave) return
+    const old = editingId ? servers.find(item => item.id === editingId) : undefined
+    const token = formToken.trim().replace(/^Bearer\s+/i, '')
+    const felder: Partial<MCPServerConfig> = formRemote
+      ? {
+        name: formName.trim(), command: '', args: [], url: formUrl.trim(),
+        // Sem token novo, a edição mantém os cabeçalhos que já existiam.
+        headers: token ? { Authorization: `Bearer ${token}` } : (old?.url ? old.headers : undefined),
+      }
+      : {
+        name: formName.trim(),
+        command: formCommand.trim(),
+        args: formArgs.trim() ? formArgs.trim().split(' ') : [],
+        url: undefined, headers: undefined,
+      }
     if (editingId) {
       // Ein laufender Server traegt noch den alten Befehl. Ihn stehen zu
       // lassen waere die schlimmere Haelfte des Fehlers: die Zeile zeigte
@@ -61,7 +83,7 @@ export function MCPServerSettings() {
       if (connectedServers.includes(editingId)) await disconnectExternalServer(editingId)
       updateServer(editingId, felder)
     } else {
-      addServer({ id: uuid(), ...felder, enabled: true })
+      addServer({ id: uuid(), name: '', command: '', args: [], ...felder, enabled: true })
     }
     closeForm()
   }
@@ -112,7 +134,7 @@ export function MCPServerSettings() {
               <div className="flex-1 min-w-0">
                 <p className="text-[0.7rem] text-gray-300 font-medium">{server.name}</p>
                 <p className="text-[0.55rem] text-gray-600 font-mono truncate">
-                  {server.command} {server.args.join(' ')}
+                  {server.url ? server.url : `${server.command} ${server.args.join(' ')}`}
                 </p>
               </div>
 
@@ -190,22 +212,46 @@ export function MCPServerSettings() {
             placeholder={uiText("Server name")}
             className="w-full px-2 py-1 rounded bg-white/5 border border-white/10 text-[0.65rem] text-gray-300 placeholder-gray-600 focus:border-white/20 outline-none"
           />
-          <input
-            value={formCommand}
-            onChange={(e) => setFormCommand(e.target.value)}
-            placeholder={uiText("Command (only npx or uvx)")}
-            className="w-full px-2 py-1 rounded bg-white/5 border border-white/10 text-[0.65rem] text-gray-300 placeholder-gray-600 font-mono focus:border-white/20 outline-none"
-          />
-          <input
-            value={formArgs}
-            onChange={(e) => setFormArgs(e.target.value)}
-            placeholder={uiText("Args (e.g. -y @modelcontextprotocol/server-filesystem /path)")}
-            className="w-full px-2 py-1 rounded bg-white/5 border border-white/10 text-[0.65rem] text-gray-300 placeholder-gray-600 font-mono focus:border-white/20 outline-none"
-          />
+          <div className="flex gap-1.5 text-[0.6rem]">
+            <button type="button" onClick={() => setFormRemote(false)} className={`px-2 py-0.5 rounded border ${!formRemote ? 'border-white/30 text-gray-200' : 'border-white/10 text-gray-500'}`}>Local (comando)</button>
+            <button type="button" onClick={() => setFormRemote(true)} className={`px-2 py-0.5 rounded border ${formRemote ? 'border-white/30 text-gray-200' : 'border-white/10 text-gray-500'}`}>Remoto (URL)</button>
+          </div>
+          {formRemote ? (<>
+            <input
+              value={formUrl}
+              onChange={(e) => setFormUrl(e.target.value)}
+              placeholder="https://servidor.exemplo.com/mcp"
+              aria-label="Endereço do servidor remoto"
+              className="w-full px-2 py-1 rounded bg-white/5 border border-white/10 text-[0.65rem] text-gray-300 placeholder-gray-600 font-mono focus:border-white/20 outline-none"
+            />
+            {formUrl.trim() && !urlOk && <p className="text-[0.55rem] text-red-400">Use https:// (http só para localhost), sem usuário e senha no endereço.</p>}
+            <input
+              type="password" autoComplete="off"
+              value={formToken}
+              onChange={(e) => setFormToken(e.target.value)}
+              placeholder={editingId ? 'Token (deixe vazio para manter o atual)' : 'Token de acesso (opcional)'}
+              aria-label="Token de acesso"
+              className="w-full px-2 py-1 rounded bg-white/5 border border-white/10 text-[0.65rem] text-gray-300 placeholder-gray-600 font-mono focus:border-white/20 outline-none"
+            />
+            <p className="text-[0.55rem] text-gray-500">O token é enviado como Authorization: Bearer. O login pelo navegador (OAuth) ainda não está disponível.</p>
+          </>) : (<>
+            <input
+              value={formCommand}
+              onChange={(e) => setFormCommand(e.target.value)}
+              placeholder={uiText("Command (only npx or uvx)")}
+              className="w-full px-2 py-1 rounded bg-white/5 border border-white/10 text-[0.65rem] text-gray-300 placeholder-gray-600 font-mono focus:border-white/20 outline-none"
+            />
+            <input
+              value={formArgs}
+              onChange={(e) => setFormArgs(e.target.value)}
+              placeholder={uiText("Args (e.g. -y @modelcontextprotocol/server-filesystem /path)")}
+              className="w-full px-2 py-1 rounded bg-white/5 border border-white/10 text-[0.65rem] text-gray-300 placeholder-gray-600 font-mono focus:border-white/20 outline-none"
+            />
+          </>)}
           <div className="flex gap-1.5">
             <button
               onClick={handleSave}
-              disabled={!formName.trim() || !formCommand.trim()}
+              disabled={!canSave}
               className="px-3 py-1 rounded text-[0.6rem] font-medium bg-green-500/15 border border-green-500/30 text-green-300 hover:bg-green-500/25 disabled:opacity-40 transition-colors"
             >
               {editingId ? uiText("Save Changes") : uiText("Add Server")}

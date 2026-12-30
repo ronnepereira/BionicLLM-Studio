@@ -131,6 +131,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '4.0.35',
+    headline: 'Remote MCP servers over HTTP',
+    lines: [
+      { title: 'Connect by URL', detail: 'Add a remote MCP server with its https address and an optional access token under Settings, MCP servers. Nothing is installed on your PC.' },
+      { title: 'Plugins with remote servers', detail: 'Library plugins that ship a remote server now install and connect, asking for any token they need first. Browser login (OAuth) is not available yet.' },
+    ],
+  },
+  {
     version: '4.0.34',
     headline: 'Plugin skills now bring their supporting files',
     lines: [

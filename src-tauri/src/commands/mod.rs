@@ -9,6 +9,8 @@ pub mod studio_skills;
 #[cfg(desktop)]
 pub mod studio_marketplace;
 #[cfg(desktop)]
+pub mod studio_mcp_http;
+#[cfg(desktop)]
 pub mod radio;
 pub mod bg_tasks;
 pub mod chat_attachments;

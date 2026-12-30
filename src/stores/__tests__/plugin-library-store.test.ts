@@ -164,4 +164,15 @@ describe('nomes dos comandos dos plugins', () => {
     expect(useSkillStore.getState().skills.find(item => item.name === 'skill-b')?.files).toBeUndefined()
     expect(result.message).toContain('1 arquivo de apoio não baixou')
   })
+
+  it('instala servidor remoto com o token no cabeçalho e sem comando', async () => {
+    files['plugins/x/.mcp.json'] = JSON.stringify({ mcpServers: { api: { type: 'http', url: 'https://mcp.example.com/mcp', headers: { Authorization: 'Bearer ${TOKEN}' } } } })
+    const store = usePluginLibraryStore.getState()
+    const inspection = await store.inspect(listing)
+    await expect(store.install(MP, listing, inspection, {})).rejects.toThrow(/TOKEN/)
+    const result = await store.install(MP, listing, inspection, { api: { TOKEN: 'abc' } })
+    expect(result.servers).toBe(1)
+    expect(useMCPStore.getState().servers[0]).toMatchObject({ command: '', args: [], url: 'https://mcp.example.com/mcp', headers: { Authorization: 'Bearer abc' } })
+    expect(connect).toHaveBeenCalledTimes(1)
+  })
 })

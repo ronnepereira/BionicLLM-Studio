@@ -86,6 +86,10 @@ export interface MCPServerConfig {
    *  out. A server that `npx` installs on its first start answers only once
    *  its packages are in, and that can take minutes (lib/plugins/rea.ts). */
   initializeTimeoutMs?: number
+  /** Servidor remoto (MCP por HTTP). Quando existe, `command` fica vazio e nada é iniciado no computador. */
+  url?: string
+  /** Cabeçalhos enviados ao servidor remoto, por exemplo `Authorization: Bearer ...`. */
+  headers?: Record<string, string>
   enabled: boolean
 }
 

@@ -9,7 +9,7 @@ import { useAgentProfileStore } from './agentProfileStore'
 import { ACTIVE_SKILL_TEXT_LIMIT, cleanSkillFiles, parseSkillMarkdown, type SkillFile } from '../lib/skills'
 import { isRecord } from '../types/json-guards'
 import {
-  parseAgentMarkdown, parseCommandMarkdown, parseMarketplace, parseMcpServers, parseRepoInput, planFromTree, pluginKey, pluginServerId, skillDescription,
+  fillHeaders, parseAgentMarkdown, parseCommandMarkdown, parseMarketplace, parseMcpServers, parseRepoInput, planFromTree, pluginKey, pluginServerId, skillDescription,
   type Marketplace, type PluginCommand, type PluginListing, type PluginMcpServer, type PluginPlan,
 } from '../lib/plugin-package'
 
@@ -141,7 +141,7 @@ export const usePluginLibraryStore = create<State>()(persist((set, get) => {
       if (!source) throw new Error(listing.unsupported || 'Origem não suportada.')
       const key = pluginKey(marketplaceId, listing.name)
       if (get().installed.some(item => item.key === key)) throw new Error('Este plugin já está instalado.')
-      const runnable = inspection.servers.filter(server => !server.unsupported && server.command)
+      const runnable = inspection.servers.filter(server => !server.unsupported && (server.command || server.url))
       for (const server of runnable) for (const name of server.envInputs) {
         if (!(envValues[server.name]?.[name] ?? '').trim()) throw new Error(`Falta informar ${name} (${server.name}).`)
         if (/[\u0000-\u001f]/.test(envValues[server.name][name])) throw new Error(`Valor inválido em ${name}.`)
@@ -209,10 +209,12 @@ export const usePluginLibraryStore = create<State>()(persist((set, get) => {
       let connectError = ''
       for (const server of runnable) {
         const id = pluginServerId(`${listing.name}-${marketplaceId.split('/')[0]}`, server.name)
-        const config = {
-          id, name: `${listing.name} · ${server.name}`, command: server.command as string,
-          args: server.args, env: { ...server.env, ...(envValues[server.name] ?? {}) }, enabled: true, initializeTimeoutMs: 10 * 60 * 1000,
-        }
+        const config = server.url
+          ? { id, name: `${listing.name} · ${server.name}`, command: '', args: [], url: server.url, headers: fillHeaders(server.headers ?? {}, envValues[server.name] ?? {}), enabled: true }
+          : {
+            id, name: `${listing.name} · ${server.name}`, command: server.command as string,
+            args: server.args, env: { ...server.env, ...(envValues[server.name] ?? {}) }, enabled: true, initializeTimeoutMs: 10 * 60 * 1000,
+          }
         useMCPStore.getState().addServer(config)
         serverIds.push(id)
         try { await connectExternalServer(config) } catch (error) { connectError = error instanceof Error ? error.message : String(error) }

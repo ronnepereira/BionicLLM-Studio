@@ -66,7 +66,7 @@ function jsonRpcErrorMessage(raw: unknown): string {
  * Anything that is not a record, or carries no usable `id`, is a notification
  * or noise and is ignored.
  */
-function parseJsonRpcResponse(v: unknown): JsonRpcResponse | null {
+export function parseJsonRpcResponse(v: unknown): JsonRpcResponse | null {
   if (!isRecord(v)) return null
   const id = asNumber(v.id)
   const rawError = v.error
@@ -96,7 +96,7 @@ function parseJsonRpcResponse(v: unknown): JsonRpcResponse | null {
  * empty schema below instead — previously that value went straight into the
  * prompt.
  */
-function isToolInputSchema(v: unknown): v is MCPToolDefinition['inputSchema'] {
+export function isToolInputSchema(v: unknown): v is MCPToolDefinition['inputSchema'] {
   if (!isRecord(v)) return false
   if (v.type !== 'object') return false
   if (!isRecord(v.properties)) return false
@@ -110,7 +110,7 @@ function isToolInputSchema(v: unknown): v is MCPToolDefinition['inputSchema'] {
  *  otherwise (the handshake can, see MCPServerConfig.initializeTimeoutMs). */
 export const REQUEST_TIMEOUT_MS = 30_000
 
-const EMPTY_INPUT_SCHEMA: MCPToolDefinition['inputSchema'] = {
+export const EMPTY_INPUT_SCHEMA: MCPToolDefinition['inputSchema'] = {
   type: 'object',
   properties: {},
   required: [],
@@ -163,6 +163,43 @@ export async function disconnectAllExternalServers(): Promise<number> {
     }
   }))
   return clients.length
+}
+
+/** `tools/list` → ferramentas do app (igual para servidores locais e remotos). */
+export function toolsFromResult(config: MCPServerConfig, toolsResult: unknown): MCPToolDefinition[] {
+  const tools: MCPToolDefinition[] = []
+  for (const t of asRecordArray(prop(toolsResult, 'tools'))) {
+    const toolName = asString(t.name)
+    if (!toolName) {
+      log.warn(`[MCP:${config.name}] ignoring a tool with no name in tools/list`)
+      continue
+    }
+    tools.push({
+      name: toolName,
+      description: asString(t.description) || '',
+      inputSchema: isToolInputSchema(t.inputSchema) ? t.inputSchema : EMPTY_INPUT_SCHEMA,
+      category: 'workflow', // External tools default to workflow category
+      source: 'external',
+      serverId: config.id,
+    })
+  }
+  return tools
+}
+
+/** `tools/call` → texto para o modelo. */
+export function formatToolResult(result: unknown): string {
+  const content = prop(result, 'content')
+  if (Array.isArray(content)) {
+    return content
+      .map((c: unknown) => {
+        const type = prop(c, 'type')
+        if (type === 'text') return asString(prop(c, 'text')) ?? ''
+        if (type === 'image') return `[Image: ${String(prop(c, 'mimeType'))}]`
+        return JSON.stringify(c)
+      })
+      .join('\n')
+  }
+  return JSON.stringify(result)
 }
 
 export class MCPExternalClient {
@@ -300,24 +337,7 @@ export class MCPExternalClient {
 
       // Discover tools
       const toolsResult = await this.sendRequest('tools/list', {})
-      const tools: MCPToolDefinition[] = []
-      for (const t of asRecordArray(prop(toolsResult, 'tools'))) {
-        const toolName = asString(t.name)
-        // A tool with no name cannot be looked up, called or unregistered — it
-        // used to land in the registry under the key `undefined`.
-        if (!toolName) {
-          log.warn(`[MCP:${this.config.name}] ignoring a tool with no name in tools/list`)
-          continue
-        }
-        tools.push({
-          name: toolName,
-          description: asString(t.description) || '',
-          inputSchema: isToolInputSchema(t.inputSchema) ? t.inputSchema : EMPTY_INPUT_SCHEMA,
-          category: 'workflow', // External tools default to workflow category
-          source: 'external',
-          serverId: this.config.id,
-        })
-      }
+      const tools = toolsFromResult(this.config, toolsResult)
 
       this.registered = true
       return tools
@@ -340,18 +360,7 @@ export class MCPExternalClient {
     const result = await this.sendRequest('tools/call', { name, arguments: args })
 
     // MCP returns a content array of `{ type, ... }` blocks.
-    const content = prop(result, 'content')
-    if (Array.isArray(content)) {
-      return content
-        .map((c: unknown) => {
-          const type = prop(c, 'type')
-          if (type === 'text') return asString(prop(c, 'text')) ?? ''
-          if (type === 'image') return `[Image: ${String(prop(c, 'mimeType'))}]`
-          return JSON.stringify(c)
-        })
-        .join('\n')
-    }
-    return JSON.stringify(result)
+    return formatToolResult(result)
   }
 
   async disconnect() {
