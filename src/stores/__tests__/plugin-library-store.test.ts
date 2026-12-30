@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({
   files: {} as Record<string, string>,
-  tree: ['plugins/x/skills/a/SKILL.md', 'plugins/x/skills/b/SKILL.md', 'plugins/x/.mcp.json', 'plugins/x/commands/c.md', 'plugins/x/commands/sh.md', 'plugins/x/agents/rv.md'].map(path => ({ path, type: 'blob' })),
+  tree: ['plugins/x/skills/a/SKILL.md', 'plugins/x/skills/b/SKILL.md', 'plugins/x/.mcp.json', 'plugins/x/commands/c.md', 'plugins/x/commands/sh.md', 'plugins/x/agents/rv.md'].map(path => ({ path, type: 'blob', size: 100 })).concat([{ path: 'plugins/x/skills/a/references/guia.md', type: 'blob', size: 40 }, { path: 'plugins/x/skills/a/scripts/run.py', type: 'blob', size: 40 }]),
   connect: vi.fn(async (..._args: unknown[]) => {}),
   disconnect: vi.fn(async (..._args: unknown[]) => {}),
   failFiles: false,
@@ -10,7 +10,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock('../../api/plugin-github', () => ({
   githubTree: vi.fn(async () => h.tree),
-  githubFile: vi.fn(async (_src: unknown, path: string) => { if (h.failFiles) throw new Error('rede'); return h.files[path] }),
+  githubFile: vi.fn(async (_src: unknown, path: string) => { if (h.failFiles || h.files[path] === undefined) throw new Error('rede'); return h.files[path] }),
   githubJson: vi.fn(async (_src: unknown, path: string) => JSON.parse(h.files[path])),
 }))
 vi.mock('../scheduleStore', () => ({ changeSchedules: vi.fn(async () => {}), registerScheduledProfileRemoval: vi.fn() }))
@@ -34,6 +34,8 @@ const listing: PluginListing = {
 const MP = 'anthropics/claude-plugins-official'
 
 beforeEach(() => {
+  files['plugins/x/skills/a/references/guia.md'] = '# Guia de A'
+  files['plugins/x/skills/a/scripts/run.py'] = 'print(1)'
   h.failFiles = false
   connect.mockClear(); disconnect.mockClear()
   files['plugins/x/skills/a/SKILL.md'] = '---\nname: skill-a\ndescription: Faz A\n---\nInstruções de A'
@@ -149,5 +151,17 @@ describe('nomes dos comandos dos plugins', () => {
     expect(built.map(command => command.name)).toEqual(['deploy', 'alfa-review', 'beta-deploy', 'rev'])
     expect(built[0].summary).toBe('resumo deploy · alfa')
     expect(built.every(command => command.scope === 'chat')).toBe(true)
+  })
+
+  it('copia os arquivos de apoio da skill e segue sem o que falhar', async () => {
+    delete files['plugins/x/skills/a/scripts/run.py']
+    const store = usePluginLibraryStore.getState()
+    const inspection = await store.inspect(listing)
+    expect(inspection.plan.skills[0].files.map(file => file.path)).toHaveLength(2)
+    const result = await store.install(MP, listing, inspection, { ctx: { KEY: 'segredo' } })
+    const skill = useSkillStore.getState().skills.find(item => item.name === 'skill-a')
+    expect(skill?.files).toEqual([{ path: 'references/guia.md', content: '# Guia de A' }])
+    expect(useSkillStore.getState().skills.find(item => item.name === 'skill-b')?.files).toBeUndefined()
+    expect(result.message).toContain('1 arquivo de apoio não baixou')
   })
 })

@@ -21,6 +21,27 @@ export interface StudioSkill {
   templateId?: string
   sourcePath?: string
   description?: string
+  /** Arquivos de texto que acompanham a skill (referências, modelos, scripts para ler). */
+  files?: SkillFile[]
+}
+
+export interface SkillFile { path: string; content: string }
+export const SKILL_FILES_MAX = 12
+export const SKILL_FILE_CHARS = 60_000
+
+/** Aceita só caminhos relativos simples e texto sem bytes nulos; descarta o resto. */
+export function cleanSkillFiles(raw: unknown): SkillFile[] {
+  const out: SkillFile[] = []
+  let total = 0
+  for (const item of Array.isArray(raw) ? raw : []) {
+    if (out.length >= SKILL_FILES_MAX || typeof item !== 'object' || item === null) continue
+    const { path, content } = item as Record<string, unknown>
+    if (typeof path !== 'string' || typeof content !== 'string') continue
+    if (!path || path.length > 200 || /^[\\/]|\.\.|[\0\\]/.test(path) || content.length > SKILL_FILE_CHARS || content.includes('\0')) continue
+    if (out.some(file => file.path === path) || total + content.length > 200_000) continue
+    out.push({ path, content }); total += content.length
+  }
+  return out
 }
 
 export const SKILL_TEMPLATES = [

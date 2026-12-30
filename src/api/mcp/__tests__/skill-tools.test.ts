@@ -71,3 +71,21 @@ it("lists the active catalog in pages with no instructions and no read budget", 
   }
   expect(await registry.execute(SKILL_LOOKUP_TOOL, {}, 0, runForCall(run, "closed"))).toMatch(/unavailable/i)
 })
+
+it('lists supporting files on load and reads one by path within the budget', async () => {
+  useSkillStore.setState({ skills: [
+    { id: 'pdf', name: 'PDF', instructions: 'Use forms.md', enabled: true, files: [{ path: 'forms.md', content: 'FORM-HELP' }] },
+  ] })
+  const registry = new ToolRegistry()
+  registerSkillLookup(registry)
+  const run = beginAgentRun({})
+  try {
+    prepareSkillLookup(run, 2000, false)
+    const loaded = JSON.parse(await registry.execute(SKILL_LOOKUP_TOOL, { skillId: 'pdf' }, 0, run))
+    expect(loaded.files).toEqual([{ path: 'forms.md', chars: 9 }])
+    expect(JSON.stringify(loaded)).not.toContain('FORM-HELP')
+    expect(JSON.parse(await registry.execute(SKILL_LOOKUP_TOOL, { skillId: 'pdf', file: 'forms.md' }, 0, run)).content).toBe('FORM-HELP')
+    expect(await registry.execute(SKILL_LOOKUP_TOOL, { skillId: 'pdf', file: '../x' }, 0, run)).toContain('not found')
+    expect(await registry.execute(SKILL_LOOKUP_TOOL, { file: 'forms.md' }, 0, run)).toContain('file needs skillId')
+  } finally { endAgentRun(run) }
+})

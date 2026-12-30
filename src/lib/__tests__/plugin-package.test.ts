@@ -151,4 +151,15 @@ describe('comandos e agentes do plugin', () => {
     expect(parseAgentMarkdown('rv', 'Instruções')).toEqual({ agent: { name: 'rv', instructions: 'Instruções' } })
     expect(parseAgentMarkdown('rv', '---\nname: a\n---\n')).toEqual({ skipped: 'vazio' })
   })
+
+  it('lista só arquivos de texto de apoio, pequenos, dentro da pasta da skill', () => {
+    const entry = (path: string, size: number) => ({ path, type: 'blob', size })
+    const plan = planFromTree([
+      entry('s/a/SKILL.md', 10), entry('s/a/references/guia.md', 500), entry('s/a/scripts/run.py', 300), entry('s/a/logo.png', 900),
+      entry('s/a/grande.md', 70_000), entry('s/a/.oculto.md', 5), entry('s/a/vazio.md', 0), entry('s/b/SKILL.md', 10), entry('s/b/outro.md', 9),
+    ], '', ['s/a'])
+    expect(plan.skills[0].files.map(file => file.path)).toEqual(['s/a/references/guia.md', 's/a/scripts/run.py'])
+    const many = planFromTree([entry('s/a/SKILL.md', 1), ...Array.from({ length: 30 }, (_, i) => entry(`s/a/r${String(i).padStart(2, '0')}.md`, 100))], '', ['s/a'])
+    expect(many.skills[0].files).toHaveLength(12)
+  })
 })

@@ -6,7 +6,7 @@ import { connectExternalServer, disconnectExternalServer } from '../api/mcp/exte
 import { useSkillStore } from './skillStore'
 import { useMCPStore } from './mcpStore'
 import { useAgentProfileStore } from './agentProfileStore'
-import { ACTIVE_SKILL_TEXT_LIMIT, parseSkillMarkdown } from '../lib/skills'
+import { ACTIVE_SKILL_TEXT_LIMIT, cleanSkillFiles, parseSkillMarkdown, type SkillFile } from '../lib/skills'
 import { isRecord } from '../types/json-guards'
 import {
   parseAgentMarkdown, parseCommandMarkdown, parseMarketplace, parseMcpServers, parseRepoInput, planFromTree, pluginKey, pluginServerId, skillDescription,
@@ -158,6 +158,21 @@ export const usePluginLibraryStore = create<State>()(persist((set, get) => {
       }
       if (wanted.length > 0 && files.length === 0) throw new Error('Não foi possível baixar as skills do plugin. Verifique a conexão e tente de novo.')
 
+      // Arquivos de apoio (referências, modelos, scripts em texto). Se algum falhar, a skill entra sem ele.
+      const support = new Map<string, SkillFile[]>()
+      let supportFailed = 0
+      const supportJobs = wanted.filter(skill => files.some(file => file.path === skill.path)).flatMap(skill => skill.files.map(file => ({ skill: skill.path, file })))
+      for (let start = 0; start < supportJobs.length; start += 6) {
+        const batch = await Promise.all(supportJobs.slice(start, start + 6).map(async job => {
+          try { return { skill: job.skill, path: job.file.path, content: await githubFile(source, job.file.path) } } catch { return null }
+        }))
+        for (const item of batch) {
+          if (!item) { supportFailed += 1; continue }
+          const dir = item.skill.slice(0, item.skill.lastIndexOf('/') + 1)
+          support.set(item.skill, [...(support.get(item.skill) ?? []), { path: item.path.slice(dir.length), content: item.content }])
+        }
+      }
+
       const commandFiles = await downloadAll(source, inspection.plan.commands.slice(0, MAX_COMMANDS))
       const agentFiles = await downloadAll(source, inspection.plan.agents.slice(0, MAX_AGENTS))
       let commandsIgnored = Math.max(0, inspection.plan.commands.length - MAX_COMMANDS)
@@ -175,7 +190,7 @@ export const usePluginLibraryStore = create<State>()(persist((set, get) => {
       for (const file of files) {
         try {
           const parsed = parseSkillMarkdown(file.markdown, file.path.split('/').slice(-2, -1)[0] ?? file.path)
-          const id = useSkillStore.getState().importLocal(`plugin:${key}/${file.path}`, parsed.name, parsed.instructions, skillDescription(file.markdown))
+          const id = useSkillStore.getState().importLocal(`plugin:${key}/${file.path}`, parsed.name, parsed.instructions, skillDescription(file.markdown), cleanSkillFiles(support.get(file.path)))
           skillIds.push(id)
           // Como no Claude, a skill nova já vem ativa, desde que caiba no limite de texto das skills ativas.
           if (budget + parsed.instructions.length <= ACTIVE_SKILL_TEXT_LIMIT) { useSkillStore.getState().setEnabled(id, true); budget += parsed.instructions.length; enabled += 1 }
@@ -220,7 +235,7 @@ export const usePluginLibraryStore = create<State>()(persist((set, get) => {
       ]
       return {
         skills: skillIds.length, skillsEnabled: enabled, skillsFailed: failed, servers: serverIds.length, commands: commands.length, agents: agentIds.length,
-        message: `${listing.name} instalado: ${parts.join(', ').replace(/, ([^,]*)$/, ' e $1')}.${connectError ? ` O servidor MCP não conectou: ${connectError}` : ''}`,
+        message: `${listing.name} instalado: ${parts.join(', ').replace(/, ([^,]*)$/, ' e $1')}.${supportFailed ? ` ${supportFailed} arquivo${supportFailed === 1 ? '' : 's'} de apoio não ${supportFailed === 1 ? 'baixou' : 'baixaram'}.` : ''}${connectError ? ` O servidor MCP não conectou: ${connectError}` : ''}`,
       }
     },
 

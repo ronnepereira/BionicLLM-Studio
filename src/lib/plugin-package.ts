@@ -102,8 +102,14 @@ export function parseMarketplace(raw: unknown, origin: MarketplaceOrigin): Marke
 }
 
 export interface TreeEntry { path: string; type: string; size?: number }
+export const SUPPORT_FILE_LIMIT = 12
+export const SUPPORT_FILE_CHARS = 60_000
+export const SUPPORT_TOTAL_CHARS = 200_000
+const SUPPORT_EXT = /\.(md|markdown|txt|json|ya?ml|csv|tsv|xml|html?|css|py|js|mjs|ts|sh|ps1|sql|toml|ini)$/i
+
+export interface SupportFile { path: string; size: number }
 export interface PluginPlan {
-  skills: { name: string; path: string }[]
+  skills: { name: string; path: string; files: SupportFile[] }[]
   commands: { name: string; path: string }[]
   agents: { name: string; path: string }[]
   hasHooks: boolean
@@ -120,7 +126,18 @@ export function planFromTree(tree: TreeEntry[], base: string, skillDirs: string[
   const skills: PluginPlan['skills'] = []
   const addSkill = (dir: string) => {
     const path = `${dir}/SKILL.md`
-    if (files.has(path) && !skills.some(skill => skill.path === path)) skills.push({ name: basename(dir), path })
+    if (!files.has(path) || skills.some(skill => skill.path === path)) return
+    // Arquivos de apoio: só texto, só dentro da pasta da skill, com limites de tamanho e quantidade.
+    const support: SupportFile[] = []
+    let total = 0
+    for (const entry of tree.filter(item => item.type === 'blob' && item.path.startsWith(`${dir}/`)).sort((a, b) => a.path.localeCompare(b.path))) {
+      const inside = entry.path.slice(dir.length + 1)
+      const size = entry.size ?? 0
+      if (inside === 'SKILL.md' || !SUPPORT_EXT.test(inside) || inside.split('/').some(part => part.startsWith('.'))) continue
+      if (size <= 0 || size > SUPPORT_FILE_CHARS || total + size > SUPPORT_TOTAL_CHARS || support.length >= SUPPORT_FILE_LIMIT) continue
+      support.push({ path: entry.path, size }); total += size
+    }
+    skills.push({ name: basename(dir), path, files: support })
   }
   for (const dir of skillDirs) addSkill(under(dir))
   for (const path of [...files].sort()) {
