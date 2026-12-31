@@ -10,9 +10,10 @@ import { backendCall, isTauri } from '../backend'
 import { APP_VERSION } from '../../lib/app-version'
 import { log } from '../../lib/logger'
 import { isRecord } from '../../types/json-guards'
+import { McpAuthRequired, getAccessToken } from './oauth'
 import { REQUEST_TIMEOUT_MS, formatToolResult, parseJsonRpcResponse, toolsFromResult } from './external-client'
 
-interface HttpReply { status: number; session_id: string | null; content_type: string; body: string }
+interface HttpReply { status: number; session_id: string | null; content_type: string; www_authenticate: string | null; body: string }
 
 /** A mensagem JSON-RPC com este `id`, vinda como JSON puro (um objeto ou lote) ou como eventos SSE. */
 export function pickRpcMessage(contentType: string, body: string, id: number): unknown {
@@ -33,7 +34,7 @@ export function pickRpcMessage(contentType: string, body: string, id: number): u
   return null
 }
 
-const authHelp = 'O servidor pediu login. Informe o token no cabeçalho Authorization (por exemplo "Bearer ..."). O login pelo navegador (OAuth) ainda não está disponível.'
+const hasStaticAuth = (config: MCPServerConfig) => Object.keys(config.headers ?? {}).some(key => key.toLowerCase() === 'authorization')
 
 export class MCPHttpClient {
   private requestId = 0
@@ -44,20 +45,33 @@ export class MCPHttpClient {
 
   constructor(config: MCPServerConfig) { this.config = config }
 
-  private async post(body: string, timeoutMs: number): Promise<HttpReply> {
-    if (!isTauri()) throw new Error('Servidores remotos só funcionam no aplicativo instalado.')
+  /** Cabeçalhos fixos do servidor + o token do login OAuth (se o servidor usa OAuth). */
+  private async headerList(forceRefresh = false): Promise<[string, string][]> {
     const headers = Object.entries(this.config.headers ?? {})
+    if (this.config.oauth && !hasStaticAuth(this.config)) {
+      const token = await getAccessToken(this.config.id, forceRefresh)
+      if (!token) throw new McpAuthRequired()
+      headers.push(['Authorization', `Bearer ${token}`])
+    }
     if (this.protocolVersion) headers.push(['MCP-Protocol-Version', this.protocolVersion])
+    return headers
+  }
+
+  private async post(body: string, timeoutMs: number, retried = false): Promise<HttpReply> {
+    if (!isTauri()) throw new Error('Servidores remotos só funcionam no aplicativo instalado.')
     const reply = await backendCall<HttpReply>('studio_mcp_http_request', {
-      method: 'POST', url: this.config.url, headers, sessionId: this.sessionId, body, timeoutSecs: Math.ceil(timeoutMs / 1000),
+      method: 'POST', url: this.config.url, headers: await this.headerList(retried), sessionId: this.sessionId, body, timeoutSecs: Math.ceil(timeoutMs / 1000),
     })
     if (!isRecord(reply) || typeof reply.status !== 'number') throw new Error('Resposta inválida do servidor.')
+    // Token vencido ou revogado: uma renovação e uma nova tentativa antes de pedir login.
+    if (reply.status === 401 && this.config.oauth && !hasStaticAuth(this.config) && !retried) return this.post(body, timeoutMs, true)
     if (reply.session_id) this.sessionId = reply.session_id
     return reply
   }
 
   private fail(reply: HttpReply): Error {
-    if (reply.status === 401 || reply.status === 403) return new Error(authHelp)
+    if (reply.status === 401 && !hasStaticAuth(this.config)) return new McpAuthRequired(reply.www_authenticate)
+    if (reply.status === 401 || reply.status === 403) return new Error('O servidor recusou o acesso. Confira o token informado.')
     if (reply.status === 404 && this.sessionId) return new Error('A sessão com o servidor expirou. Desconecte e conecte de novo.')
     return new Error(`O servidor respondeu ${reply.status}.`)
   }
@@ -86,6 +100,7 @@ export class MCPHttpClient {
     } catch (err) {
       this.connected = false
       await this.closeSession()
+      if (err instanceof McpAuthRequired) throw err
       const reason = err instanceof Error ? err.message : String(err)
       throw new Error(`Failed to connect to MCP server "${this.config.name}": ${reason}`)
     }
@@ -109,7 +124,7 @@ export class MCPHttpClient {
     if (!session || !isTauri()) return
     try {
       await backendCall('studio_mcp_http_request', {
-        method: 'DELETE', url: this.config.url, headers: Object.entries(this.config.headers ?? {}), sessionId: session, body: '', timeoutSecs: 10,
+        method: 'DELETE', url: this.config.url, headers: await this.headerList().catch(() => [] as [string, string][]), sessionId: session, body: '', timeoutSecs: 10,
       })
     } catch (err) { log.warn(`[MCP:${this.config.name}] could not end the remote session`, { err: String(err) }) }
   }
