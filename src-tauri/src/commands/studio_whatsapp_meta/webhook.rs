@@ -199,6 +199,7 @@ mod tests {
                 chats: vec!["5511999999999@s.whatsapp.net".into()],
                 agent_id: "profile".into(),
                 auto_reply: false,
+                all_chats: false,
             };
             let path = dir.join("journal.json");
             saved.save(&path).unwrap();

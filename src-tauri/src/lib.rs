@@ -833,6 +833,8 @@ pub fn run() {
             #[cfg(desktop)]
             commands::studio_telegram::runtime::studio_telegram_stop,
             #[cfg(desktop)]
+            commands::studio_telegram::runtime::studio_telegram_set_auto,
+            #[cfg(desktop)]
             commands::studio_telegram::runtime::studio_telegram_poll,
             #[cfg(desktop)]
             commands::studio_telegram::runtime::studio_telegram_finish,
@@ -859,6 +861,8 @@ pub fn run() {
             #[cfg(desktop)]
             commands::studio_whatsapp::studio_whatsapp_stop,
             #[cfg(desktop)]
+            commands::studio_whatsapp::studio_whatsapp_set_auto,
+            #[cfg(desktop)]
             commands::studio_whatsapp::studio_whatsapp_poll,
             #[cfg(desktop)]
             commands::studio_whatsapp::studio_whatsapp_finish,
@@ -880,6 +884,8 @@ pub fn run() {
             commands::studio_whatsapp_meta::studio_whatsapp_meta_start,
             #[cfg(desktop)]
             commands::studio_whatsapp_meta::studio_whatsapp_meta_stop,
+            #[cfg(desktop)]
+            commands::studio_whatsapp_meta::studio_whatsapp_meta_set_auto,
             #[cfg(desktop)]
             commands::studio_whatsapp_meta::studio_whatsapp_meta_poll,
             #[cfg(desktop)]

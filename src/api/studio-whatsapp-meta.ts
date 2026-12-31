@@ -21,6 +21,7 @@ export const saveMetaSettings = (settings: MetaSettings) => call<void>('studio_w
 export const metaRuntime = () => call<MetaView>('studio_whatsapp_meta_runtime')
 export const startMeta = (config: MessageConfig<string>) => call<string>('studio_whatsapp_meta_start', { config })
 export const stopMeta = () => call<void>('studio_whatsapp_meta_stop')
+export const setMetaAuto = (autoReply: boolean) => call<void>('studio_whatsapp_meta_set_auto', { autoReply })
 export const pollMeta = (sessionId: string) => call<MessageDelivery<string> | null>('studio_whatsapp_meta_poll', { sessionId })
 export const finishMeta = (sessionId: string, deliveryId: string, reply: string | null, conversationId: string | null) => call<void>('studio_whatsapp_meta_finish', { sessionId, deliveryId, reply, conversationId })
 export const sendMeta = (sessionId: string, deliveryId: string) => call<void>('studio_whatsapp_meta_send', { sessionId, deliveryId })

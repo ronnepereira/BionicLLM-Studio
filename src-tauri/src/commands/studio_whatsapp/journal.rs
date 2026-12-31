@@ -32,10 +32,17 @@ pub struct Config {
     pub chats: Vec<String>,
     pub agent_id: String,
     pub auto_reply: bool,
+    /// Responde qualquer conversa válida (inclusive grupos no WhatsApp Web), sem lista de permissão.
+    #[serde(default)]
+    pub all_chats: bool,
 }
 impl Config {
+    /// A conversa está autorizada: a lista, ou qualquer conversa válida quando `all_chats` está ligado.
+    pub fn allows(&self, chat: &str) -> bool {
+        valid_chat(chat) && (self.all_chats || self.chats.iter().any(|allowed| allowed == chat))
+    }
     pub fn validate(&self) -> Result<(), String> {
-        if self.chats.is_empty()
+        if (self.chats.is_empty() && !self.all_chats)
             || self.chats.len() > 50
             || self.chats.iter().any(|chat| !valid_chat(chat))
             || self.agent_id.is_empty()
@@ -45,7 +52,7 @@ impl Config {
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
         {
-            Err("Selecione um agente e de 1 a 50 chats válidos para o WhatsApp.".into())
+            Err("Selecione um agente e de 1 a 50 chats válidos para o WhatsApp (ou ative responder qualquer conversa).".into())
         } else {
             Ok(())
         }
@@ -150,8 +157,7 @@ impl Journal {
         ) else {
             return Ok(false);
         };
-        if !valid_chat(chat)
-            || !self.config.chats.iter().any(|allowed| allowed == chat)
+        if !self.config.allows(chat)
             || date < since
             || date > now() + 60
             || id.is_empty()
@@ -202,7 +208,7 @@ impl Journal {
             .iter_mut()
             .find(|row| row.id == id && row.status == "draft")
             .ok_or("Rascunho do WhatsApp indisponível.")?;
-        if row.account != self.account || !self.config.chats.contains(&row.chat_id) {
+        if row.account != self.account || !self.config.allows(&row.chat_id) {
             return Err("Esta resposta não está autorizada para a conta/chat atual.".into());
         }
         let reply = row
@@ -231,6 +237,7 @@ mod tests {
                 chats: vec!["5511999999999@s.whatsapp.net".into()],
                 agent_id: "profile".into(),
                 auto_reply: false,
+                all_chats: false,
             },
             ..Journal::default()
         }
@@ -295,5 +302,27 @@ mod tests {
             .iter()
             .all(|row| row.status == "interrupted"));
         assert!(journal.incoming(&message("ID21"), 0).unwrap());
+    }
+    #[test]
+    fn any_chat_mode_accepts_unlisted_valid_chats_and_groups_but_never_invalid_ones() {
+        let mut journal = journal();
+        journal.config.all_chats = true;
+        journal.config.chats.clear();
+        assert!(journal.config.validate().is_ok());
+        let mut event = message("ID1");
+        event["chat_id"] = json!("5511777777777@s.whatsapp.net");
+        assert!(journal.incoming(&event, 0).unwrap());
+        event = message("ID2");
+        event["chat_id"] = json!("120363123456789012@g.us");
+        assert!(journal.incoming(&event, 0).unwrap());
+        event = message("ID3");
+        event["chat_id"] = json!("status@broadcast");
+        assert!(!journal.incoming(&event, 0).unwrap());
+        journal.history[0].status = "draft".into();
+        journal.history[0].reply = Some("Oi".into());
+        let id = journal.history[0].id.clone();
+        assert!(journal.prepare_send(&id).is_ok());
+        journal.config.all_chats = false;
+        assert!(journal.config.validate().is_err());
     }
 }

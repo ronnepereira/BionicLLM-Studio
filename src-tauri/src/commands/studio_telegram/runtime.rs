@@ -8,12 +8,14 @@ use tokio_util::sync::CancellationToken;
 
 #[derive(Clone, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct Config { pub chats: Vec<i64>, pub agent_id: String, pub auto_reply: bool }
+pub struct Config { pub chats: Vec<i64>, pub agent_id: String, pub auto_reply: bool, #[serde(default)] pub all_chats: bool }
 impl Config {
+    /// A conversa está na lista, ou qualquer conversa quando `all_chats` está ligado.
+    fn allows(&self, chat: i64) -> bool { self.all_chats || self.chats.contains(&chat) }
     fn validate(&self) -> Result<(), String> {
-        if self.chats.is_empty() || self.chats.len() > 50 || self.chats.iter().any(|id| *id == 0 || id.unsigned_abs() > 4_503_599_627_370_495)
+        if (self.chats.is_empty() && !self.all_chats) || self.chats.len() > 50 || self.chats.iter().any(|id| *id == 0 || id.unsigned_abs() > 4_503_599_627_370_495)
             || self.agent_id.is_empty() || self.agent_id.len() > 80 || !self.agent_id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-') {
-            return Err("Selecione um agente e informe de 1 a 50 IDs numéricos de chats permitidos.".into());
+            return Err("Selecione um agente e informe de 1 a 50 IDs numéricos de chats permitidos (ou ative responder qualquer conversa).".into());
         }
         Ok(())
     }
@@ -143,7 +145,7 @@ fn claim(saved: &mut Saved, updates: &Value, started_at: i64) -> Result<Option<D
         let message = &update["message"];
         let chat = message["chat"]["id"].as_i64();
         let text = message["text"].as_str();
-        let accepted = chat.is_some_and(|chat| saved.config.chats.contains(&chat))
+        let accepted = chat.is_some_and(|chat| saved.config.allows(chat))
             && matches!(message["chat"]["type"].as_str(), Some("private" | "group" | "supergroup"))
             && message["from"]["is_bot"] == false
             && message["date"].as_i64().is_some_and(|date| date >= started_at)
@@ -177,6 +179,17 @@ fn reset_idle_offset(saved: &mut Saved, at: i64) -> bool {
         saved.last_update_at = at;
         true
     } else { false }
+}
+
+/// Liga ou desliga o envio automático com o receptor ativo, sem parar nem reconfigurar.
+#[tauri::command]
+pub async fn studio_telegram_set_auto(app: tauri::AppHandle, window: tauri::WebviewWindow, auto_reply: bool) -> Result<(), String> {
+    check_main(&window)?;
+    let _lock = OPERATION.lock().await;
+    if SESSION.lock().await.is_none() { return Err("Ative o receptor antes de usar o interruptor de resposta automática.".into()); }
+    let mut saved = load(&app)?;
+    saved.config.auto_reply = auto_reply;
+    save(&app, &saved)
 }
 
 #[tauri::command]
@@ -236,7 +249,7 @@ fn finish_delivery(saved: &mut Saved, id: &str, reply: Option<String>, conversat
 
 fn prepare_send(saved: &mut Saved, id: &str) -> Result<Value, String> {
     let row = saved.history.iter_mut().find(|row| row.id == id).ok_or("Resposta não encontrada.")?;
-    if row.status != "draft" || row.bot_id != saved.bot_id || !saved.config.chats.contains(&row.chat_id) { return Err("Esta resposta não está autorizada para envio.".into()); }
+    if row.status != "draft" || row.bot_id != saved.bot_id || !saved.config.allows(row.chat_id) { return Err("Esta resposta não está autorizada para envio.".into()); }
     let reply = row.reply.as_ref().filter(|reply| !reply.trim().is_empty() && reply.encode_utf16().count() <= 4000).ok_or("A resposta está vazia ou excede o limite permitido.")?;
     // Telegram has no idempotency key: uncertainty is durable BEFORE touching the network.
     row.status = "uncertain".into();
@@ -296,16 +309,35 @@ pub async fn studio_telegram_delete_delivery(app: tauri::AppHandle, window: taur
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn saved() -> Saved { Saved { bot_id: 42, config: Config { chats: vec![123, -100456], agent_id: "agent-1".into(), auto_reply: false }, ..Saved::default() } }
+    fn saved() -> Saved { Saved { bot_id: 42, config: Config { chats: vec![123, -100456], agent_id: "agent-1".into(), auto_reply: false, all_chats: false }, ..Saved::default() } }
     fn update(id: i64, chat: i64, date: i64, bot: bool) -> Value {
         json!({"update_id":id,"message":{"message_id":id+1,"chat":{"id":chat,"type": if chat < 0 { "supergroup" } else { "private" }},"date":date,"from":{"is_bot":bot},"text":"Olá"}})
     }
     #[test]
     fn config_requires_an_explicit_agent_and_closed_chat_list() {
         assert!(saved().config.validate().is_ok());
-        for config in [Config::default(), Config { chats: vec![0], agent_id: "agent".into(), auto_reply: true }, Config { chats: vec![123], agent_id: "../agent".into(), auto_reply: false }] {
+        for config in [Config::default(), Config { chats: vec![0], agent_id: "agent".into(), auto_reply: true, all_chats: false }, Config { chats: vec![123], agent_id: "../agent".into(), auto_reply: false, all_chats: false }] {
             assert!(config.validate().is_err());
         }
+    }
+    #[test]
+    fn any_chat_mode_accepts_unlisted_chats_but_still_only_new_human_text() {
+        let mut saved = saved();
+        saved.config.all_chats = true;
+        saved.config.chats.clear();
+        assert!(saved.config.validate().is_ok());
+        let updates = json!([update(1, 999, 101, false), update(2, 999, 99, false), update(3, 999, 101, true), update(4, -100777, 101, false)]);
+        let first = claim(&mut saved, &updates, 100).unwrap().unwrap();
+        assert_eq!((first.update_id, first.chat_id), (1, 999));
+        let second = claim(&mut saved, &updates, 100).unwrap().unwrap();
+        assert_eq!((second.update_id, second.chat_id), (4, -100777));
+        assert!(claim(&mut saved, &updates, 100).unwrap().is_none());
+        saved.history[0].status = "draft".into();
+        saved.history[0].reply = Some("Oi".into());
+        let id = saved.history[0].id.clone();
+        assert!(prepare_send(&mut saved, &id).is_ok());
+        saved.config.all_chats = false;
+        assert!(saved.config.validate().is_err());
     }
     #[test]
     fn claims_only_new_allowed_human_text_and_never_replays_claimed_work() {

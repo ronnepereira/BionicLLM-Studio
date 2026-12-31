@@ -324,6 +324,7 @@ pub async fn studio_whatsapp_meta_start(
         .chats
         .iter()
         .any(|chat| !chat.ends_with("@s.whatsapp.net"))
+        || (config.all_chats && config.chats.len() > 50)
     {
         return Err("O WhatsApp oficial desta integração aceita somente números individuais completos, sem grupos.".into());
     }
@@ -406,6 +407,23 @@ pub async fn studio_whatsapp_meta_start(
     let id = rt.id.clone();
     *active = Some(rt);
     Ok(id)
+}
+/// Liga ou desliga o envio automático com o receptor ativo, sem parar nem reconfigurar.
+#[tauri::command]
+pub async fn studio_whatsapp_meta_set_auto(
+    window: tauri::WebviewWindow,
+    auto_reply: bool,
+) -> Result<(), String> {
+    check(&window)?;
+    let rt = CURRENT
+        .lock()
+        .await
+        .clone()
+        .filter(|rt| !rt.cancel.is_cancelled())
+        .ok_or("Ative o receptor antes de usar o interruptor de resposta automática.")?;
+    let mut state = rt.state.lock().await;
+    state.saved.journal.config.auto_reply = auto_reply;
+    state.saved.save(&rt.path)
 }
 #[tauri::command]
 pub async fn studio_whatsapp_meta_stop(window: tauri::WebviewWindow) -> Result<(), String> {
