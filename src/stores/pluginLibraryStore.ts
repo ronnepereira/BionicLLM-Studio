@@ -3,6 +3,8 @@ import { persist } from 'zustand/middleware'
 import { safeJSONStorage } from '../lib/storage-quota'
 import { githubFile, githubJson, githubTree } from '../api/plugin-github'
 import { connectExternalServer, disconnectExternalServer } from '../api/mcp/external-session'
+import type { MCPServerConfig } from '../api/mcp/types'
+import { McpAuthRequired, signIn, signOut } from '../api/mcp/oauth'
 import { useSkillStore } from './skillStore'
 import { useMCPStore } from './mcpStore'
 import { useAgentProfileStore } from './agentProfileStore'
@@ -209,15 +211,24 @@ export const usePluginLibraryStore = create<State>()(persist((set, get) => {
       let connectError = ''
       for (const server of runnable) {
         const id = pluginServerId(`${listing.name}-${marketplaceId.split('/')[0]}`, server.name)
-        const config = server.url
-          ? { id, name: `${listing.name} · ${server.name}`, command: '', args: [], url: server.url, headers: fillHeaders(server.headers ?? {}, envValues[server.name] ?? {}), enabled: true }
+        const headers = server.url ? fillHeaders(server.headers ?? {}, envValues[server.name] ?? {}) : {}
+        const hasAuthorization = Object.keys(headers).some(key => key.toLowerCase() === 'authorization')
+        const config: MCPServerConfig = server.url
+          ? { id, name: `${listing.name} · ${server.name}`, command: '', args: [], url: server.url, headers, ...(hasAuthorization ? {} : { oauth: {} }), enabled: true }
           : {
             id, name: `${listing.name} · ${server.name}`, command: server.command as string,
             args: server.args, env: { ...server.env, ...(envValues[server.name] ?? {}) }, enabled: true, initializeTimeoutMs: 10 * 60 * 1000,
           }
         useMCPStore.getState().addServer(config)
         serverIds.push(id)
-        try { await connectExternalServer(config) } catch (error) { connectError = error instanceof Error ? error.message : String(error) }
+        try {
+          try { await connectExternalServer(config) } catch (error) {
+            // O servidor pede login: a pessoa acabou de clicar em Instalar, então abrimos o navegador agora.
+            if (!(error instanceof McpAuthRequired) || !config.oauth) throw error
+            await signIn(config, error.wwwAuthenticate)
+            await connectExternalServer(config)
+          }
+        } catch (error) { connectError = error instanceof Error ? error.message : String(error) }
       }
 
       const entry: InstalledPlugin = {
@@ -255,6 +266,7 @@ export const usePluginLibraryStore = create<State>()(persist((set, get) => {
       }
       for (const id of plugin.serverIds) {
         try { await disconnectExternalServer(id) } catch { /* já estava desconectado */ }
+        await signOut(id)
         useMCPStore.getState().removeServer(id)
       }
       const skills = useSkillStore.getState()

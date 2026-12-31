@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## [4.0.36] - 2026-12-30
+
+- Login OAuth para servidores MCP remotos. Na lista de servidores aparece o botao "Entrar": o app descobre o servidor de login, se registra sozinho como cliente, abre o navegador (PKCE) e recebe o retorno no proprio computador (127.0.0.1). O token fica no cofre do sistema (Windows/macOS), nunca em texto puro, e e renovado automaticamente; "Sair" apaga o login. Plugins da Biblioteca com servidor remoto abrem o login logo ao instalar.
+- Se o servidor nao permite registro automatico, informe o Client ID dele no formulario (registre os retornos http://127.0.0.1:17872, 17873 e 17874 em /callback). Um token fixo no cabecalho continua funcionando e tem prioridade sobre o login.
+- Seguranca: etapas do login so em https (http apenas se o servidor MCP tambem for local), sem redirecionamento, respostas com limite de tamanho, estado e PKCE conferidos, segredos nunca vao para o historico.
+
 ## [4.0.35] - 2026-12-29
 
 - Servidores MCP remotos (HTTP): o app agora conecta a servidores MCP pela internet, sem instalar nada no PC. Em Configuracoes > Servidores MCP, escolha "Remoto (URL)", informe o endereco (https://...) e, se precisar, o token de acesso (enviado como Authorization: Bearer). Plugins da Biblioteca que trazem servidor remoto (por exemplo com url no .mcp.json) agora instalam e conectam; se o cabecalho tiver uma variavel como ${TOKEN}, a janela pede o valor antes de instalar.

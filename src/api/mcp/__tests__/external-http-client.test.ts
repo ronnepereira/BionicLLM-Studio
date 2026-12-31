@@ -52,7 +52,7 @@ describe('MCPHttpClient', () => {
   it('explica o 401 e não deixa o servidor "conectado"', async () => {
     h.handler = () => ({ status: 401, session_id: null, content_type: '', body: '' })
     const client = new MCPHttpClient(config)
-    await expect(client.connect()).rejects.toThrow(/Authorization/)
+    await expect(client.connect()).rejects.toThrow(/recusou o acesso/)
     expect(client.isConnected()).toBe(false)
   })
 

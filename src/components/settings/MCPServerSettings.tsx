@@ -1,11 +1,12 @@
 import { useUiText } from "../../lib/ui-text"
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { v4 as uuid } from 'uuid'
-import { Plus, Trash2, Power, PowerOff, Pencil } from 'lucide-react'
+import { Plus, Trash2, Power, PowerOff, Pencil, LogIn, LogOut } from 'lucide-react'
 import { useMCPStore } from '../../stores/mcpStore'
 import { connectExternalServer, disconnectExternalServer } from '../../api/mcp/external-session'
 import type { MCPServerConfig } from '../../api/mcp/types'
 import { isRemoteUrl } from '../../lib/plugin-package'
+import { McpAuthRequired, hasLogin, signIn, signOut } from '../../api/mcp/oauth'
 
 export function MCPServerSettings() {
   const uiText = useUiText()
@@ -23,6 +24,16 @@ export function MCPServerSettings() {
   const [formRemote, setFormRemote] = useState(false)
   const [formUrl, setFormUrl] = useState('')
   const [formToken, setFormToken] = useState('')
+  const [formClientId, setFormClientId] = useState('')
+  const [loggedIn, setLoggedIn] = useState<Record<string, boolean>>({})
+  const [needsLogin, setNeedsLogin] = useState<Record<string, boolean>>({})
+
+  // Quais servidores remotos já têm login guardado no cofre.
+  useEffect(() => {
+    let alive = true
+    void Promise.all(servers.filter(item => item.url && item.oauth).map(async item => [item.id, await hasLogin(item.id)] as const)).then(list => { if (alive) setLoggedIn(Object.fromEntries(list)) })
+    return () => { alive = false }
+  }, [servers])
 
   const closeForm = () => {
     setFormName('')
@@ -31,6 +42,7 @@ export function MCPServerSettings() {
     setFormRemote(false)
     setFormUrl('')
     setFormToken('')
+    setFormClientId('')
     setEditingId(null)
     setShowAddForm(false)
   }
@@ -53,6 +65,7 @@ export function MCPServerSettings() {
     setFormRemote(Boolean(server.url))
     setFormUrl(server.url ?? '')
     setFormToken('')
+    setFormClientId(server.oauth?.clientId ?? '')
     setError(null)
     setShowAddForm(true)
   }
@@ -64,17 +77,21 @@ export function MCPServerSettings() {
     if (!canSave) return
     const old = editingId ? servers.find(item => item.id === editingId) : undefined
     const token = formToken.trim().replace(/^Bearer\s+/i, '')
+    const keptHeaders = old?.url ? old.headers : undefined
+    const staticAuth = Boolean(token) || Object.keys(keptHeaders ?? {}).some(key => key.toLowerCase() === 'authorization')
     const felder: Partial<MCPServerConfig> = formRemote
       ? {
         name: formName.trim(), command: '', args: [], url: formUrl.trim(),
         // Sem token novo, a edição mantém os cabeçalhos que já existiam.
         headers: token ? { Authorization: `Bearer ${token}` } : (old?.url ? old.headers : undefined),
+        // Sem token no cabeçalho, o servidor pode usar login OAuth (botão Entrar na lista).
+        oauth: staticAuth ? undefined : (formClientId.trim() ? { clientId: formClientId.trim() } : {}),
       }
       : {
         name: formName.trim(),
         command: formCommand.trim(),
         args: formArgs.trim() ? formArgs.trim().split(' ') : [],
-        url: undefined, headers: undefined,
+        url: undefined, headers: undefined, oauth: undefined,
       }
     if (editingId) {
       // Ein laufender Server traegt noch den alten Befehl. Ihn stehen zu
@@ -93,6 +110,26 @@ export function MCPServerSettings() {
     setError(null)
     try {
       await connectExternalServer(server)
+      setNeedsLogin(prev => ({ ...prev, [server.id]: false }))
+    } catch (err) {
+      if (err instanceof McpAuthRequired) setNeedsLogin(prev => ({ ...prev, [server.id]: true }))
+      setError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setConnecting(null)
+    }
+  }
+
+  /** Abre o navegador para o login e conecta em seguida. Só roda por clique. */
+  const handleSignIn = async (server: MCPServerConfig) => {
+    setConnecting(server.id)
+    setError(null)
+    try {
+      const target = server.oauth ? server : { ...server, oauth: {} }
+      if (!server.oauth) updateServer(server.id, { oauth: {} })
+      await signIn(target)
+      setLoggedIn(prev => ({ ...prev, [server.id]: true }))
+      setNeedsLogin(prev => ({ ...prev, [server.id]: false }))
+      await connectExternalServer(target)
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
     } finally {
@@ -100,8 +137,15 @@ export function MCPServerSettings() {
     }
   }
 
+  const handleSignOut = async (server: MCPServerConfig) => {
+    if (connectedServers.includes(server.id)) await disconnectExternalServer(server.id)
+    await signOut(server.id)
+    setLoggedIn(prev => ({ ...prev, [server.id]: false }))
+  }
+
   const handleRemove = async (id: string) => {
     await disconnectExternalServer(id)
+    await signOut(id)
     removeServer(id)
   }
 
@@ -142,6 +186,19 @@ export function MCPServerSettings() {
               {isConnected && tools.length > 0 && (
                 <span className="text-[0.55rem] text-green-400 font-medium">
                   {tools.length}{uiText(" tools")}</span>
+              )}
+
+              {/* Login OAuth (servidores remotos sem token fixo) */}
+              {server.url && !Object.keys(server.headers ?? {}).some(key => key.toLowerCase() === 'authorization') && (
+                loggedIn[server.id] ? (
+                  <button onClick={() => void handleSignOut(server)} disabled={isLoading} className="p-1 rounded text-gray-500 hover:text-amber-400 hover:bg-amber-500/10 transition-colors" title="Sair (esquecer o login deste servidor)" aria-label={`Sair de ${server.name}`}>
+                    <LogOut size={12} />
+                  </button>
+                ) : (
+                  <button onClick={() => void handleSignIn(server)} disabled={isLoading} className={`px-1.5 py-0.5 rounded text-[0.55rem] flex items-center gap-1 transition-colors ${needsLogin[server.id] ? 'bg-blue-500/20 text-blue-300 hover:bg-blue-500/30' : 'text-gray-500 hover:text-blue-300 hover:bg-blue-500/10'}`} title="Entrar: abre o navegador para fazer login neste servidor" aria-label={`Entrar em ${server.name}`}>
+                    <LogIn size={11} />Entrar
+                  </button>
+                )
               )}
 
               {/* Connect/Disconnect */}
@@ -233,7 +290,14 @@ export function MCPServerSettings() {
               aria-label="Token de acesso"
               className="w-full px-2 py-1 rounded bg-white/5 border border-white/10 text-[0.65rem] text-gray-300 placeholder-gray-600 font-mono focus:border-white/20 outline-none"
             />
-            <p className="text-[0.55rem] text-gray-500">O token é enviado como Authorization: Bearer. O login pelo navegador (OAuth) ainda não está disponível.</p>
+            <input
+              value={formClientId}
+              onChange={(e) => setFormClientId(e.target.value)}
+              placeholder="Client ID do login (só se o servidor não registrar sozinho)"
+              aria-label="Client ID do login OAuth"
+              className="w-full px-2 py-1 rounded bg-white/5 border border-white/10 text-[0.65rem] text-gray-300 placeholder-gray-600 font-mono focus:border-white/20 outline-none"
+            />
+            <p className="text-[0.55rem] text-gray-500">Com token: ele é enviado como Authorization: Bearer. Sem token: use o botão Entrar na lista para fazer login pelo navegador (OAuth). Se o servidor exigir Client ID, registre os retornos http://127.0.0.1:17872, 17873 e 17874 em /callback.</p>
           </>) : (<>
             <input
               value={formCommand}
