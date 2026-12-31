@@ -3012,7 +3012,7 @@ dependencies = [
 
 [[package]]
 name = "locally-uncensored"
-version = "4.0.35"
+version = "4.0.36"
 dependencies = [
  "axum",
  "base64 0.22.1",

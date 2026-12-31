@@ -131,6 +131,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '4.0.36',
+    headline: 'Sign in to remote MCP servers',
+    lines: [
+      { title: 'Browser login (OAuth)', detail: 'Remote MCP servers that ask for a login now have a Sign in button. The app registers itself, opens your browser and keeps the token in the system vault.' },
+      { title: 'Automatic renewal', detail: 'Tokens are renewed on their own. Sign out forgets the login. Plugins with remote servers open the login right after installing.' },
+    ],
+  },
+  {
     version: '4.0.35',
     headline: 'Remote MCP servers over HTTP',
     lines: [

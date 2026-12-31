@@ -90,6 +90,8 @@ export interface MCPServerConfig {
   url?: string
   /** Cabeçalhos enviados ao servidor remoto, por exemplo `Authorization: Bearer ...`. */
   headers?: Record<string, string>
+  /** Login OAuth: o token fica no cofre do sistema. `clientId` só quando o servidor não permite registro automático. */
+  oauth?: { clientId?: string }
   enabled: boolean
 }
 
