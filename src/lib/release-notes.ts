@@ -131,6 +131,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '4.0.37',
+    headline: 'AI replies to any chat, with a quick switch',
+    lines: [
+      { title: 'Reply to any conversation', detail: 'Telegram, WhatsApp and official WhatsApp can now answer every new text message, groups included, without a chat list. It is off by default and asks you to confirm. Official WhatsApp covers individual numbers only.' },
+      { title: 'Quick on/off switch', detail: 'While a connector is running, the Automatic reply switch turns AI sending on or off instantly without stopping reception. Off keeps replies as drafts for you to review.' },
+    ],
+  },
+  {
     version: '4.0.36',
     headline: 'Sign in to remote MCP servers',
     lines: [

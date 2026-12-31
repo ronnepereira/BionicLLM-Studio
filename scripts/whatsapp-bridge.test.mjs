@@ -68,3 +68,17 @@ test('Stop invalidates delayed receive/send commands even after a new receiver s
   receiver.pause(2)
   assert.equal(receiver.payload({ chat_id: chat, text: 'Nova resposta', session_id: 'new' }).text, 'Nova resposta')
 })
+
+test('any-chat mode accepts unlisted valid chats and groups, never invalid JIDs, and stops cleanly', () => {
+  const receiver = new ReceiverGate()
+  const incoming = (jid, id = 'ID1') => ({ key: { remoteJid: jid, fromMe: false, id }, messageTimestamp: 200, message: { conversation: 'Olá' } })
+  receiver.start({ chats: [], all_chats: true, since: 100, generation: 1, session_id: 's1' })
+  assert.equal(receiver.event(incoming('5511777777777@s.whatsapp.net'), 'notify')?.chat_id, '5511777777777@s.whatsapp.net')
+  assert.equal(receiver.event(incoming('120363123456789012@g.us', 'ID2'), 'notify')?.chat_id, '120363123456789012@g.us')
+  assert.equal(receiver.event(incoming('status@broadcast', 'ID3'), 'notify'), null)
+  assert.equal(receiver.payload({ session_id: 's1', chat_id: '5511777777777@s.whatsapp.net', text: 'Oi' }).text, 'Oi')
+  assert.throws(() => receiver.payload({ session_id: 's1', chat_id: 'status@broadcast', text: 'Oi' }))
+  receiver.stop()
+  assert.equal(receiver.event(incoming('5511777777777@s.whatsapp.net', 'ID4'), 'notify'), null)
+  assert.throws(() => new ReceiverGate().start({ chats: [], since: 100, generation: 1, session_id: 's2' }))
+})

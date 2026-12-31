@@ -5,7 +5,7 @@ const fake = vi.hoisted(() => ({
   native: true, start: vi.fn(), stop: vi.fn(), poll: vi.fn(), finish: vi.fn(), send: vi.fn(), discard: vi.fn(), deleteDelivery: vi.fn(), runtime: vi.fn(), agent: vi.fn(), validate: vi.fn(),
   listener: undefined as undefined | ((state: { profiles: { id: string; model: string; instructions: string }[] }) => void),
 }))
-vi.mock('../../api/studio-telegram', () => ({ telegramAvailable: () => fake.native, startTelegram: fake.start, stopTelegram: fake.stop, pollTelegram: fake.poll, finishTelegram: fake.finish, sendTelegram: fake.send, discardTelegram: fake.discard, deleteTelegramDelivery: fake.deleteDelivery, telegramRuntime: fake.runtime }))
+vi.mock('../../api/studio-telegram', () => ({ telegramAvailable: () => fake.native, startTelegram: fake.start, stopTelegram: fake.stop, pollTelegram: fake.poll, finishTelegram: fake.finish, sendTelegram: fake.send, discardTelegram: fake.discard, deleteTelegramDelivery: fake.deleteDelivery, telegramRuntime: fake.runtime, setTelegramAuto: vi.fn() }))
 vi.mock('../../api/agents/message-agent', () => ({ runMessagingAgent: fake.agent, validateMessagingModel: fake.validate }))
 vi.mock('../chatStore', () => ({ useChatStore: { persist: { hasHydrated: () => true } } }))
 vi.mock('../skillStore', () => ({ useSkillStore: { getState: () => ({ skills: [] }) } }))

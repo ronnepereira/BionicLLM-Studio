@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## [4.0.37] - 2026-12-31
+
+- Telegram, WhatsApp e WhatsApp oficial: nova opcao "Responder qualquer conversa, inclusive grupos". Com ela ligada, a lista de chats e ignorada e a IA atende qualquer conversa nova de texto que chegar (no WhatsApp oficial, so numeros individuais: a API da Meta nao tem grupos). O app pede confirmacao antes de ativar e a opcao fica desligada por padrao.
+- Interruptor rapido: com o receptor ligado, o campo "Resposta automatica" liga e desliga o envio pela IA na hora, sem parar de receber. Desligado, as respostas ficam como rascunho para voce revisar e enviar.
+
 ## [4.0.36] - 2026-12-30
 
 - Login OAuth para servidores MCP remotos. Na lista de servidores aparece o botao "Entrar": o app descobre o servidor de login, se registra sozinho como cliente, abre o navegador (PKCE) e recebe o retorno no proprio computador (127.0.0.1). O token fica no cofre do sistema (Windows/macOS), nunca em texto puro, e e renovado automaticamente; "Sair" apaga o login. Plugins da Biblioteca com servidor remoto abrem o login logo ao instalar.

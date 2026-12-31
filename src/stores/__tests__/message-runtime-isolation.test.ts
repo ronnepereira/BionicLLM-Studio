@@ -11,7 +11,7 @@ it('keeps receiver ownership and Stop independent between Telegram and WhatsApp'
     let rejectPoll: ((error: Error) => void) | undefined
     const stop = vi.fn(async () => { rejectPoll?.(new Error('stopped')) })
     return { available: () => true, runtime: async () => ({ active: true, saved: { config: { chats: ['chat'], agent_id: 'agent', auto_reply: false }, history: [] } }),
-      start: async () => crypto.randomUUID(), stop,
+      start: async () => crypto.randomUUID(), stop, setAuto: vi.fn(async () => {}),
       poll: () => new Promise<null>((_resolve, reject) => { rejectPoll = reject }), finish: vi.fn(), send: vi.fn(), discard: vi.fn() }
   }
   const tgApi = adapter(), waApi = adapter()

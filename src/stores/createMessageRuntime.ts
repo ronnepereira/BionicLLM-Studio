@@ -11,6 +11,7 @@ interface MessageApi<Id> {
   runtime: () => Promise<MessageView<Id>>
   start: (config: MessageConfig<Id>) => Promise<string>
   stop: () => Promise<void>
+  setAuto: (autoReply: boolean) => Promise<void>
   poll: (sessionId: string) => Promise<MessageDelivery<Id> | null>
   finish: (sessionId: string, id: string, reply: string | null, conversationId: string | null) => Promise<void>
   send: (sessionId: string, id: string) => Promise<void>
@@ -25,6 +26,8 @@ export interface MessageRuntimeState<Id> {
   refresh: () => Promise<void>
   start: (config: MessageConfig<Id>, agent: StudioAgentProfile) => Promise<void>
   stop: () => Promise<void>
+  /** Liga ou desliga o envio automático com o receptor ativo (sem parar). */
+  setAutoReply: (autoReply: boolean) => Promise<void>
   send: (id: string) => Promise<void>
   discard: (id: string) => Promise<void>
   deleteDelivery: (id: string) => Promise<void>
@@ -82,6 +85,12 @@ export function createMessageRuntime<Id extends string | number>(channel: Messag
         await get().refresh()
         if (!work) set({ phase: 'idle' })
       } catch { set({ phase: 'error', error: 'Não foi possível confirmar a parada do receptor. Nenhum novo envio será iniciado.' }) }
+    },
+    setAutoReply: async autoReply => {
+      if (!work?.id || work.controller.signal.aborted) return
+      set({ error: '' })
+      try { await api.setAuto(autoReply); await get().refresh() }
+      catch (error) { set({ error: error instanceof Error ? error.message : String(error) }) }
     },
     send: async id => {
       if (!work?.id || work.controller.signal.aborted || manualSend) return

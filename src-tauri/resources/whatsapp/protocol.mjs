@@ -27,15 +27,16 @@ export class ReceiverGate {
   since = 0
   active = false
   start(value) {
-    if (!Array.isArray(value.chats) || !value.chats.length || value.chats.length > 50 || !value.chats.every(validChat)
+    const all = value.all_chats === true
+    if (!Array.isArray(value.chats) || (!value.chats.length && !all) || value.chats.length > 50 || !value.chats.every(validChat)
       || !Number.isSafeInteger(value.since) || !Number.isSafeInteger(value.generation) || value.generation <= this.generation
       || typeof value.session_id !== 'string' || !value.session_id) throw new Error('Invalid receiver')
-    this.allowed = new Set(value.chats); this.since = value.since; this.generation = value.generation; this.session = value.session_id; this.active = true
+    this.allowed = all ? { has: validChat } : new Set(value.chats); this.since = value.since; this.generation = value.generation; this.session = value.session_id; this.active = true
   }
   pause(generation) {
     if (Number.isSafeInteger(generation) && generation >= this.generation) { this.generation = generation; this.stop() }
   }
-  stop() { this.active = false; this.allowed.clear(); this.session = '' }
+  stop() { this.active = false; this.allowed = new Set(); this.session = '' }
   event(message, type) { return this.active ? textEvent(message, type, this.allowed, this.since) : null }
   payload(command) {
     if (command.session_id !== this.session) throw new Error('Stale receiver')

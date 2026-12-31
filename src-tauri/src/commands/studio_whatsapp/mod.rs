@@ -511,7 +511,7 @@ pub async fn studio_whatsapp_start(
             inflight: None,
         });
     }
-    if let Err(error)=bridge.rpc(json!({"command":"receive","chats":config.chats,"since":since,"generation":generation,"session_id":id})).await{let _=bridge.stop().await;return Err(error)}
+    if let Err(error)=bridge.rpc(json!({"command":"receive","chats":config.chats,"all_chats":config.all_chats,"since":since,"generation":generation,"session_id":id})).await{let _=bridge.stop().await;return Err(error)}
     if bridge
         .state
         .lock()
@@ -523,6 +523,21 @@ pub async fn studio_whatsapp_start(
         return Err("A ativação do receptor foi interrompida.".into());
     }
     Ok(id)
+}
+/// Liga ou desliga o envio automático com o receptor ativo, sem parar nem reconfigurar.
+#[tauri::command]
+pub async fn studio_whatsapp_set_auto(
+    window: tauri::WebviewWindow,
+    auto_reply: bool,
+) -> Result<(), String> {
+    check(&window)?;
+    let bridge = current().await?;
+    let mut state = bridge.state.lock().await;
+    if state.session.is_none() {
+        return Err("Ative o receptor antes de usar o interruptor de resposta automática.".into());
+    }
+    state.saved.config.auto_reply = auto_reply;
+    state.saved.save(&bridge.path)
 }
 #[tauri::command]
 pub async fn studio_whatsapp_stop(window: tauri::WebviewWindow) -> Result<(), String> {
@@ -777,6 +792,7 @@ lines.on('close',()=>process.exit(0));
             chats: vec!["5511999999999@s.whatsapp.net".into()],
             agent_id: "profile".into(),
             auto_reply: false,
+            all_chats: false,
         };
         saved.incoming(&json!({"chat_id":"5511999999999@s.whatsapp.net","remote_id":"TESTID","text":"Olá","timestamp":now()}),0).unwrap();
         saved.history[0].status = "draft".into();

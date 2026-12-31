@@ -26,20 +26,24 @@ export function MessageRuntimePanel<Id extends string | number>({ configured, ch
   const [chats, setChats] = useState<string | null>(null)
   const [agentId, setAgentId] = useState<string | null>(null)
   const [autoReply, setAutoReply] = useState<boolean | null>(null)
+  const [allChats, setAllChats] = useState<boolean | null>(null)
   const [error, setError] = useState('')
   const [pending, setPending] = useState('')
   const selected = agentId ?? runtime.view?.saved.config.agent_id ?? ''
   const allowed = chats ?? runtime.view?.saved.config.chats.join('\n') ?? ''
-  const automatic = autoReply ?? runtime.view?.saved.config.auto_reply ?? false
+  const everyChat = allChats ?? runtime.view?.saved.config.all_chats ?? false
   const profile = profiles.find(profile => profile.id === selected)
   const running = !['idle', 'error'].includes(runtime.phase) || !!runtime.view?.active
+  // Com o receptor ligado o interruptor vale na hora e reflete o que está salvo; parado, é só a escolha para a próxima ativação.
+  const automatic = running ? (runtime.view?.saved.config.auto_reply ?? false) : (autoReply ?? runtime.view?.saved.config.auto_reply ?? false)
   const button = 'lu-control lu-control--outline inline-flex items-center gap-2 disabled:opacity-50'
   const field = 'w-full rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-lu-panel px-3 py-2 text-sm disabled:opacity-50'
   const start = async () => {
     setError('')
     try {
       if (!profile) throw new Error(text('Choose an agent with a specific text model.'))
-      await runtime.start({ chats: parseChats(allowed), agent_id: profile.id, auto_reply: automatic }, profile)
+      if (everyChat && !window.confirm(text('Responder qualquer conversa: qualquer pessoa ou grupo que escrever para este canal poderá receber uma resposta da IA, inclusive em grupos. Isso pode gerar muitas respostas e uso do modelo. Continuar?'))) return
+      await runtime.start({ chats: everyChat ? [] : parseChats(allowed), agent_id: profile.id, auto_reply: automatic, ...(everyChat ? { all_chats: true } : {}) }, profile)
     } catch (error) { setError(error instanceof Error ? error.message : String(error)) }
   }
   const action = async (id: string, send: boolean) => {
@@ -68,14 +72,17 @@ export function MessageRuntimePanel<Id extends string | number>({ configured, ch
     <p className="text-xs text-gray-500">{text(sourceHelp)}</p>
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="block text-sm">{text('Assigned agent')}<select aria-label={text('Assigned agent')} className={`${field} mt-1`} value={selected} disabled={!desktop || running} onChange={event => setAgentId(event.target.value)}><option value="">{text('Choose an agent')}</option>{selected && !profile && <option value={selected}>{text('Agent unavailable')}</option>}{profiles.map(profile => <option key={profile.id} value={profile.id} disabled={!profile.model}>{profile.name}{!profile.model ? ` · ${text('Select a model first')}` : ''}</option>)}</select></label>
-      <label className="block text-sm">{text('Allowed chat IDs')}<textarea aria-label={text('Allowed chat IDs')} className={`${field} mt-1 min-h-20`} value={allowed} disabled={!desktop || running} maxLength={900} placeholder={text(inputHelp)} onChange={event => setChats(event.target.value)} /></label>
+      <label className="block text-sm">{text('Allowed chat IDs')}<textarea aria-label={text('Allowed chat IDs')} className={`${field} mt-1 min-h-20`} value={allowed} disabled={!desktop || running || everyChat} maxLength={900} placeholder={text(inputHelp)} onChange={event => setChats(event.target.value)} /></label>
     </div>
     <p className="text-xs text-gray-500">{text(contactsHelp ?? 'For groups, this authorizes messages from every member of the listed group. Find the chat ID with a bot or tool you trust. This app does not discover contacts or read other accounts.')}</p>
-    <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1 accent-blue-500" checked={automatic} disabled={!desktop || running} onChange={event => setAutoReply(event.target.checked)} /><span>{text('Send agent replies automatically to allowed chats')}</span></label>
+    <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1 accent-blue-500" checked={everyChat} disabled={!desktop || running} onChange={event => setAllChats(event.target.checked)} /><span>{text('Responder qualquer conversa, inclusive grupos (ignora a lista de chats)')}</span></label>
+    {everyChat && <p role="note" className="text-xs text-amber-600 dark:text-amber-400">{text('Atenção: com isto ligado, qualquer pessoa ou grupo que escrever para este canal pode receber resposta da IA. Para grupos, a IA responde a todas as mensagens de texto.')}</p>}
+    <label className="flex items-start gap-2 text-sm"><input type="checkbox" role="switch" className="mt-1 accent-blue-500" checked={automatic} disabled={!desktop || runtime.phase === 'stopping'} onChange={event => running ? void runtime.setAutoReply(event.target.checked) : setAutoReply(event.target.checked)} /><span>{text(everyChat ? 'Enviar as respostas do agente automaticamente para qualquer conversa' : 'Send agent replies automatically to allowed chats')}</span></label>
+    {running && <p className="text-xs text-gray-500">{text('Interruptor ao vivo: desligar mantém o receptor recebendo, mas as respostas ficam como rascunho até você enviar. Ligar vale para as próximas mensagens.')}</p>}
     <p className="text-xs text-gray-500">{automatic ? text('Automatic sending is selected. Activating the receiver authorizes replies in these chats without asking for each message.') : text('Review mode: the agent prepares drafts. Nothing is sent until you click Send reply.')}</p>
     <p className="text-xs text-gray-500">{text('Messages go to the model configured in the selected agent, including an external provider if selected. Active skills apply to each reply. Each message has its own conversation; computer tools are unavailable.')}</p>
     <div className="flex flex-wrap gap-2">
-      <button type="button" className={button} disabled={!desktop || !configured || running || !profile?.model || !allowed.trim()} onClick={() => void start()}><Play size={14} />{text('Activate receiver')}</button>
+      <button type="button" className={button} disabled={!desktop || !configured || running || !profile?.model || (!allowed.trim() && !everyChat)} onClick={() => void start()}><Play size={14} />{text('Activate receiver')}</button>
       <button type="button" className={button} disabled={!desktop || !running} onClick={() => void runtime.stop()}><Square size={14} />{text('Stop receiver')}</button>
       <button type="button" className={button} onClick={() => useUIStore.getState().setView('agents')}>{text('Manage agents')}</button>
     </div>

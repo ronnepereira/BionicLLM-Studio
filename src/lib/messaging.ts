@@ -2,7 +2,8 @@ import { appendAgentInstructions, type StudioAgentProfile } from './agent-profil
 import { appendSkillInstructions, type StudioSkill, type SkillPromptBudget } from './skills'
 export type MessageChannel = 'Telegram' | 'WhatsApp' | 'WhatsApp oficial'
 export type MessageStatus = 'received' | 'processing' | 'draft' | 'sent' | 'failed' | 'interrupted' | 'skipped' | 'uncertain'
-export interface MessageConfig<Id> { chats: Id[]; agent_id: string; auto_reply: boolean }
+/** `all_chats`: responde qualquer conversa (inclusive grupos), sem lista de permissão. Ausente = só a lista. */
+export interface MessageConfig<Id> { chats: Id[]; agent_id: string; auto_reply: boolean; all_chats?: boolean }
 export interface MessageDelivery<Id> {
   id: string; chat_id: Id; text: string; received_at: number; status: MessageStatus
   reply: string | null; conversation_id: string | null
