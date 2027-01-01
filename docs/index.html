@@ -1,17 +1,85 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BionicLLM Studio — Estúdio de IA local-first com agentes, modelos locais e criação multimídia</title>
-<meta name="description" content="BionicLLM Studio: estúdio desktop de IA local-first. Chat, código, agentes com ferramentas MCP, modelos locais (Ollama, GGUF, llama.cpp), geração de imagens, vídeo e música. Privado, open source (AGPL), Windows.">
-<meta name="keywords" content="IA local, LLM privado, app desktop de IA, Ollama, GGUF, llama.cpp, MCP, agentes de IA, modelos sem censura, computer use, geração de imagens, geração de vídeo, BionicLLM Studio">
-<meta property="og:title" content="BionicLLM Studio — IA local-first com agentes e criação multimídia">
-<meta property="og:description" content="Chat, código, agentes MCP, modelos locais (Ollama, GGUF) e geração de imagens, vídeo e música. Tudo na sua máquina. Open source (AGPL).">
+<title>BionicLLM Studio — Local-First AI Desktop Studio: Agents, Local LLMs (Ollama, GGUF), MCP Tools, Image &amp; Video Generation</title>
+<meta name="description" content="BionicLLM Studio is a free, open-source local-first AI desktop studio. Chat with local LLMs (Ollama, llama.cpp, LM Studio, GGUF) or cloud APIs, run AI agents with MCP tools, write code with human-in-the-loop review, and generate images, video and music. Private, self-hosted, Windows. Built with Tauri 2 and Rust.">
+<meta name="keywords" content="BionicLLM Studio, local AI, local LLM, private AI, AI desktop app, AI agents, agent harness, MCP tools, Model Context Protocol, Ollama, llama.cpp, LM Studio, GGUF models, uncensored models, computer use, AI chat, AI code assistant, image generation, video generation, music generation, Tauri, Rust, open source, AGPL, self-hosted AI, offline AI, Windows AI app">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="Ronne Pereira">
+<link rel="canonical" href="https://ronnepereira.github.io/BionicLLM-Studio/">
+<link rel="alternate" hreflang="en" href="https://ronnepereira.github.io/BionicLLM-Studio/">
+<link rel="alternate" hreflang="pt-BR" href="https://ronnepereira.github.io/BionicLLM-Studio/pt.html">
+<link rel="alternate" hreflang="x-default" href="https://ronnepereira.github.io/BionicLLM-Studio/">
+
+<meta property="og:site_name" content="BionicLLM Studio">
+<meta property="og:title" content="BionicLLM Studio — Local-First AI Desktop Studio with Agents">
+<meta property="og:description" content="Chat, code, AI agents with MCP tools, local models (Ollama, GGUF, llama.cpp) and image, video & music generation. Private, offline-capable, open source (AGPL). Windows.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://ronnepereira.github.io/BionicLLM-Studio/social-preview.png">
+<meta property="og:url" content="https://ronnepereira.github.io/BionicLLM-Studio/">
+<meta property="og:image" content="https://raw.githubusercontent.com/ronnepereira/BionicLLM-Studio/main/docs/screenshots/image_6ba72ad9.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="pt_BR">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://github.com/ronnepereira/BionicLLM-Studio">
+<meta name="twitter:title" content="BionicLLM Studio — Local-First AI Desktop Studio">
+<meta name="twitter:description" content="AI agents, local LLMs (Ollama, GGUF), MCP tools, image & video generation. Private and open source.">
+<meta name="twitter:image" content="https://raw.githubusercontent.com/ronnepereira/BionicLLM-Studio/main/docs/screenshots/image_6ba72ad9.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "BionicLLM Studio",
+  "alternateName": "BionicLLM-Studio",
+  "description": "Local-first AI desktop studio: chat with local or cloud LLMs, run AI agents with MCP tools, code assistance with human-in-the-loop review, and image, video and music generation. Open source, AGPL-3.0.",
+  "url": "https://ronnepereira.github.io/BionicLLM-Studio/",
+  "downloadUrl": "https://github.com/ronnepereira/BionicLLM-Studio/releases/latest",
+  "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+  "operatingSystem": "Windows 10, Windows 11",
+  "applicationCategory": "DeveloperApplication",
+  "applicationSubCategory": "AI Studio, Local LLM Client, AI Agent Platform",
+  "softwareVersion": "4.0.37",
+  "installUrl": "https://github.com/ronnepereira/BionicLLM-Studio/releases/latest",
+  "programmingModel": "client-side",
+  "inLanguage": "en",
+  "author": {
+    "@type": "Person",
+    "name": "Ronne Pereira"
+  },
+  "codeRepository": "https://github.com/ronnepereira/BionicLLM-Studio",
+  "releaseNotes": "https://github.com/ronnepereira/BionicLLM-Studio/releases",
+  "keywords": "local AI, LLM, AI agents, MCP, Ollama, GGUF, llama.cpp, image generation, video generation, computer use",
+  "featureList": [
+    "Local LLM chat (Ollama, llama.cpp, LM Studio, GGUF)",
+    "Cloud LLM providers (OpenAI-compatible)",
+    "AI agents with deterministic harness and approvals",
+    "Model Context Protocol (MCP) local and remote servers",
+    "Code writing and review with diffs",
+    "Image generation and editing (ComfyUI)",
+    "Video and music generation",
+    "Voice input and transcription (faster-whisper)",
+    "Computer use with vision loops",
+    "Offline capable after model download"
+  ],
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "BionicLLM Studio",
+  "url": "https://ronnepereira.github.io/BionicLLM-Studio/"
+}
+</script>
+
 <style>
   :root{--bg:#0b0f17;--card:#121826;--fg:#e8edf5;--mut:#9aa7bb;--acc:#4f8cff;--acc2:#7c5cff;--line:#1e2738}
   *{margin:0;padding:0;box-sizing:border-box}
@@ -19,7 +87,8 @@
   .wrap{max-width:960px;margin:0 auto;padding:0 20px}
   header{padding:64px 0 40px;text-align:center;background:radial-gradient(ellipse at top,#16203a 0%,var(--bg) 70%)}
   h1{font-size:2.6rem;line-height:1.15;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
-  .tag{color:var(--mut);font-size:1.15rem;max-width:640px;margin:16px auto 0}
+  .tag{color:var(--mut);font-size:1.15rem;max-width:680px;margin:16px auto 0}
+  .hero{width:100%;max-width:960px;border-radius:12px;border:1px solid var(--line);margin:24px auto 0;display:block}
   .cta{display:inline-block;margin:28px 8px 0;padding:14px 28px;border-radius:10px;background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff;text-decoration:none;font-weight:600}
   .cta.ghost{background:transparent;border:1px solid var(--line);color:var(--fg)}
   .badges{margin-top:14px}
@@ -42,56 +111,56 @@
 <body>
 <header class="wrap">
   <h1>BionicLLM Studio</h1>
-  <p class="tag">Estúdio desktop de IA <strong>local-first</strong>: chat, código, agentes com ferramentas MCP, modelos locais (Ollama, GGUF, llama.cpp) e geração de imagens, vídeo e música. Tudo na sua máquina, open source.</p>
+  <p class="tag"><strong>Local-first AI desktop studio</strong> built with Tauri 2 and Rust: chat with local LLMs (Ollama, GGUF, llama.cpp, LM Studio) or cloud APIs, run AI agents with MCP tools, write code with human-in-the-loop review, and generate images, video and music — all on your own machine. Free and open source.</p>
+<img class="hero" src="https://raw.githubusercontent.com/ronnepereira/BionicLLM-Studio/main/docs/screenshots/image_6ba72ad9.jpg" alt="BionicLLM Studio banner" width="1280" height="768">
   <div>
-    <a class="cta" href="https://github.com/ronnepereira/BionicLLM-Studio/releases/latest">⬇ Baixar para Windows</a>
-    <a class="cta ghost" href="https://github.com/ronnepereira/BionicLLM-Studio">Ver no GitHub</a>
+    <a class="cta" href="https://github.com/ronnepereira/BionicLLM-Studio/releases/latest">⬇ Download for Windows</a>
+    <a class="cta ghost" href="https://github.com/ronnepereira/BionicLLM-Studio">View on GitHub</a>
   </div>
   <div class="badges">
-    <img src="https://img.shields.io/badge/License-AGPL--3.0-blue.svg" alt="Licença AGPL-3.0">
-    <img src="https://img.shields.io/github/v/release/ronnepereira/BionicLLM-Studio" alt="Release">
+    <img src="https://img.shields.io/badge/License-AGPL--3.0-blue.svg" alt="AGPL-3.0 License">
+    <img src="https://img.shields.io/github/v/release/ronnepereira/BionicLLM-Studio" alt="Latest release">
     <img src="https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white" alt="Tauri 2">
     <img src="https://img.shields.io/badge/Rust-edition_2021-orange?logo=rust&logoColor=white" alt="Rust">
   </div>
   <div class="lang">
-    <a href="https://ronnepereira.github.io/BionicLLM-Studio/">Português</a> ·
-    <a href="https://github.com/ronnepereira/BionicLLM-Studio/blob/main/README.md">English README</a>
+    🇺🇸 English · <a href="pt.html">Português (Brasil)</a>
   </div>
 </header>
 
 <section class="wrap">
-  <h2>Por que local-first?</h2>
+  <h2>Why local-first?</h2>
   <div class="grid">
-    <div class="card"><h3>🔒 Privado por padrão</h3><p>Conversas, arquivos e modelos ficam no seu computador. Nada vai para terceiros, a menos que você configure um provedor de nuvem.</p></div>
-    <div class="card"><h3>🧠 Modelos locais ou na nuvem</h3><p>Descarregue modelos GGUF direto no app, conecte Ollama ou LM Studio, ou use serviços OpenAI-compatible. Troque de modelo a qualquer momento.</p></div>
-    <div class="card"><h3>🤖 Agentes com harness determinístico</h3><p>Chamadas de ferramentas interceptadas, políticas de permissão, poda de contexto, novas tentativas e fallback entre provedores — com aprovação humana.</p></div>
-    <div class="card"><h3>🔌 Ferramentas MCP</h3><p>Model Context Protocol com servidores locais e remotos (HTTP, OAuth), plugins da Biblioteca e skills.</p></div>
-    <div class="card"><h3>🎨 Criação multimídia</h3><p>Gere e edite imagens, crie vídeos e música com ComfyUI e Remotion. Modos sem censura conforme o modelo.</p></div>
-    <div class="card"><h3>🖥️ Computer use</h3><p>Percepção de tela e execução de ações com proteção da janela de contexto para automações longas.</p></div>
+    <div class="card"><h3>🔒 Private by default</h3><p>Conversations, files and models stay on your computer. Nothing leaves your machine unless you configure a cloud provider.</p></div>
+    <div class="card"><h3>🖥 Local or cloud models</h3><p>Download GGUF models right in the app, connect Ollama or LM Studio, or use any OpenAI-compatible service. Switch models anytime, chat offline.</p></div>
+    <div class="card"><h3>🤖 Deterministic agent harness</h3><p>Tool calls intercepted, permission policies, context pruning, automatic retries and provider fallbacks — with human-in-the-loop approvals.</p></div>
+    <div class="card"><h3>🧩 MCP tools</h3><p>Model Context Protocol with local and remote servers (HTTP, OAuth), a plugin library and skills.</p></div>
+    <div class="card"><h3>🎨 Multimodal creation</h3><p>Generate and edit images, create videos and music with ComfyUI and Remotion. Uncensored modes depending on the model.</p></div>
+    <div class="card"><h3>🖱 Computer use</h3><p>Screen perception and action execution with context-window protection for longer automation runs.</p></div>
   </div>
 </section>
 
 <section class="wrap">
-  <h2>Telas do aplicativo</h2>
+  <h2>App screenshots</h2>
   <div class="shots">
-    <img class="shot" src="screenshot-main.png" alt="Tela principal: lista de conversas, resposta de exemplo e seletor de modelo">
-    <img class="shot" src="screenshot-create.png" alt="Tela Criar: ferramentas de imagem, vídeo e música">
+    <img class="shot" src="screenshot-main.png" alt="BionicLLM Studio main screen: conversation list, example reply and model selector">
+    <img class="shot" src="screenshot-create.png" alt="BionicLLM Studio Create screen: image, video and music tools">
   </div>
 </section>
 
 <section class="wrap">
-  <h2>Comece em minutos</h2>
+  <h2>Get started in minutes</h2>
   <div class="card">
-    <p><strong>1.</strong> Baixe o instalador <code>.msi</code> para Windows x64 (o app avisa quando há versão nova).</p>
-    <p style="margin-top:8px"><strong>2.</strong> Em <strong>Modelos → Obter novo</strong>, descarregue um modelo GGUF — ou conecte Ollama / LM Studio.</p>
-    <p style="margin-top:8px"><strong>3.</strong> Converse, execute agentes, escreva código e crie imagens e vídeos. Funciona offline depois do download.</p>
-    <p style="margin-top:12px"><a class="cta" href="https://github.com/ronnepereira/BionicLLM-Studio/releases/latest">⬇ Baixar BionicLLM Studio</a></p>
+    <p><strong>1.</strong> Download the <code>.msi</code> installer for Windows x64 (the app notifies you of new versions).</p>
+    <p style="margin-top:8px"><strong>2.</strong> In <strong>Models → Get new</strong>, download a GGUF model — or connect Ollama / LM Studio.</p>
+    <p style="margin-top:8px"><strong>3.</strong> Chat, run agents, write code and create images and videos. Works offline after the model download.</p>
+    <p style="margin-top:12px"><a class="cta" href="https://github.com/ronnepereira/BionicLLM-Studio/releases/latest">⬇ Download BionicLLM Studio</a></p>
   </div>
 </section>
 
 <footer>
-  <p>BionicLLM Studio · AGPL-3.0 · Feito com Tauri 2, Rust e Node.js</p>
-  <p><a href="https://github.com/ronnepereira/BionicLLM-Studio">GitHub</a> · <a href="https://github.com/ronnepereira/BionicLLM-Studio/releases">Releases</a> · <a href="https://github.com/ronnepereira/BionicLLM-Studio/issues">Issues</a> · <a href="https://github.com/ronnepereira/BionicLLM-Studio/blob/main/README.pt-BR.md">README PT-BR</a></p>
+  <p>BionicLLM Studio is AGPL-3.0 — built with Tauri 2, Rust and Node.js</p>
+  <p><a href="https://github.com/ronnepereira/BionicLLM-Studio">GitHub</a> · <a href="https://github.com/ronnepereira/BionicLLM-Studio/releases">Releases</a> · <a href="https://github.com/ronnepereira/BionicLLM-Studio/issues">Issues</a> · <a href="pt.html">Português</a></p>
 </footer>
 </body>
 </html>
