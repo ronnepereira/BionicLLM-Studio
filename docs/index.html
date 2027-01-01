@@ -20,7 +20,7 @@
 <meta property="og:url" content="https://ronnepereira.github.io/BionicLLM-Studio/">
 <meta property="og:image" content="https://raw.githubusercontent.com/ronnepereira/BionicLLM-Studio/main/docs/screenshots/image_6ba72ad9.jpg">
 <meta property="og:image:width" content="1280">
-<meta property="og:image:height" content="640">
+<meta property="og:image:height" content="768">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="pt_BR">
 <meta name="twitter:card" content="summary_large_image">
@@ -42,13 +42,9 @@
   "applicationCategory": "DeveloperApplication",
   "applicationSubCategory": "AI Studio, Local LLM Client, AI Agent Platform",
   "softwareVersion": "4.0.37",
-  "installUrl": "https://github.com/ronnepereira/BionicLLM-Studio/releases/latest",
   "programmingModel": "client-side",
   "inLanguage": "en",
-  "author": {
-    "@type": "Person",
-    "name": "Ronne Pereira"
-  },
+  "author": { "@type": "Person", "name": "Ronne Pereira" },
   "codeRepository": "https://github.com/ronnepereira/BionicLLM-Studio",
   "releaseNotes": "https://github.com/ronnepereira/BionicLLM-Studio/releases",
   "keywords": "local AI, LLM, AI agents, MCP, Ollama, GGUF, llama.cpp, image generation, video generation, computer use",
@@ -64,11 +60,7 @@
     "Computer use with vision loops",
     "Offline capable after model download"
   ],
-  "offers": {
-    "@type": "Offer",
-    "price": "0",
-    "priceCurrency": "USD"
-  }
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
 </script>
 <script type="application/ld+json">
@@ -81,86 +73,250 @@
 </script>
 
 <style>
-  :root{--bg:#0b0f17;--card:#121826;--fg:#e8edf5;--mut:#9aa7bb;--acc:#4f8cff;--acc2:#7c5cff;--line:#1e2738}
+  :root{
+    --bg:#05070d;--bg2:#0a0e1a;--card:rgba(18,24,38,.6);--fg:#e8edf5;--mut:#9aa7bb;
+    --acc:#4f8cff;--acc2:#7c5cff;--acc3:#00e5c3;--line:rgba(79,140,255,.18);
+  }
   *{margin:0;padding:0;box-sizing:border-box}
-  body{background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,Segoe UI,Roboto,sans-serif}
-  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
-  header{padding:64px 0 40px;text-align:center;background:radial-gradient(ellipse at top,#16203a 0%,var(--bg) 70%)}
-  h1{font-size:2.6rem;line-height:1.15;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
-  .tag{color:var(--mut);font-size:1.15rem;max-width:680px;margin:16px auto 0}
-  .hero{width:100%;max-width:960px;border-radius:12px;border:1px solid var(--line);margin:24px auto 0;display:block}
-  .cta{display:inline-block;margin:28px 8px 0;padding:14px 28px;border-radius:10px;background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff;text-decoration:none;font-weight:600}
-  .cta.ghost{background:transparent;border:1px solid var(--line);color:var(--fg)}
-  .badges{margin-top:14px}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+  ::selection{background:var(--acc2);color:#fff}
+
+  /* ---- background layers ---- */
+  #particles{position:fixed;inset:0;z-index:0;pointer-events:none}
+  .orb{position:fixed;border-radius:50%;filter:blur(90px);opacity:.35;z-index:0;pointer-events:none;animation:float 18s ease-in-out infinite alternate}
+  .orb1{width:520px;height:520px;background:#2b4bff;top:-160px;left:-120px}
+  .orb2{width:460px;height:460px;background:#7c5cff;top:30%;right:-160px;animation-delay:-6s}
+  .orb3{width:420px;height:420px;background:#00b3a0;bottom:-140px;left:30%;animation-delay:-12s;opacity:.22}
+  @keyframes float{from{transform:translate(0,0) scale(1)}to{transform:translate(60px,-50px) scale(1.15)}}
+
+  main,header,footer{position:relative;z-index:1}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+
+  /* ---- nav ---- */
+  nav{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;justify-content:space-between;
+      padding:14px 28px;background:rgba(5,7,13,.55);backdrop-filter:blur(14px);border-bottom:1px solid rgba(79,140,255,.1)}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.05rem;letter-spacing:.3px}
+  .logo .dot{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc3));box-shadow:0 0 14px var(--acc)}
+  nav .links a{color:var(--mut);text-decoration:none;margin-left:22px;font-size:.92rem;transition:color .2s}
+  nav .links a:hover{color:var(--fg)}
+
+  /* ---- hero ---- */
+  header{padding:150px 0 60px;text-align:center;background:radial-gradient(ellipse at 50% -10%,rgba(43,75,255,.16) 0%,transparent 60%)}
+  .eyebrow{display:inline-block;padding:6px 16px;border:1px solid var(--line);border-radius:999px;color:var(--acc3);
+           font-size:.82rem;letter-spacing:1.6px;text-transform:uppercase;background:rgba(0,229,195,.06)}
+  h1{font-size:clamp(2.4rem,6vw,4rem);line-height:1.08;margin-top:22px;font-weight:800;
+     background:linear-gradient(100deg,#7fb0ff 0%,#b39dff 45%,#5ff5dd 100%);
+     -webkit-background-clip:text;background-clip:text;color:transparent;
+     filter:drop-shadow(0 0 28px rgba(124,92,255,.35))}
+  .tag{color:var(--mut);font-size:1.15rem;max-width:720px;margin:20px auto 0}
+  .tag strong{color:var(--fg)}
+  .cta{display:inline-block;margin:30px 8px 0;padding:15px 32px;border-radius:12px;
+       background:linear-gradient(100deg,var(--acc),var(--acc2));color:#fff;text-decoration:none;font-weight:700;
+       box-shadow:0 0 0 rgba(79,140,255,.5);transition:transform .2s,box-shadow .3s;position:relative}
+  .cta:hover{transform:translateY(-2px);box-shadow:0 10px 40px rgba(79,140,255,.45)}
+  .cta.ghost{background:transparent;border:1px solid var(--line);color:var(--fg);box-shadow:none}
+  .cta.ghost:hover{border-color:var(--acc);box-shadow:0 0 24px rgba(79,140,255,.25)}
+  .badges{margin-top:20px}
   .badges img{height:22px;margin:0 3px}
-  section{padding:48px 0}
-  h2{font-size:1.6rem;margin-bottom:20px;text-align:center}
-  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
-  .card h3{font-size:1.05rem;margin-bottom:8px;color:var(--acc)}
+  .lang{margin-top:14px;font-size:.9rem;color:var(--mut)}
+  .lang a{color:var(--acc);text-decoration:none}
+
+  /* ---- hero image 3D ---- */
+  .hero-stage{perspective:1400px;margin:56px auto 0;max-width:980px}
+  .hero-img{width:100%;border-radius:16px;border:1px solid var(--line);display:block;
+           transform:rotateX(8deg);transition:transform .5s ease;
+           box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 60px rgba(79,140,255,.12)}
+  .hero-stage:hover .hero-img{transform:rotateX(0deg) scale(1.01)}
+
+  /* ---- sections ---- */
+  section{padding:72px 0}
+  h2{font-size:clamp(1.6rem,3.4vw,2.2rem);text-align:center;font-weight:800;margin-bottom:12px}
+  .sub{color:var(--mut);text-align:center;max-width:640px;margin:0 auto 40px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px;
+        backdrop-filter:blur(10px);transform-style:preserve-3d;transition:border-color .3s,box-shadow .3s;position:relative;overflow:hidden}
+  .card::before{content:"";position:absolute;inset:0;background:radial-gradient(600px circle at var(--mx,50%) var(--my,50%),rgba(79,140,255,.12),transparent 45%);opacity:0;transition:opacity .3s}
+  .card:hover::before{opacity:1}
+  .card:hover{border-color:rgba(79,140,255,.45);box-shadow:0 14px 44px rgba(0,0,0,.45)}
+  .card .ico{font-size:1.9rem;margin-bottom:12px;display:inline-block;filter:drop-shadow(0 0 12px rgba(79,140,255,.5))}
+  .card h3{font-size:1.08rem;margin-bottom:8px;background:linear-gradient(90deg,#9fc3ff,#c7b6ff);-webkit-background-clip:text;background-clip:text;color:transparent}
   .card p{color:var(--mut);font-size:.95rem}
-  .shot{width:100%;border-radius:12px;border:1px solid var(--line);margin-top:20px}
-  .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+
+  /* ---- shots ---- */
+  .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;perspective:1200px}
+  .shot-frame{border-radius:14px;border:1px solid var(--line);overflow:hidden;transform:rotateY(4deg);
+              transition:transform .5s;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+  .shot-frame:nth-child(2){transform:rotateY(-4deg)}
+  .shot-frame:hover{transform:rotateY(0) translateY(-4px)}
+  .shot-frame img{width:100%;display:block}
+
+  /* ---- steps ---- */
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;backdrop-filter:blur(10px)}
+  .step .num{display:inline-flex;width:34px;height:34px;border-radius:10px;align-items:center;justify-content:center;
+             background:linear-gradient(135deg,var(--acc),var(--acc2));font-weight:800;margin-bottom:12px}
   code{background:#0d1420;border:1px solid var(--line);padding:2px 8px;border-radius:6px;font-size:.9em}
-  footer{padding:40px 0;text-align:center;color:var(--mut);border-top:1px solid var(--line);font-size:.9rem}
-  footer a{color:var(--acc)}
-  .lang{margin-top:10px;font-size:.9rem}
-  .lang a{color:var(--acc);text-decoration:none;margin:0 6px}
+
+  /* ---- reveal ---- */
+  .reveal{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  footer{padding:48px 0;text-align:center;color:var(--mut);border-top:1px solid rgba(79,140,255,.1);font-size:.9rem}
+  footer a{color:var(--acc);text-decoration:none;margin:0 6px}
+
+  @media (prefers-reduced-motion:reduce){
+    .orb,.reveal{animation:none;transition:none;opacity:1;transform:none}
+  }
 </style>
 </head>
 <body>
-<header class="wrap">
-  <h1>BionicLLM Studio</h1>
-  <p class="tag"><strong>Local-first AI desktop studio</strong> built with Tauri 2 and Rust: chat with local LLMs (Ollama, GGUF, llama.cpp, LM Studio) or cloud APIs, run AI agents with MCP tools, write code with human-in-the-loop review, and generate images, video and music — all on your own machine. Free and open source.</p>
-<img class="hero" src="https://raw.githubusercontent.com/ronnepereira/BionicLLM-Studio/main/docs/screenshots/image_6ba72ad9.jpg" alt="BionicLLM Studio banner" width="1280" height="768">
-  <div>
-    <a class="cta" href="https://github.com/ronnepereira/BionicLLM-Studio/releases/latest">⬇ Download for Windows</a>
-    <a class="cta ghost" href="https://github.com/ronnepereira/BionicLLM-Studio">View on GitHub</a>
+<canvas id="particles" aria-hidden="true"></canvas>
+<div class="orb orb1" aria-hidden="true"></div>
+<div class="orb orb2" aria-hidden="true"></div>
+<div class="orb orb3" aria-hidden="true"></div>
+
+<nav>
+  <div class="logo"><span class="dot"></span>BionicLLM Studio</div>
+  <div class="links">
+    <a href="#features">Features</a>
+    <a href="#screens">Screens</a>
+    <a href="#start">Get started</a>
+    <a href="https://github.com/ronnepereira/BionicLLM-Studio">GitHub</a>
   </div>
-  <div class="badges">
-    <img src="https://img.shields.io/badge/License-AGPL--3.0-blue.svg" alt="AGPL-3.0 License">
-    <img src="https://img.shields.io/github/v/release/ronnepereira/BionicLLM-Studio" alt="Latest release">
-    <img src="https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white" alt="Tauri 2">
-    <img src="https://img.shields.io/badge/Rust-edition_2021-orange?logo=rust&logoColor=white" alt="Rust">
-  </div>
-  <div class="lang">
-    🇺🇸 English · <a href="pt.html">Português (Brasil)</a>
+</nav>
+
+<header>
+  <div class="wrap">
+    <span class="eyebrow">Local-first · Open source · AGPL-3.0</span>
+    <h1>Your AI studio.<br>Your machine.</h1>
+    <p class="tag"><strong>BionicLLM Studio</strong> is a local-first AI desktop studio built with <strong>Tauri 2</strong> and <strong>Rust</strong>: chat with local LLMs (Ollama, GGUF, llama.cpp, LM Studio) or cloud APIs, run AI agents with MCP tools, write code with human-in-the-loop review, and generate images, video and music — all offline-capable.</p>
+    <div>
+      <a class="cta" href="https://github.com/ronnepereira/BionicLLM-Studio/releases/latest">⬇ Download for Windows</a>
+      <a class="cta ghost" href="https://github.com/ronnepereira/BionicLLM-Studio">View on GitHub ★</a>
+    </div>
+    <div class="badges">
+      <img src="https://img.shields.io/badge/License-AGPL--3.0-blue.svg" alt="AGPL-3.0 License">
+      <img src="https://img.shields.io/github/v/release/ronnepereira/BionicLLM-Studio" alt="Latest release">
+      <img src="https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white" alt="Tauri 2">
+      <img src="https://img.shields.io/badge/Rust-edition_2021-orange?logo=rust&logoColor=white" alt="Rust">
+    </div>
+    <div class="lang">🇺🇸 English · <a href="pt.html">Português (Brasil)</a></div>
+    <div class="hero-stage">
+      <img class="hero-img" src="https://raw.githubusercontent.com/ronnepereira/BionicLLM-Studio/main/docs/screenshots/image_6ba72ad9.jpg" alt="BionicLLM Studio banner" width="1280" height="768">
+    </div>
   </div>
 </header>
 
-<section class="wrap">
-  <h2>Why local-first?</h2>
+<main>
+<section id="features" class="wrap">
+  <h2 class="reveal">Why local-first?</h2>
+  <p class="sub reveal">Everything runs on your hardware. Your conversations, files and models never leave your machine.</p>
   <div class="grid">
-    <div class="card"><h3>🔒 Private by default</h3><p>Conversations, files and models stay on your computer. Nothing leaves your machine unless you configure a cloud provider.</p></div>
-    <div class="card"><h3>🖥 Local or cloud models</h3><p>Download GGUF models right in the app, connect Ollama or LM Studio, or use any OpenAI-compatible service. Switch models anytime, chat offline.</p></div>
-    <div class="card"><h3>🤖 Deterministic agent harness</h3><p>Tool calls intercepted, permission policies, context pruning, automatic retries and provider fallbacks — with human-in-the-loop approvals.</p></div>
-    <div class="card"><h3>🧩 MCP tools</h3><p>Model Context Protocol with local and remote servers (HTTP, OAuth), a plugin library and skills.</p></div>
-    <div class="card"><h3>🎨 Multimodal creation</h3><p>Generate and edit images, create videos and music with ComfyUI and Remotion. Uncensored modes depending on the model.</p></div>
-    <div class="card"><h3>🖱 Computer use</h3><p>Screen perception and action execution with context-window protection for longer automation runs.</p></div>
+    <div class="card reveal tilt"><span class="ico">🔒</span><h3>Private by default</h3><p>Conversations, files and models stay on your computer. Nothing leaves your machine unless you configure a cloud provider.</p></div>
+    <div class="card reveal tilt"><span class="ico">🖥</span><h3>Local or cloud models</h3><p>Download GGUF models right in the app, connect Ollama or LM Studio, or use any OpenAI-compatible service. Switch models anytime, chat offline.</p></div>
+    <div class="card reveal tilt"><span class="ico">🤖</span><h3>Deterministic agent harness</h3><p>Tool calls intercepted, permission policies, context pruning, automatic retries and provider fallbacks — with human-in-the-loop approvals.</p></div>
+    <div class="card reveal tilt"><span class="ico">🧩</span><h3>MCP tools</h3><p>Model Context Protocol with local and remote servers (HTTP, OAuth), a plugin library and skills.</p></div>
+    <div class="card reveal tilt"><span class="ico">🎨</span><h3>Multimodal creation</h3><p>Generate and edit images, create videos and music with ComfyUI and Remotion. Uncensored modes depending on the model.</p></div>
+    <div class="card reveal tilt"><span class="ico">🖱</span><h3>Computer use</h3><p>Screen perception and action execution with context-window protection for longer automation runs.</p></div>
   </div>
 </section>
 
-<section class="wrap">
-  <h2>App screenshots</h2>
+<section id="screens" class="wrap">
+  <h2 class="reveal">Inside the app</h2>
+  <p class="sub reveal">Chat, code, agents, voice and multimodal creation — one native window.</p>
   <div class="shots">
-    <img class="shot" src="screenshot-main.png" alt="BionicLLM Studio main screen: conversation list, example reply and model selector">
-    <img class="shot" src="screenshot-create.png" alt="BionicLLM Studio Create screen: image, video and music tools">
+    <div class="shot-frame reveal"><img src="screenshot-main.png" alt="BionicLLM Studio main screen: conversation list, example reply and model selector" loading="lazy"></div>
+    <div class="shot-frame reveal"><img src="screenshot-create.png" alt="BionicLLM Studio Create screen: image, video and music tools" loading="lazy"></div>
   </div>
 </section>
 
-<section class="wrap">
-  <h2>Get started in minutes</h2>
-  <div class="card">
-    <p><strong>1.</strong> Download the <code>.msi</code> installer for Windows x64 (the app notifies you of new versions).</p>
-    <p style="margin-top:8px"><strong>2.</strong> In <strong>Models → Get new</strong>, download a GGUF model — or connect Ollama / LM Studio.</p>
-    <p style="margin-top:8px"><strong>3.</strong> Chat, run agents, write code and create images and videos. Works offline after the model download.</p>
-    <p style="margin-top:12px"><a class="cta" href="https://github.com/ronnepereira/BionicLLM-Studio/releases/latest">⬇ Download BionicLLM Studio</a></p>
+<section id="start" class="wrap">
+  <h2 class="reveal">Get started in minutes</h2>
+  <p class="sub reveal">No accounts, no servers, no telemetry by default.</p>
+  <div class="steps">
+    <div class="step reveal"><span class="num">1</span><p>Download the <code>.msi</code> installer for Windows x64. The app notifies you of new versions.</p></div>
+    <div class="step reveal"><span class="num">2</span><p>In <strong>Models → Get new</strong>, download a GGUF model — or connect Ollama / LM Studio.</p></div>
+    <div class="step reveal"><span class="num">3</span><p>Chat, run agents, write code and create images and videos. Works fully offline.</p></div>
   </div>
+  <div style="text-align:center"><a class="cta reveal" href="https://github.com/ronnepereira/BionicLLM-Studio/releases/latest">⬇ Download BionicLLM Studio</a></div>
 </section>
+</main>
 
 <footer>
   <p>BionicLLM Studio is AGPL-3.0 — built with Tauri 2, Rust and Node.js</p>
-  <p><a href="https://github.com/ronnepereira/BionicLLM-Studio">GitHub</a> · <a href="https://github.com/ronnepereira/BionicLLM-Studio/releases">Releases</a> · <a href="https://github.com/ronnepereira/BionicLLM-Studio/issues">Issues</a> · <a href="pt.html">Português</a></p>
+  <p>
+    <a href="https://github.com/ronnepereira/BionicLLM-Studio">GitHub</a> ·
+    <a href="https://github.com/ronnepereira/BionicLLM-Studio/releases">Releases</a> ·
+    <a href="https://github.com/ronnepereira/BionicLLM-Studio/issues">Issues</a> ·
+    <a href="pt.html">Português</a>
+  </p>
 </footer>
+
+<script>
+(function(){
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---- particle network ---- */
+  var cv = document.getElementById('particles'), ctx = cv.getContext('2d');
+  var W, H, pts = [], MOUSE = {x:-9e3, y:-9e3};
+  function size(){ W = cv.width = innerWidth; H = cv.height = innerHeight; }
+  size(); addEventListener('resize', size);
+  var N = Math.min(90, Math.floor(innerWidth * innerHeight / 16000));
+  for (var i = 0; i < N; i++) pts.push({
+    x: Math.random()*innerWidth, y: Math.random()*innerHeight,
+    vx: (Math.random()-.5)*.35, vy: (Math.random()-.5)*.35,
+    r: Math.random()*1.6+.6
+  });
+  addEventListener('mousemove', function(e){ MOUSE.x = e.clientX; MOUSE.y = e.clientY; });
+  function tick(){
+    ctx.clearRect(0,0,W,H);
+    for (var i=0;i<pts.length;i++){
+      var p = pts[i];
+      if (!reduced){ p.x += p.vx; p.y += p.vy; }
+      if (p.x<0||p.x>W) p.vx*=-1;
+      if (p.y<0||p.y>H) p.vy*=-1;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,6.283);
+      ctx.fillStyle = 'rgba(110,150,255,.55)'; ctx.fill();
+      for (var j=i+1;j<pts.length;j++){
+        var q = pts[j], dx = p.x-q.x, dy = p.y-q.y, d = dx*dx+dy*dy;
+        if (d < 12000){
+          ctx.strokeStyle = 'rgba(79,140,255,'+(0.14*(1-d/12000))+')';
+          ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y); ctx.stroke();
+        }
+      }
+      var mx = p.x-MOUSE.x, my = p.y-MOUSE.y, md = mx*mx+my*my;
+      if (md < 26000){
+        ctx.strokeStyle = 'rgba(0,229,195,'+(0.3*(1-md/26000))+')';
+        ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(MOUSE.x,MOUSE.y); ctx.stroke();
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  tick();
+
+  /* ---- 3D tilt cards + glow follow ---- */
+  if (!reduced){
+    document.querySelectorAll('.tilt').forEach(function(el){
+      el.addEventListener('mousemove', function(e){
+        var r = el.getBoundingClientRect();
+        var x = e.clientX - r.left, y = e.clientY - r.top;
+        el.style.setProperty('--mx', x+'px');
+        el.style.setProperty('--my', y+'px');
+        var rx = ((y/r.height)-.5)*-8, ry = ((x/r.width)-.5)*8;
+        el.style.transform = 'perspective(800px) rotateX('+rx+'deg) rotateY('+ry+'deg) translateY(-3px)';
+      });
+      el.addEventListener('mouseleave', function(){ el.style.transform = ''; });
+    });
+  }
+
+  /* ---- scroll reveal ---- */
+  var io = new IntersectionObserver(function(es){
+    es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, {threshold:.12});
+  document.querySelectorAll('.reveal').forEach(function(el){ io.observe(el); });
+})();
+</script>
 </body>
 </html>
