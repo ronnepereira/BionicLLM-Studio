@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ronnepereira.github.io/BionicLLM-Studio/sitemap.xml

@@ -16,7 +16,7 @@
 
 **Palavras-chave:** IA local, LLM privado, app desktop de IA, harness de agentes, ferramentas MCP, Ollama, llama.cpp, GGUF, modelos sem censura, computer use, IA para Windows.
 
-[Baixar o instalador para Windows x64](https://github.com/ronnepereira/BionicLLM-Studio/releases/latest). O aplicativo verifica novas versões pelo GitHub e pede confirmação antes de instalar.
+[Baixar o instalador para Windows x64](https://github.com/ronnepereira/BionicLLM-Studio/releases/latest) · [Site](https://ronnepereira.github.io/BionicLLM-Studio/pt.html). O aplicativo verifica novas versões pelo GitHub e pede confirmação antes de instalar.
 
 O repositório também contém o código para Linux e macOS, plataformas experimentais nesta distribuição.
 
