@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BionicLLM Studio — Estúdio de IA local-first com agentes, modelos locais e criação multimídia</title>
+<meta name="description" content="BionicLLM Studio: estúdio desktop de IA local-first. Chat, código, agentes com ferramentas MCP, modelos locais (Ollama, GGUF, llama.cpp), geração de imagens, vídeo e música. Privado, open source (AGPL), Windows.">
+<meta name="keywords" content="IA local, LLM privado, app desktop de IA, Ollama, GGUF, llama.cpp, MCP, agentes de IA, modelos sem censura, computer use, geração de imagens, geração de vídeo, BionicLLM Studio">
+<meta property="og:title" content="BionicLLM Studio — IA local-first com agentes e criação multimídia">
+<meta property="og:description" content="Chat, código, agentes MCP, modelos locais (Ollama, GGUF) e geração de imagens, vídeo e música. Tudo na sua máquina. Open source (AGPL).">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://ronnepereira.github.io/BionicLLM-Studio/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://github.com/ronnepereira/BionicLLM-Studio">
+<style>
+  :root{--bg:#0b0f17;--card:#121826;--fg:#e8edf5;--mut:#9aa7bb;--acc:#4f8cff;--acc2:#7c5cff;--line:#1e2738}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,Segoe UI,Roboto,sans-serif}
+  .wrap{max-width:960px;margin:0 auto;padding:0 20px}
+  header{padding:64px 0 40px;text-align:center;background:radial-gradient(ellipse at top,#16203a 0%,var(--bg) 70%)}
+  h1{font-size:2.6rem;line-height:1.15;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tag{color:var(--mut);font-size:1.15rem;max-width:640px;margin:16px auto 0}
+  .cta{display:inline-block;margin:28px 8px 0;padding:14px 28px;border-radius:10px;background:linear-gradient(90deg,var(--acc),var(--acc2));color:#fff;text-decoration:none;font-weight:600}
+  .cta.ghost{background:transparent;border:1px solid var(--line);color:var(--fg)}
+  .badges{margin-top:14px}
+  .badges img{height:22px;margin:0 3px}
+  section{padding:48px 0}
+  h2{font-size:1.6rem;margin-bottom:20px;text-align:center}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+  .card h3{font-size:1.05rem;margin-bottom:8px;color:var(--acc)}
+  .card p{color:var(--mut);font-size:.95rem}
+  .shot{width:100%;border-radius:12px;border:1px solid var(--line);margin-top:20px}
+  .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+  code{background:#0d1420;border:1px solid var(--line);padding:2px 8px;border-radius:6px;font-size:.9em}
+  footer{padding:40px 0;text-align:center;color:var(--mut);border-top:1px solid var(--line);font-size:.9rem}
+  footer a{color:var(--acc)}
+  .lang{margin-top:10px;font-size:.9rem}
+  .lang a{color:var(--acc);text-decoration:none;margin:0 6px}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>BionicLLM Studio</h1>
+  <p class="tag">Estúdio desktop de IA <strong>local-first</strong>: chat, código, agentes com ferramentas MCP, modelos locais (Ollama, GGUF, llama.cpp) e geração de imagens, vídeo e música. Tudo na sua máquina, open source.</p>
+  <div>
+    <a class="cta" href="https://github.com/ronnepereira/BionicLLM-Studio/releases/latest">⬇ Baixar para Windows</a>
+    <a class="cta ghost" href="https://github.com/ronnepereira/BionicLLM-Studio">Ver no GitHub</a>
+  </div>
+  <div class="badges">
+    <img src="https://img.shields.io/badge/License-AGPL--3.0-blue.svg" alt="Licença AGPL-3.0">
+    <img src="https://img.shields.io/github/v/release/ronnepereira/BionicLLM-Studio" alt="Release">
+    <img src="https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white" alt="Tauri 2">
+    <img src="https://img.shields.io/badge/Rust-edition_2021-orange?logo=rust&logoColor=white" alt="Rust">
+  </div>
+  <div class="lang">
+    <a href="https://ronnepereira.github.io/BionicLLM-Studio/">Português</a> ·
+    <a href="https://github.com/ronnepereira/BionicLLM-Studio/blob/main/README.md">English README</a>
+  </div>
+</header>
+
+<section class="wrap">
+  <h2>Por que local-first?</h2>
+  <div class="grid">
+    <div class="card"><h3>🔒 Privado por padrão</h3><p>Conversas, arquivos e modelos ficam no seu computador. Nada vai para terceiros, a menos que você configure um provedor de nuvem.</p></div>
+    <div class="card"><h3>🧠 Modelos locais ou na nuvem</h3><p>Descarregue modelos GGUF direto no app, conecte Ollama ou LM Studio, ou use serviços OpenAI-compatible. Troque de modelo a qualquer momento.</p></div>
+    <div class="card"><h3>🤖 Agentes com harness determinístico</h3><p>Chamadas de ferramentas interceptadas, políticas de permissão, poda de contexto, novas tentativas e fallback entre provedores — com aprovação humana.</p></div>
+    <div class="card"><h3>🔌 Ferramentas MCP</h3><p>Model Context Protocol com servidores locais e remotos (HTTP, OAuth), plugins da Biblioteca e skills.</p></div>
+    <div class="card"><h3>🎨 Criação multimídia</h3><p>Gere e edite imagens, crie vídeos e música com ComfyUI e Remotion. Modos sem censura conforme o modelo.</p></div>
+    <div class="card"><h3>🖥️ Computer use</h3><p>Percepção de tela e execução de ações com proteção da janela de contexto para automações longas.</p></div>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2>Telas do aplicativo</h2>
+  <div class="shots">
+    <img class="shot" src="screenshot-main.png" alt="Tela principal: lista de conversas, resposta de exemplo e seletor de modelo">
+    <img class="shot" src="screenshot-create.png" alt="Tela Criar: ferramentas de imagem, vídeo e música">
+  </div>
+</section>
+
+<section class="wrap">
+  <h2>Comece em minutos</h2>
+  <div class="card">
+    <p><strong>1.</strong> Baixe o instalador <code>.msi</code> para Windows x64 (o app avisa quando há versão nova).</p>
+    <p style="margin-top:8px"><strong>2.</strong> Em <strong>Modelos → Obter novo</strong>, descarregue um modelo GGUF — ou conecte Ollama / LM Studio.</p>
+    <p style="margin-top:8px"><strong>3.</strong> Converse, execute agentes, escreva código e crie imagens e vídeos. Funciona offline depois do download.</p>
+    <p style="margin-top:12px"><a class="cta" href="https://github.com/ronnepereira/BionicLLM-Studio/releases/latest">⬇ Baixar BionicLLM Studio</a></p>
+  </div>
+</section>
+
+<footer>
+  <p>BionicLLM Studio · AGPL-3.0 · Feito com Tauri 2, Rust e Node.js</p>
+  <p><a href="https://github.com/ronnepereira/BionicLLM-Studio">GitHub</a> · <a href="https://github.com/ronnepereira/BionicLLM-Studio/releases">Releases</a> · <a href="https://github.com/ronnepereira/BionicLLM-Studio/issues">Issues</a> · <a href="https://github.com/ronnepereira/BionicLLM-Studio/blob/main/README.pt-BR.md">README PT-BR</a></p>
+</footer>
+</body>
+</html>
