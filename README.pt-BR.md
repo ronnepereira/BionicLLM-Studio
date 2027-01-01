@@ -6,11 +6,31 @@
 
 # BionicLLM Studio
 
-Estúdio desktop de IA para conversar com modelos locais ou na nuvem, usar agentes, trabalhar com código e gerar imagens e vídeos.
+**Estúdio desktop de IA local-first com harness de agentes, construído com Tauri 2, Rust e Node.js.** Converse com LLMs locais (Ollama, llama.cpp, LM Studio, GGUF) ou serviços na nuvem, execute agentes com ferramentas MCP, trabalhe com código com revisão humana e gere imagens, vídeo e música — tudo na sua própria máquina.
+
+[![Licença: AGPL-3.0](https://img.shields.io/badge/Licen%C3%A7a-AGPL--3.0-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/ronnepereira/BionicLLM-Studio)](https://github.com/ronnepereira/BionicLLM-Studio/releases/latest)
+[![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)](https://tauri.app)
+[![Rust](https://img.shields.io/badge/Rust-edition_2021-orange?logo=rust&logoColor=white)](https://www.rust-lang.org)
+[![Plataforma: Windows](https://img.shields.io/badge/Windows-x64%20MSI-0078D6?logo=windows&logoColor=white)](https://github.com/ronnepereira/BionicLLM-Studio/releases/latest)
+
+**Palavras-chave:** IA local, LLM privado, app desktop de IA, harness de agentes, ferramentas MCP, Ollama, llama.cpp, GGUF, modelos sem censura, computer use, IA para Windows.
 
 [Baixar o instalador para Windows x64](https://github.com/ronnepereira/BionicLLM-Studio/releases/latest). O aplicativo verifica novas versões pelo GitHub e pede confirmação antes de instalar.
 
 O repositório também contém o código para Linux e macOS, plataformas experimentais nesta distribuição.
+
+## Por que local-first?
+
+A maioria dos clientes de LLM apenas transmite texto de chat. O BionicLLM Studio separa o **estúdio desktop** (perfis, modelos, interface) do **harness de agentes** (interceptação de ferramentas, higiene de contexto, novas tentativas, fallbacks e aprovação humana):
+
+- **Espaço de trabalho desktop de IA** — alterne modelos locais e de nuvem, ajuste o esforço de raciocínio, inspecione logs e organize espaços de trabalho.
+- **Harness determinístico de agentes** — intercepta chamadas de ferramentas, aplica políticas de permissão, poda ou compacta contexto pesado e tenta de novo com fallback entre provedores automaticamente.
+- **Revisão com participação humana** — pré-visualize diffs, prepare edições e aprove ações sensíveis de arquivo, shell ou MCP antes de executar.
+- **Computer use e laços de visão** — percepção de tela e execução de ações com proteção da janela de contexto.
+- **Roteamento universal de provedores** — funciona com servidores locais compatíveis com OpenAI (`http://localhost:11434/v1`, `http://localhost:1234/v1`) e provedores remotos.
+
+Suas conversas, arquivos e modelos ficam na sua máquina. Nada é enviado a terceiros, a menos que você configure um provedor de nuvem.
 
 ## Como usar os modelos
 
@@ -101,15 +121,29 @@ Capturas da interface em português com uma conversa de demonstração.
 
 ![Tela Criar com ferramentas de imagem, vídeo e música, caixa de descrição e seletor de modelo](docs/screenshots/bionic-tela-criar.png)
 
+## Construído com
+
+| Camada | Tecnologia |
+| --- | --- |
+| Shell desktop | [Tauri 2](https://tauri.app) + [Rust](https://www.rust-lang.org) |
+| Frontend | React, TypeScript, Vite |
+| Inferência local | engine llama.cpp, modelos GGUF, [Ollama](https://ollama.com), LM Studio |
+| Ferramentas de agentes | [Model Context Protocol (MCP)](https://modelcontextprotocol.io), skills, agendamentos |
+| Mídias | fluxos ComfyUI, projetos de vídeo Remotion, transcrição faster-whisper |
+
 ## Desenvolvimento
 
 Requer Node.js 22+, Rust e os pré-requisitos do Tauri 2.
 
 ```sh
+git clone https://github.com/ronnepereira/BionicLLM-Studio.git
+cd BionicLLM-Studio
 npm ci
 npm run dev
 npm run tauri dev
 ```
+
+O app também compila para Linux e macOS a partir do código (experimental).
 
 Veja [como contribuir](CONTRIBUTING.md), [como preparar uma versão](docs/PUBLICACAO-GITHUB.md) e [como reportar uma vulnerabilidade](SECURITY.md).
 
