@@ -16,7 +16,7 @@
 
 **Keywords:** local AI, private LLM, AI desktop app, agent harness, MCP tools, Ollama, llama.cpp, GGUF, uncensored models, computer use, AI agents, Windows AI studio.
 
-[Download the Windows x64 installer](https://github.com/ronnepereira/BionicLLM-Studio/releases/latest). The app checks GitHub for new versions and asks for confirmation before installing.
+[Download the Windows x64 installer](https://github.com/ronnepereira/BionicLLM-Studio/releases/latest) · [Website](https://ronnepereira.github.io/BionicLLM-Studio/). The app checks GitHub for new versions and asks for confirmation before installing.
 
 The repository also includes source code for Linux and macOS. Both platforms are experimental in this distribution.
 
