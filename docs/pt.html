@@ -84,11 +84,12 @@
 
   /* ---- background layers ---- */
   #particles{position:fixed;inset:0;z-index:0;pointer-events:none}
-  .orb{position:fixed;border-radius:50%;filter:blur(90px);opacity:.35;z-index:0;pointer-events:none;animation:float 18s ease-in-out infinite alternate}
+  .orb{position:fixed;border-radius:50%;filter:blur(90px);opacity:.35;z-index:0;pointer-events:none;animation:float 18s ease-in-out infinite alternate;will-change:transform}
   .orb1{width:520px;height:520px;background:#2b4bff;top:-160px;left:-120px}
   .orb2{width:460px;height:460px;background:#7c5cff;top:30%;right:-160px;animation-delay:-6s}
   .orb3{width:420px;height:420px;background:#00b3a0;bottom:-140px;left:30%;animation-delay:-12s;opacity:.22}
   @keyframes float{from{transform:translate(0,0) scale(1)}to{transform:translate(60px,-50px) scale(1.15)}}
+  #scrollbar{position:fixed;top:0;left:0;height:2px;width:0;background:linear-gradient(90deg,var(--acc),var(--acc3));z-index:20;box-shadow:0 0 10px var(--acc)}
 
   main,header,footer{position:relative;z-index:1}
   .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
@@ -97,7 +98,8 @@
   nav{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;justify-content:space-between;
       padding:14px 28px;background:rgba(5,7,13,.55);backdrop-filter:blur(14px);border-bottom:1px solid rgba(79,140,255,.1)}
   .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.05rem;letter-spacing:.3px}
-  .logo .dot{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc3));box-shadow:0 0 14px var(--acc)}
+  .logo .dot{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc3));box-shadow:0 0 14px var(--acc);animation:pulse 3s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 8px var(--acc)}50%{box-shadow:0 0 20px var(--acc3)}}
   nav .links a{color:var(--mut);text-decoration:none;margin-left:22px;font-size:.92rem;transition:color .2s}
   nav .links a:hover{color:var(--fg)}
 
@@ -107,8 +109,11 @@
            font-size:.82rem;letter-spacing:1.6px;text-transform:uppercase;background:rgba(0,229,195,.06)}
   h1{font-size:clamp(2.4rem,6vw,4rem);line-height:1.08;margin-top:22px;font-weight:800;
      background:linear-gradient(100deg,#7fb0ff 0%,#b39dff 45%,#5ff5dd 100%);
+     background-size:200% auto;
      -webkit-background-clip:text;background-clip:text;color:transparent;
+     animation:shine 6s linear infinite;
      filter:drop-shadow(0 0 28px rgba(124,92,255,.35))}
+  @keyframes shine{to{background-position:200% center}}
   .tag{color:var(--mut);font-size:1.15rem;max-width:720px;margin:20px auto 0}
   .tag strong{color:var(--fg)}
   .cta{display:inline-block;margin:30px 8px 0;padding:15px 32px;border-radius:12px;
@@ -144,17 +149,47 @@
   .card h3{font-size:1.08rem;margin-bottom:8px;background:linear-gradient(90deg,#9fc3ff,#c7b6ff);-webkit-background-clip:text;background-clip:text;color:transparent}
   .card p{color:var(--mut);font-size:.95rem}
 
-  /* ---- shots ---- */
-  .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;perspective:1200px}
-  .shot-frame{border-radius:14px;border:1px solid var(--line);overflow:hidden;transform:rotateY(4deg);
-              transition:transform .5s;box-shadow:0 24px 60px rgba(0,0,0,.5)}
-  .shot-frame:nth-child(2){transform:rotateY(-4deg)}
-  .shot-frame:hover{transform:rotateY(0) translateY(-4px)}
-  .shot-frame img{width:100%;display:block}
+  /* ---- stats ---- */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:20px;text-align:center}
+  .stat .num{font-size:2.4rem;font-weight:800;background:linear-gradient(100deg,#7fb0ff,#5ff5dd);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .stat .lbl{color:var(--mut);font-size:.9rem;margin-top:4px}
+
+  /* ---- stack strip ---- */
+  .stack{display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
+  .stack .chip{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:999px;
+               border:1px solid var(--line);background:var(--card);backdrop-filter:blur(8px);
+               color:var(--fg);font-size:.92rem;font-weight:600;transition:transform .25s,border-color .25s,box-shadow .25s;cursor:default}
+  .stack .chip:hover{transform:translateY(-3px) scale(1.04);border-color:var(--acc);box-shadow:0 8px 26px rgba(79,140,255,.25)}
+  .stack .chip .d{width:8px;height:8px;border-radius:50%;background:var(--acc)}
+  .stack .chip:nth-child(2) .d{background:var(--acc2)}
+  .stack .chip:nth-child(3) .d{background:var(--acc3)}
+  .stack .chip:nth-child(4) .d{background:#f74c00}
+  .stack .chip:nth-child(5) .d{background:#ffd23e}
+  .stack .chip:nth-child(6) .d{background:#ff5c8a}
+  .stack .chip:nth-child(7) .d{background:#4fd1c5}
+  .stack .chip:nth-child(8) .d{background:#a78bfa}
+
+  /* ---- gallery tabs ---- */
+  .tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-bottom:28px}
+  .tab{padding:9px 20px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mut);
+       font-size:.92rem;cursor:pointer;transition:all .25s;font-family:inherit}
+  .tab:hover{color:var(--fg);border-color:var(--acc)}
+  .tab.active{background:linear-gradient(100deg,var(--acc),var(--acc2));color:#fff;border-color:transparent;font-weight:600;
+              box-shadow:0 6px 22px rgba(79,140,255,.35)}
+  .gallery{position:relative;min-height:200px}
+  .gshot{display:none;border-radius:16px;border:1px solid var(--line);overflow:hidden;
+         box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 50px rgba(79,140,255,.1);
+         animation:fadeUp .5s ease}
+  .gshot.active{display:block}
+  .gshot img{width:100%;display:block}
+  .gshot .cap{padding:14px 20px;color:var(--mut);font-size:.92rem;background:rgba(10,14,26,.8);border-top:1px solid var(--line)}
+  .gshot .cap strong{color:var(--fg)}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 
   /* ---- steps ---- */
   .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
-  .step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;backdrop-filter:blur(10px)}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;backdrop-filter:blur(10px);transition:transform .3s,border-color .3s}
+  .step:hover{transform:translateY(-4px);border-color:rgba(79,140,255,.4)}
   .step .num{display:inline-flex;width:34px;height:34px;border-radius:10px;align-items:center;justify-content:center;
              background:linear-gradient(135deg,var(--acc),var(--acc2));font-weight:800;margin-bottom:12px}
   code{background:#0d1420;border:1px solid var(--line);padding:2px 8px;border-radius:6px;font-size:.9em}
@@ -167,11 +202,12 @@
   footer a{color:var(--acc);text-decoration:none;margin:0 6px}
 
   @media (prefers-reduced-motion:reduce){
-    .orb,.reveal{animation:none;transition:none;opacity:1;transform:none}
+    .orb,.reveal,h1,.logo .dot{animation:none;transition:none;opacity:1;transform:none}
   }
 </style>
 </head>
 <body>
+<div id="scrollbar" aria-hidden="true"></div>
 <canvas id="particles" aria-hidden="true"></canvas>
 <div class="orb orb1" aria-hidden="true"></div>
 <div class="orb orb2" aria-hidden="true"></div>
@@ -182,6 +218,7 @@
   <div class="links">
     <a href="#features">Recursos</a>
     <a href="#screens">Telas</a>
+    <a href="#stack">Stack</a>
     <a href="#start">Começar</a>
     <a href="https://github.com/ronnepereira/BionicLLM-Studio">GitHub</a>
   </div>
@@ -223,12 +260,61 @@
   </div>
 </section>
 
+<section class="wrap">
+  <div class="stats reveal">
+    <div class="stat"><div class="num" data-count="10">0</div><div class="lbl">Áreas principais</div></div>
+    <div class="stat"><div class="num" data-count="100" data-suffix="%">0</div><div class="lbl">Local e privado</div></div>
+    <div class="stat"><div class="num" data-count="0" data-prefix="$">0</div><div class="lbl">Custo, para sempre</div></div>
+    <div class="stat"><div class="num" data-count="4" data-suffix="+">0</div><div class="lbl">Motores de modelo</div></div>
+  </div>
+</section>
+
 <section id="screens" class="wrap">
   <h2 class="reveal">Dentro do app</h2>
   <p class="sub reveal">Chat, código, agentes, voz e criação multimídia — em uma única janela nativa.</p>
-  <div class="shots">
-    <div class="shot-frame reveal"><img src="screenshot-main.png" alt="BionicLLM Studio main screen: conversation list, example reply and model selector" loading="lazy"></div>
-    <div class="shot-frame reveal"><img src="screenshot-create.png" alt="BionicLLM Studio Create screen: image, video and music tools" loading="lazy"></div>
+  <div class="tabs reveal" role="tablist" aria-label="App screens">
+    <button class="tab active" data-shot="s1" role="tab">💬 Chat</button>
+    <button class="tab" data-shot="s2" role="tab">🤖 Agentes</button>
+    <button class="tab" data-shot="s3" role="tab">📝 Revisão de código</button>
+    <button class="tab" data-shot="s4" role="tab">🎨 Criar</button>
+    <button class="tab" data-shot="s5" role="tab">🎙 Voz</button>
+  </div>
+  <div class="gallery reveal">
+    <figure class="gshot active" id="s1">
+      <img src="screenshot-main.png" alt="BionicLLM Studio chat screen: conversation list, streaming reply and model selector" loading="lazy">
+      <figcaption class="cap"><strong>Chat</strong> — conversas com visão, documentos, memória e personas. Funciona totalmente offline com modelos locais.</figcaption>
+    </figure>
+    <figure class="gshot" id="s2">
+      <img src="screenshots/agent_mode_dark.webp" alt="BionicLLM Studio agent mode with tool approvals" loading="lazy">
+      <figcaption class="cap"><strong>Agentes</strong> — harness determinístico, aprovações de ferramentas e agendamentos que rodam enquanto você está fora.</figcaption>
+    </figure>
+    <figure class="gshot" id="s3">
+      <img src="screenshots/coding_review_dark.webp" alt="BionicLLM Studio code review with diffs" loading="lazy">
+      <figcaption class="cap"><strong>Código</strong> — escreva, revise e prepare edições com aprovação humana de diffs.</figcaption>
+    </figure>
+    <figure class="gshot" id="s4">
+      <img src="screenshots/create_gallery_dark.webp" alt="BionicLLM Studio create gallery with generated images" loading="lazy">
+      <figcaption class="cap"><strong>Criar</strong> — gere e edite imagens, vídeos e música com ComfyUI e Remotion.</figcaption>
+    </figure>
+    <figure class="gshot" id="s5">
+      <img src="screenshots/bionic-tela-voz.png" alt="BionicLLM Studio voice screen with holographic avatar" loading="lazy">
+      <figcaption class="cap"><strong>Voz</strong> — fale com avatar holográfico, transcreva áudio localmente com faster-whisper.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="stack" class="wrap">
+  <h2 class="reveal">Construído com</h2>
+  <p class="sub reveal">Desempenho nativo, padrões abertos, sem aprisionamento.</p>
+  <div class="stack reveal">
+    <span class="chip"><span class="d"></span>Tauri 2</span>
+    <span class="chip"><span class="d"></span>Rust</span>
+    <span class="chip"><span class="d"></span>React + TypeScript</span>
+    <span class="chip"><span class="d"></span>llama.cpp</span>
+    <span class="chip"><span class="d"></span>Ollama</span>
+    <span class="chip"><span class="d"></span>ComfyUI</span>
+    <span class="chip"><span class="d"></span>MCP</span>
+    <span class="chip"><span class="d"></span>Remotion</span>
   </div>
 </section>
 
@@ -257,6 +343,14 @@
 <script>
 (function(){
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---- scroll progress bar ---- */
+  var bar = document.getElementById('scrollbar');
+  addEventListener('scroll', function(){
+    var h = document.documentElement;
+    var p = h.scrollTop / (h.scrollHeight - h.clientHeight) * 100;
+    bar.style.width = p + '%';
+  }, {passive:true});
 
   /* ---- particle network ---- */
   var cv = document.getElementById('particles'), ctx = cv.getContext('2d');
@@ -310,6 +404,40 @@
       el.addEventListener('mouseleave', function(){ el.style.transform = ''; });
     });
   }
+
+  /* ---- gallery tabs ---- */
+  document.querySelectorAll('.tab').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.tab').forEach(function(b){ b.classList.remove('active'); b.setAttribute('aria-selected','false'); });
+      document.querySelectorAll('.gshot').forEach(function(s){ s.classList.remove('active'); });
+      btn.classList.add('active'); btn.setAttribute('aria-selected','true');
+      var shot = document.getElementById(btn.dataset.shot);
+      if (shot) shot.classList.add('active');
+    });
+  });
+
+  /* ---- count-up stats ---- */
+  var ioStats = new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if (!e.isIntersecting) return;
+      ioStats.unobserve(e.target);
+      e.target.querySelectorAll('[data-count]').forEach(function(el){
+        var target = parseInt(el.dataset.count, 10);
+        var prefix = el.dataset.prefix || '', suffix = el.dataset.suffix || '';
+        if (reduced || target === 0){ el.textContent = prefix + target + suffix; return; }
+        var start = null, dur = 1400;
+        function step(ts){
+          if (!start) start = ts;
+          var k = Math.min(1, (ts - start) / dur);
+          var v = Math.round(target * (1 - Math.pow(1 - k, 3)));
+          el.textContent = prefix + v + suffix;
+          if (k < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      });
+    });
+  }, {threshold:.4});
+  document.querySelectorAll('.stats').forEach(function(el){ ioStats.observe(el); });
 
   /* ---- scroll reveal ---- */
   var io = new IntersectionObserver(function(es){
