@@ -1,4 +1,5 @@
 import { skillBudgetForModel } from '../lib/skill-model-budget'
+import { startPresence } from '../lib/naturalness'
 import { create } from 'zustand'
 import { runMessagingAgent, validateMessagingModel } from '../api/agents/message-agent'
 import { useSkillStore } from './skillStore'
@@ -12,6 +13,8 @@ interface MessageApi<Id> {
   start: (config: MessageConfig<Id>) => Promise<string>
   stop: () => Promise<void>
   setAuto: (autoReply: boolean) => Promise<void>
+  /** Lida e "digitando…" durante a geração (opcional por canal). */
+  presence?: (sessionId: string, id: string, kind: 'read' | 'typing') => Promise<void>
   poll: (sessionId: string) => Promise<MessageDelivery<Id> | null>
   finish: (sessionId: string, id: string, reply: string | null, conversationId: string | null) => Promise<void>
   send: (sessionId: string, id: string) => Promise<void>
@@ -121,11 +124,14 @@ export function createMessageRuntime<Id extends string | number>(channel: Messag
         store.setState({ phase: 'generating' })
         await store.getState().refresh()
         let result: { reply: string; conversationId: string }
+        const level = store.getState().view?.saved.config.natural ?? 'standard'
+        const stopPresence = api.presence ? startPresence(kind => api.presence!(current.id!, message.id, kind), level) : () => {}
         try { result = await runMessagingAgent(channel, current.agent, messagingPrompt(channel, current.agent, useSkillStore.getState().skills, await skillBudgetForModel(current.agent.model)), message, current.controller) }
         catch {
+          stopPresence()
           if (!current.controller.signal.aborted) await api.finish(current.id, message.id, null, null)
           throw new Error('Não foi possível gerar a resposta. O receptor foi pausado; a mensagem não será repetida automaticamente.')
-        }
+        } finally { stopPresence() }
         if (current.controller.signal.aborted) break
         await api.finish(current.id, message.id, result.reply, result.conversationId)
         await store.getState().refresh()

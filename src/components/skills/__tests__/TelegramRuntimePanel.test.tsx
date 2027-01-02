@@ -23,10 +23,10 @@ it('starts in review mode and only enables automatic sending through an explicit
   fireEvent.change(screen.getByLabelText('Assigned agent'), { target: { value: agent.id } })
   fireEvent.change(screen.getByLabelText('Allowed chat IDs'), { target: { value: '123,-100456' } })
   fireEvent.click(screen.getByText('Activate receiver'))
-  await waitFor(() => expect(fake.start).toHaveBeenCalledWith({ chats: [123, -100456], agent_id: agent.id, auto_reply: false }, agent))
+  await waitFor(() => expect(fake.start).toHaveBeenCalledWith({ chats: [123, -100456], agent_id: agent.id, auto_reply: false, natural: 'standard' }, agent))
   fireEvent.click(toggle)
   fireEvent.click(screen.getByText('Activate receiver'))
-  await waitFor(() => expect(fake.start).toHaveBeenLastCalledWith({ chats: [123, -100456], agent_id: agent.id, auto_reply: true }, agent))
+  await waitFor(() => expect(fake.start).toHaveBeenLastCalledWith({ chats: [123, -100456], agent_id: agent.id, auto_reply: true, natural: 'standard' }, agent))
   expect(fake.send).not.toHaveBeenCalled()
 })
 it('refuses a wildcard instead of enabling replies to everybody', async () => {
@@ -67,7 +67,7 @@ it('answers every chat only after an explicit choice and a confirmation', async 
   expect(fake.start).not.toHaveBeenCalled()
   confirm.mockReturnValue(true)
   fireEvent.click(activate)
-  await waitFor(() => expect(fake.start).toHaveBeenCalledWith({ chats: [], agent_id: agent.id, auto_reply: false, all_chats: true }, agent))
+  await waitFor(() => expect(fake.start).toHaveBeenCalledWith({ chats: [], agent_id: agent.id, auto_reply: false, all_chats: true, natural: 'standard' }, agent))
   confirm.mockRestore()
 })
 it('toggles automatic replies live while the receiver keeps running', () => {
@@ -81,4 +81,17 @@ it('toggles automatic replies live while the receiver keeps running', () => {
   expect(fake.setAutoReply).toHaveBeenCalledWith(true)
   expect(fake.start).not.toHaveBeenCalled()
   expect(fake.stop).not.toHaveBeenCalled()
+})
+it('leva a naturalidade escolhida para a ativação e a bloqueia com o receptor ligado', async () => {
+  const { rerender } = render(<TelegramRuntimePanel configured />)
+  const select = screen.getByLabelText('Naturalidade das respostas automáticas') as HTMLSelectElement
+  expect(select.value).toBe('standard')
+  fireEvent.change(select, { target: { value: 'max' } })
+  fireEvent.change(screen.getByLabelText('Assigned agent'), { target: { value: agent.id } })
+  fireEvent.change(screen.getByLabelText('Allowed chat IDs'), { target: { value: '123' } })
+  fireEvent.click(screen.getByText('Activate receiver'))
+  await waitFor(() => expect(fake.start).toHaveBeenCalledWith({ chats: [123], agent_id: agent.id, auto_reply: false, natural: 'max' }, agent))
+  fake.state = { phase: 'listening', view: { active: true, saved: { config: { chats: [123], agent_id: agent.id, auto_reply: false, natural: 'max' }, history: [] } }, error: '' }
+  rerender(<TelegramRuntimePanel configured />)
+  expect((screen.getByLabelText('Naturalidade das respostas automáticas') as HTMLSelectElement).disabled).toBe(true)
 })

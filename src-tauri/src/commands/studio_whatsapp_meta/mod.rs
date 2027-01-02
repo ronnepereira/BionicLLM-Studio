@@ -1,6 +1,7 @@
 //! Official Meta transport, with a signed loopback webhook and opt-in text replies.
 mod api;
 mod webhook;
+use super::humanize::{self, Natural};
 use super::studio_whatsapp::journal::{now, Config, Delivery, Journal};
 use api::{Credentials, Identity};
 use serde::{Deserialize, Serialize};
@@ -512,56 +513,120 @@ pub async fn studio_whatsapp_meta_finish(
         state.inflight = None;
     }
     if automatic {
-        send(&rt, &delivery_id).await?;
+        send(&rt, &delivery_id, true).await?;
     }
     Ok(())
 }
 fn window_open(source: Option<i64>, at: i64) -> bool {
     source.is_some_and(|source| source <= at + 60 && at.saturating_sub(source) < 24 * 3600)
 }
-async fn send(rt: &Receiver, id: &str) -> Result<(), String> {
+/// `auto` = resposta automática: só ela usa a naturalidade. O envio manual sai na hora e inteiro.
+async fn send(rt: &Receiver, id: &str, auto: bool) -> Result<(), String> {
     let _send = SEND
         .try_lock()
         .map_err(|_| "Já existe um envio pelo WhatsApp oficial em andamento.".to_string())?;
-    let prepared;
-    {
-        let mut state = rt.state.lock().await;
+    let (level, reply, incoming, remote) = {
+        let state = rt.state.lock().await;
         if rt.cancel.is_cancelled() {
             return Err("O receptor do WhatsApp oficial foi parado.".into());
         }
+        let row = state.saved.journal.history.iter().find(|row| row.id == id).ok_or("Resposta indisponível.")?;
+        if !window_open(row.source_at, now()) {
+            return Err("A janela de atendimento de 24 horas desta mensagem terminou. Descarte o rascunho; esta integração não inicia conversas por modelos de mensagem.".into());
+        }
+        (
+            if auto { state.saved.journal.config.natural } else { Natural::Off },
+            row.reply.clone().unwrap_or_default(),
+            row.text.chars().count(),
+            row.wamid.clone().unwrap_or_default(),
+        )
+    };
+    // Acima do limite por hora a resposta fica como rascunho para revisão manual.
+    if auto && !humanize::can_send("whatsapp-oficial", level) {
+        return Ok(());
+    }
+    let steps = humanize::plan(level, incoming, &reply, humanize::started_take(id), humanize::unit);
+    humanize::deliver(
+        steps,
+        &rt.cancel,
+        || {
+            let remote = remote.clone();
+            async move {
+                if remote.is_empty() { return; }
+                let _ = api::typing(&rt.credentials, &remote, false, rt.cancel.clone()).await;
+            }
+        },
+        |index, part| {
+            let id = id.to_string();
+            async move {
+                let chat_id = if index == 0 {
+                    let mut state = rt.state.lock().await;
+                    if rt.cancel.is_cancelled() {
+                        return Err("O receptor do WhatsApp oficial foi parado.".to_string());
+                    }
+                    let row = state.saved.journal.history.iter().find(|row| row.id == id).ok_or("Resposta indisponível.")?;
+                    if !window_open(row.source_at, now()) {
+                        return Err("A janela de atendimento de 24 horas desta mensagem terminou. Descarte o rascunho; esta integração não inicia conversas por modelos de mensagem.".to_string());
+                    }
+                    let prepared = state.saved.journal.prepare_send(&id)?;
+                    state.saved.save(&rt.path)?;
+                    prepared.chat_id
+                } else {
+                    let state = rt.state.lock().await;
+                    state.saved.journal.history.iter().find(|row| row.id == id).map(|row| row.chat_id.clone()).ok_or("Resposta indisponível.")?
+                };
+                let phone = chat_id.strip_suffix("@s.whatsapp.net").ok_or("Destinatário inválido.")?;
+                api::send(&rt.credentials, phone, &part, rt.cancel.clone()).await
+            }
+        },
+    )
+    .await?;
+    if auto {
+        humanize::record_sent("whatsapp-oficial");
+    }
+    let mut state = rt.state.lock().await;
+    if rt.cancel.is_cancelled() {
+        return Err("A sessão foi interrompida após um possível envio. Confira o WhatsApp; a resposta não será repetida.".into());
+    }
+    if let Some(row) = state.saved.journal.history.iter_mut().find(|row| row.id == id) {
+        row.status = "sent".into();
+    }
+    state.error = None;
+    state.saved.save(&rt.path)
+}
+
+/// Sinais de presença durante a geração. "read" confirma a leitura (tique azul) e inicia a contagem;
+/// "typing" mostra "digitando…" (a Meta só oferece o indicador junto da confirmação de leitura).
+#[tauri::command]
+pub async fn studio_whatsapp_meta_presence(
+    window: tauri::WebviewWindow,
+    session_id: String,
+    delivery_id: String,
+    kind: String,
+) -> Result<(), String> {
+    check(&window)?;
+    if !["read", "typing"].contains(&kind.as_str()) {
+        return Err("Sinal de presença inválido.".into());
+    }
+    let rt = current(&session_id).await?;
+    let (level, remote) = {
+        let state = rt.state.lock().await;
         let row = state
             .saved
             .journal
             .history
             .iter()
-            .find(|row| row.id == id)
-            .ok_or("Resposta indisponível.")?;
-        if !window_open(row.source_at, now()) {
-            return Err("A janela de atendimento de 24 horas desta mensagem terminou. Descarte o rascunho; esta integração não inicia conversas por modelos de mensagem.".into());
-        }
-        prepared = state.saved.journal.prepare_send(id)?;
-        state.saved.save(&rt.path)?;
+            .find(|row| row.id == delivery_id && row.status == "processing" && state.saved.journal.config.allows(&row.chat_id))
+            .ok_or("Mensagem indisponível para presença.")?;
+        (state.saved.journal.config.natural, row.wamid.clone().unwrap_or_default())
+    };
+    if level == Natural::Off || remote.is_empty() || rt.cancel.is_cancelled() {
+        return Ok(());
     }
-    let phone = prepared
-        .chat_id
-        .strip_suffix("@s.whatsapp.net")
-        .ok_or("Destinatário inválido.")?;
-    api::send(&rt.credentials, phone, &prepared.text, rt.cancel.clone()).await?;
-    let mut state = rt.state.lock().await;
-    if rt.cancel.is_cancelled() {
-        return Err("A sessão foi interrompida após um possível envio. Confira o WhatsApp; a resposta não será repetida.".into());
+    if kind == "read" {
+        humanize::started_mark(&delivery_id);
     }
-    if let Some(row) = state
-        .saved
-        .journal
-        .history
-        .iter_mut()
-        .find(|row| row.id == id)
-    {
-        row.status = "sent".into();
-    }
-    state.error = None;
-    state.saved.save(&rt.path)
+    api::typing(&rt.credentials, &remote, kind == "read", rt.cancel.clone()).await
 }
 #[tauri::command]
 pub async fn studio_whatsapp_meta_send(
@@ -571,7 +636,7 @@ pub async fn studio_whatsapp_meta_send(
 ) -> Result<(), String> {
     check(&window)?;
     let rt = current(&session_id).await?;
-    send(&rt, &delivery_id).await
+    send(&rt, &delivery_id, false).await
 }
 #[tauri::command]
 pub async fn studio_whatsapp_meta_discard(

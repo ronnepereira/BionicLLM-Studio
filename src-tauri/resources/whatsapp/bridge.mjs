@@ -15,6 +15,7 @@ if (process.argv[2] === '--check') {
   write({ ready: installed.version === '7.0.0-rc13', version: installed.version }); process.exit(installed.version === '7.0.0-rc13' ? 0 : 1)
 }
 let socket, auth, stopping = false, restarts = 0
+const subscribed = new Set()
 const receiver = new ReceiverGate()
 const logger = pino({ level: 'silent' })
 const status = (phase, extra = {}) => write({ type: 'state', phase, ...extra })
@@ -30,7 +31,7 @@ function connect() {
     if (update.qr) status('qr', { qr: update.qr })
     if (update.connection === 'open') { restarts = 0; status('connected', { account: jidNormalizedUser(current.user?.id ?? '') }) }
     if (update.connection === 'close') {
-      receiver.stop()
+      receiver.stop(); subscribed.clear()
       const code = update.lastDisconnect?.error?.output?.statusCode
       // A fresh QR pairing requires one reconnect. Other failures require a deliberate retry.
       if (code === DisconnectReason.restartRequired && restarts++ < 2) { status('connecting'); connect(); return }
@@ -61,6 +62,14 @@ async function command(value) {
       const payload = receiver.payload(value)
       const sent = await socket.sendMessage(value.chat_id, payload)
       if (!sent?.key?.id || sent.key.remoteJid !== value.chat_id) throw new Error('Send not confirmed')
+      reply(true)
+    } else if (value.command === 'presence' && socket && !stopping) {
+      const action = receiver.presence(value)
+      if (action.kind === 'read') { if (action.key) await socket.readMessages([action.key]) }
+      else {
+        if (!subscribed.has(action.jid)) { subscribed.add(action.jid); await socket.presenceSubscribe(action.jid) }
+        await socket.sendPresenceUpdate('composing', action.jid)
+      }
       reply(true)
     } else throw new Error('Command refused')
   } catch { if (value.request_id) write({ type: 'result', request_id: value.request_id, ok: false }) }

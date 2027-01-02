@@ -2,6 +2,7 @@
 mod install;
 pub(super) mod journal;
 mod vault;
+use crate::commands::humanize::{self, Natural};
 use journal::{now, Config, Delivery, Journal};
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -631,25 +632,69 @@ pub async fn studio_whatsapp_finish(
         state.session.as_mut().unwrap().inflight = None;
     }
     if automatic {
-        send(&bridge, &session_id, &delivery_id).await?;
+        send(&bridge, &session_id, &delivery_id, true).await?;
     }
     Ok(())
 }
-async fn send(bridge: &Bridge, session_id: &str, id: &str) -> Result<(), String> {
+/// `auto` = resposta automática: só ela usa a naturalidade. O envio manual sai na hora e inteiro.
+async fn send(bridge: &Bridge, session_id: &str, id: &str, auto: bool) -> Result<(), String> {
     let _send = SEND
         .try_lock()
         .map_err(|_| "Já existe um envio WhatsApp em andamento.".to_string())?;
-    let body;
-    {
-        let mut state = bridge.state.lock().await;
+    let (level, reply, incoming, chat) = {
+        let state = bridge.state.lock().await;
         if state.phase != "connected" || state.session.as_ref().is_none_or(|s| s.id != session_id) {
             return Err("Receptor WhatsApp parado ou desconectado.".into());
         }
-        let value = state.saved.prepare_send(id)?;
-        body = json!({"command":"send","chat_id":value.chat_id,"text":value.text,"session_id":session_id});
-        state.saved.save(&bridge.path)?;
+        let row = state.saved.history.iter().find(|row| row.id == id).ok_or("Resposta WhatsApp indisponível.")?;
+        (
+            if auto { state.saved.config.natural } else { Natural::Off },
+            row.reply.clone().unwrap_or_default(),
+            row.text.chars().count(),
+            row.chat_id.clone(),
+        )
+    };
+    // Acima do limite por hora a resposta fica como rascunho para revisão manual.
+    if auto && !humanize::can_send("whatsapp", level) {
+        return Ok(());
     }
-    bridge.rpc(body).await?;
+    let steps = humanize::plan(level, incoming, &reply, humanize::started_take(id), humanize::unit);
+    humanize::deliver(
+        steps,
+        &bridge.cancel,
+        || {
+            let body = json!({"command":"presence","kind":"typing","chat_id":chat.clone(),"session_id":session_id});
+            async move {
+                let _ = bridge.rpc(body).await;
+            }
+        },
+        |index, part| {
+            let session_id = session_id.to_string();
+            let id = id.to_string();
+            async move {
+                let chat_id = if index == 0 {
+                    let mut state = bridge.state.lock().await;
+                    if state.phase != "connected" || state.session.as_ref().is_none_or(|s| s.id != session_id) {
+                        return Err("Receptor WhatsApp parado ou desconectado.".to_string());
+                    }
+                    let value = state.saved.prepare_send(&id)?;
+                    state.saved.save(&bridge.path)?;
+                    value.chat_id
+                } else {
+                    let state = bridge.state.lock().await;
+                    if state.phase != "connected" || state.session.as_ref().is_none_or(|s| s.id != session_id) {
+                        return Err("Receptor WhatsApp parado ou desconectado. Confira o chat; as partes restantes não serão enviadas.".to_string());
+                    }
+                    state.saved.history.iter().find(|row| row.id == id).map(|row| row.chat_id.clone()).ok_or("Resposta WhatsApp indisponível.")?
+                };
+                bridge.rpc(json!({"command":"send","chat_id":chat_id,"text":part,"session_id":session_id})).await
+            }
+        },
+    )
+    .await?;
+    if auto {
+        humanize::record_sent("whatsapp");
+    }
     let mut state = bridge.state.lock().await;
     if bridge.cancel.is_cancelled() {
         return Err("A sessão foi encerrada após um possível envio. Confira o WhatsApp; a resposta não será repetida.".into());
@@ -659,6 +704,43 @@ async fn send(bridge: &Bridge, session_id: &str, id: &str) -> Result<(), String>
     }
     state.saved.save(&bridge.path)
 }
+
+/// Sinais de presença durante a geração: "read" marca como lida e inicia a contagem; "typing" mostra "digitando…".
+#[tauri::command]
+pub async fn studio_whatsapp_presence(
+    window: tauri::WebviewWindow,
+    session_id: String,
+    delivery_id: String,
+    kind: String,
+) -> Result<(), String> {
+    check(&window)?;
+    if !["read", "typing"].contains(&kind.as_str()) {
+        return Err("Sinal de presença inválido.".into());
+    }
+    let bridge = current().await?;
+    let (level, chat, remote) = {
+        let state = bridge.state.lock().await;
+        if state.phase != "connected" || state.session.as_ref().is_none_or(|s| s.id != session_id) {
+            return Err("Receptor WhatsApp parado ou desconectado.".into());
+        }
+        let row = state
+            .saved
+            .history
+            .iter()
+            .find(|row| row.id == delivery_id && row.status == "processing" && state.saved.config.allows(&row.chat_id))
+            .ok_or("Mensagem WhatsApp indisponível para presença.")?;
+        (state.saved.config.natural, row.chat_id.clone(), row.remote_id.clone())
+    };
+    if level == Natural::Off {
+        return Ok(());
+    }
+    if kind == "read" {
+        humanize::started_mark(&delivery_id);
+    }
+    bridge
+        .rpc(json!({"command":"presence","kind":kind,"chat_id":chat,"remote_id":remote,"session_id":session_id}))
+        .await
+}
 #[tauri::command]
 pub async fn studio_whatsapp_send(
     window: tauri::WebviewWindow,
@@ -667,7 +749,7 @@ pub async fn studio_whatsapp_send(
 ) -> Result<(), String> {
     check(&window)?;
     let bridge = current().await?;
-    send(&bridge, &session_id, &delivery_id).await
+    send(&bridge, &session_id, &delivery_id, false).await
 }
 #[tauri::command]
 pub async fn studio_whatsapp_discard(
@@ -793,6 +875,7 @@ lines.on('close',()=>process.exit(0));
             agent_id: "profile".into(),
             auto_reply: false,
             all_chats: false,
+            natural: Natural::Off,
         };
         saved.incoming(&json!({"chat_id":"5511999999999@s.whatsapp.net","remote_id":"TESTID","text":"Olá","timestamp":now()}),0).unwrap();
         saved.history[0].status = "draft".into();

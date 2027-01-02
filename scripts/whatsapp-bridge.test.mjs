@@ -82,3 +82,17 @@ test('any-chat mode accepts unlisted valid chats and groups, never invalid JIDs,
   assert.equal(receiver.event(incoming('5511777777777@s.whatsapp.net', 'ID4'), 'notify'), null)
   assert.throws(() => new ReceiverGate().start({ chats: [], since: 100, generation: 1, session_id: 's2' }))
 })
+
+test('presence (lida e digitando) só vale para o receptor ativo, conversas permitidas e sessão atual', () => {
+  const receiver = new ReceiverGate(), chat = '5511999999999@s.whatsapp.net', group = '120363123456789012@g.us'
+  receiver.start({ chats: [chat, group], since: 100, session_id: 's1', generation: 1 })
+  assert.deepEqual(receiver.presence({ session_id: 's1', chat_id: chat, kind: 'typing' }), { kind: 'typing', jid: chat })
+  assert.deepEqual(receiver.presence({ session_id: 's1', chat_id: chat, kind: 'read', remote_id: 'ABC_1-x' }).key, { remoteJid: chat, id: 'ABC_1-x', fromMe: false })
+  assert.equal(receiver.presence({ session_id: 's1', chat_id: group, kind: 'read', remote_id: 'ABC' }).key, null)
+  assert.equal(receiver.presence({ session_id: 's1', chat_id: chat, kind: 'read', remote_id: '../x' }).key, null)
+  assert.throws(() => receiver.presence({ session_id: 'velha', chat_id: chat, kind: 'typing' }))
+  assert.throws(() => receiver.presence({ session_id: 's1', chat_id: '5511888888888@s.whatsapp.net', kind: 'typing' }))
+  assert.throws(() => receiver.presence({ session_id: 's1', chat_id: chat, kind: 'online' }))
+  receiver.stop()
+  assert.throws(() => receiver.presence({ session_id: '', chat_id: chat, kind: 'typing' }))
+})

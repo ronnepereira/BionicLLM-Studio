@@ -113,7 +113,7 @@ fn events(
                 {
                     continue;
                 }
-                result.push(json!({"chat_id":format!("{from}@s.whatsapp.net"),"remote_id":api::hex(&Sha256::digest(id.as_bytes())),"text":text,"timestamp":date}));
+                result.push(json!({"chat_id":format!("{from}@s.whatsapp.net"),"remote_id":api::hex(&Sha256::digest(id.as_bytes())),"wamid":id,"text":text,"timestamp":date}));
                 if result.len() > 100 {
                     return Err(StatusCode::BAD_REQUEST);
                 }
@@ -200,6 +200,7 @@ mod tests {
                 agent_id: "profile".into(),
                 auto_reply: false,
                 all_chats: false,
+                natural: crate::commands::humanize::Natural::Off,
             };
             let path = dir.join("journal.json");
             saved.save(&path).unwrap();
@@ -392,6 +393,7 @@ mod tests {
         assert_eq!(state.saved.journal.history.len(), 1);
         assert_eq!(state.saved.journal.history[0].status, "received");
         assert!(state.saved.journal.history[0].source_at.is_some());
+        assert_eq!(state.saved.journal.history[0].wamid.as_deref(), Some("wamid.new=="));
         assert!(state.last_event_at.is_some());
         assert_eq!(Saved::load(&rt.path).unwrap().journal.history.len(), 1);
     }

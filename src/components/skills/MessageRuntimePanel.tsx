@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Bot, Play, Square, Send, Trash2, MessageSquare, X } from 'lucide-react'
 import type { UseBoundStore, StoreApi } from 'zustand'
 import type { MessageRuntimeState } from '../../stores/createMessageRuntime'
-import type { MessageChannel } from '../../lib/messaging'
+import type { MessageChannel, Natural } from '../../lib/messaging'
 import { useAgentProfileStore } from '../../stores/agentProfileStore'
 import { useChatStore } from '../../stores/chatStore'
 import { useUIStore } from '../../stores/uiStore'
@@ -27,11 +27,13 @@ export function MessageRuntimePanel<Id extends string | number>({ configured, ch
   const [agentId, setAgentId] = useState<string | null>(null)
   const [autoReply, setAutoReply] = useState<boolean | null>(null)
   const [allChats, setAllChats] = useState<boolean | null>(null)
+  const [natural, setNatural] = useState<Natural | null>(null)
   const [error, setError] = useState('')
   const [pending, setPending] = useState('')
   const selected = agentId ?? runtime.view?.saved.config.agent_id ?? ''
   const allowed = chats ?? runtime.view?.saved.config.chats.join('\n') ?? ''
   const everyChat = allChats ?? runtime.view?.saved.config.all_chats ?? false
+  const level: Natural = natural ?? runtime.view?.saved.config.natural ?? 'standard'
   const profile = profiles.find(profile => profile.id === selected)
   const running = !['idle', 'error'].includes(runtime.phase) || !!runtime.view?.active
   // Com o receptor ligado o interruptor vale na hora e reflete o que está salvo; parado, é só a escolha para a próxima ativação.
@@ -43,7 +45,7 @@ export function MessageRuntimePanel<Id extends string | number>({ configured, ch
     try {
       if (!profile) throw new Error(text('Choose an agent with a specific text model.'))
       if (everyChat && !window.confirm(text('Responder qualquer conversa: qualquer pessoa ou grupo que escrever para este canal poderá receber uma resposta da IA, inclusive em grupos. Isso pode gerar muitas respostas e uso do modelo. Continuar?'))) return
-      await runtime.start({ chats: everyChat ? [] : parseChats(allowed), agent_id: profile.id, auto_reply: automatic, ...(everyChat ? { all_chats: true } : {}) }, profile)
+      await runtime.start({ chats: everyChat ? [] : parseChats(allowed), agent_id: profile.id, auto_reply: automatic, natural: level, ...(everyChat ? { all_chats: true } : {}) }, profile)
     } catch (error) { setError(error instanceof Error ? error.message : String(error)) }
   }
   const action = async (id: string, send: boolean) => {
@@ -78,6 +80,8 @@ export function MessageRuntimePanel<Id extends string | number>({ configured, ch
     <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1 accent-blue-500" checked={everyChat} disabled={!desktop || running} onChange={event => setAllChats(event.target.checked)} /><span>{text('Responder qualquer conversa, inclusive grupos (ignora a lista de chats)')}</span></label>
     {everyChat && <p role="note" className="text-xs text-amber-600 dark:text-amber-400">{text('Atenção: com isto ligado, qualquer pessoa ou grupo que escrever para este canal pode receber resposta da IA. Para grupos, a IA responde a todas as mensagens de texto.')}</p>}
     <label className="flex items-start gap-2 text-sm"><input type="checkbox" role="switch" className="mt-1 accent-blue-500" checked={automatic} disabled={!desktop || runtime.phase === 'stopping'} onChange={event => running ? void runtime.setAutoReply(event.target.checked) : setAutoReply(event.target.checked)} /><span>{text(everyChat ? 'Enviar as respostas do agente automaticamente para qualquer conversa' : 'Send agent replies automatically to allowed chats')}</span></label>
+    <label className="block text-sm">{text('Naturalidade das respostas automáticas')}<select aria-label={text('Naturalidade das respostas automáticas')} className={`${field} mt-1`} value={level} disabled={!desktop || running} onChange={event => setNatural(event.target.value as Natural)}><option value="standard">{text('Padrão: lê, digita e espera conforme o texto')}</option><option value="max">{text('Máxima: mais lenta e variada, menos respostas por hora')}</option><option value="off">{text('Desligada: envia na hora, em uma mensagem')}</option></select></label>
+    <p className="text-xs text-gray-500">{level === 'off' ? text('Sem naturalidade a resposta sai imediatamente e pode parecer um robô.') : text('Marca como lida, mostra "digitando…" durante a geração, espera de acordo com o tamanho da resposta, divide respostas longas em poucas mensagens e limita as respostas automáticas por hora. Acima do limite a resposta fica como rascunho. O envio manual pelo botão continua imediato. No WhatsApp oficial o "digitando…" só aparece junto da confirmação de leitura.')}</p>
     {running && <p className="text-xs text-gray-500">{text('Interruptor ao vivo: desligar mantém o receptor recebendo, mas as respostas ficam como rascunho até você enviar. Ligar vale para as próximas mensagens.')}</p>}
     <p className="text-xs text-gray-500">{automatic ? text('Automatic sending is selected. Activating the receiver authorizes replies in these chats without asking for each message.') : text('Review mode: the agent prepares drafts. Nothing is sent until you click Send reply.')}</p>
     <p className="text-xs text-gray-500">{text('Messages go to the model configured in the selected agent, including an external provider if selected. Active skills apply to each reply. Each message has its own conversation; computer tools are unavailable.')}</p>
