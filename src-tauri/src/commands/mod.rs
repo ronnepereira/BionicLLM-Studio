@@ -3,6 +3,8 @@ pub mod agent;
 #[cfg(desktop)]
 pub mod studio_browser;
 #[cfg(desktop)]
+pub mod humanize;
+#[cfg(desktop)]
 pub mod studio_terminal;
 #[cfg(desktop)]
 pub mod studio_skills;

@@ -21,7 +21,7 @@ export async function disconnectTelegram(): Promise<void> {
   await backendCall('studio_telegram_disconnect')
 }
 
-export interface TelegramConfig { chats: number[]; agent_id: string; auto_reply: boolean; all_chats?: boolean }
+export interface TelegramConfig { chats: number[]; agent_id: string; auto_reply: boolean; all_chats?: boolean; natural?: 'off' | 'standard' | 'max' }
 export interface TelegramDelivery {
   id: string; bot_id: number; update_id: number; message_id: number; chat_id: number
   text: string; received_at: number
@@ -57,6 +57,9 @@ export async function deleteTelegramDelivery(deliveryId: string): Promise<void> 
   desktopOnly(); await backendCall('studio_telegram_delete_delivery', { deliveryId })
 }
 
+export async function presenceTelegram(sessionId: string, deliveryId: string, kind: 'read' | 'typing'): Promise<void> {
+  desktopOnly(); await backendCall('studio_telegram_presence', { sessionId, deliveryId, kind })
+}
 export async function setTelegramAuto(autoReply: boolean): Promise<void> {
   desktopOnly(); await backendCall('studio_telegram_set_auto', { autoReply })
 }

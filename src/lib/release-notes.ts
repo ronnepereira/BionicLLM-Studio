@@ -131,6 +131,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '4.0.38',
+    headline: 'Natural automatic replies',
+    lines: [
+      { title: 'Typing indicator and human pacing', detail: 'Telegram, WhatsApp and official WhatsApp now mark messages as read, show typing while the AI writes, wait in proportion to the reply, and split long replies into a few messages. Choose Standard, Maximum or Off per connector.' },
+      { title: 'Hourly limit', detail: 'Automatic replies are capped per hour (lower in Maximum). Above the cap the reply stays as a draft for you to review. Manual sending is still instant.' },
+    ],
+  },
+  {
     version: '4.0.37',
     headline: 'AI replies to any chat, with a quick switch',
     lines: [

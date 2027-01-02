@@ -19,6 +19,15 @@ export function sending(command, allowed, receiving) {
   return { text: command.text, linkPreview: null }
 }
 
+/** "Lida" e "digitando…": só para o receptor ativo e conversas permitidas. Leitura em grupo exige o participante, então só vale em conversas individuais. */
+export function presence(command, allowed, receiving) {
+  if (!receiving || !validChat(command.chat_id) || !allowed.has(command.chat_id) || !['read', 'typing'].includes(command.kind)) throw new Error('Presence refused')
+  if (command.kind === 'typing') return { kind: 'typing', jid: command.chat_id }
+  const individual = command.chat_id.endsWith('@s.whatsapp.net')
+  const valid = typeof command.remote_id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(command.remote_id)
+  return { kind: 'read', jid: command.chat_id, key: individual && valid ? { remoteJid: command.chat_id, id: command.remote_id, fromMe: false } : null }
+}
+
 /** Monotonic generations prevent delayed commands from reactivating a stopped receiver. */
 export class ReceiverGate {
   generation = 0
@@ -38,6 +47,10 @@ export class ReceiverGate {
   }
   stop() { this.active = false; this.allowed = new Set(); this.session = '' }
   event(message, type) { return this.active ? textEvent(message, type, this.allowed, this.since) : null }
+  presence(command) {
+    if (command.session_id !== this.session) throw new Error('Stale receiver')
+    return presence(command, this.allowed, this.active)
+  }
   payload(command) {
     if (command.session_id !== this.session) throw new Error('Stale receiver')
     return sending(command, this.allowed, this.active)

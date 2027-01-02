@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## [4.0.38] - 2027-01-01
+
+- Respostas automáticas mais naturais no Telegram, WhatsApp (QR Code) e WhatsApp oficial. Novo seletor "Naturalidade" no painel de cada conector (Padrão, Máxima ou Desligada): a IA marca a mensagem como lida, mostra "digitando…" durante a geração, espera de acordo com o tamanho da resposta (com variação aleatória), divide respostas longas em poucas mensagens (nunca blocos de código) e respeita um limite de respostas automáticas por hora. Acima do limite a resposta fica como rascunho.
+- O envio manual pelo botão continua imediato e em uma única mensagem. No WhatsApp oficial o "digitando…" só existe junto da confirmação de leitura (limite da API da Meta); no WhatsApp por QR Code a leitura vale só em conversas individuais.
+
 ## [4.0.37] - 2026-12-31
 
 - Telegram, WhatsApp e WhatsApp oficial: nova opcao "Responder qualquer conversa, inclusive grupos". Com ela ligada, a lista de chats e ignorada e a IA atende qualquer conversa nova de texto que chegar (no WhatsApp oficial, so numeros individuais: a API da Meta nao tem grupos). O app pede confirmacao antes de ativar e a opcao fica desligada por padrao.

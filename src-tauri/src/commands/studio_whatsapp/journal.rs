@@ -35,6 +35,9 @@ pub struct Config {
     /// Responde qualquer conversa válida (inclusive grupos no WhatsApp Web), sem lista de permissão.
     #[serde(default)]
     pub all_chats: bool,
+    /// Naturalidade das respostas automáticas (atraso, "digitando…", partes, limite por hora).
+    #[serde(default)]
+    pub natural: crate::commands::humanize::Natural,
 }
 impl Config {
     /// A conversa está autorizada: a lista, ou qualquer conversa válida quando `all_chats` está ligado.
@@ -68,6 +71,9 @@ pub struct Delivery {
     pub received_at: i64,
     #[serde(default)]
     pub source_at: Option<i64>,
+    /// ID original da mensagem na API oficial da Meta (necessário para lida e "digitando…"). Vazio no WhatsApp Web.
+    #[serde(default)]
+    pub wamid: Option<String>,
     pub status: String,
     pub reply: Option<String>,
     pub conversation_id: Option<String>,
@@ -192,6 +198,7 @@ impl Journal {
             text: text.into(),
             received_at: now(),
             source_at: Some(date),
+            wamid: event["wamid"].as_str().filter(|w| !w.is_empty() && w.len() <= 512 && w.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-' | b'='))).map(str::to_string),
             status: "received".into(),
             reply: None,
             conversation_id: None,
@@ -238,6 +245,7 @@ mod tests {
                 agent_id: "profile".into(),
                 auto_reply: false,
                 all_chats: false,
+                natural: crate::commands::humanize::Natural::Off,
             },
             ..Journal::default()
         }

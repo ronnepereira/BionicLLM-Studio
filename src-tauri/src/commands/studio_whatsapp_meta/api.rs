@@ -196,6 +196,18 @@ pub async fn send(
     }
     Ok(())
 }
+/// Marca a mensagem recebida como lida e mostra "digitando…" por até 25 s (ou até a resposta chegar).
+/// `read_only` só confirma a leitura, sem o indicador.
+pub async fn typing(credentials: &Credentials, message_id: &str, read_only: bool, cancel: CancellationToken) -> Result<(), String> {
+    if message_id.is_empty() || message_id.len() > 512 || !message_id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-' | b'=')) {
+        return Err("Mensagem inválida para o indicador de digitação.".into());
+    }
+    let mut body = json!({"messaging_product":"whatsapp","status":"read","message_id":message_id});
+    if !read_only {
+        body["typing_indicator"] = json!({"type":"text"});
+    }
+    request(&format!("https://graph.facebook.com/{API_VERSION}/{}/messages", credentials.phone_id), credentials, Some(body), cancel).await.map(|_| ())
+}
 fn text_payload(phone: &str, text: &str) -> Value {
     json!({"messaging_product":"whatsapp","recipient_type":"individual","to":phone,"type":"text","text":{"preview_url":false,"body":text}})
 }

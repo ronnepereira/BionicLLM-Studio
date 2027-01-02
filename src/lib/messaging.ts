@@ -3,7 +3,9 @@ import { appendSkillInstructions, type StudioSkill, type SkillPromptBudget } fro
 export type MessageChannel = 'Telegram' | 'WhatsApp' | 'WhatsApp oficial'
 export type MessageStatus = 'received' | 'processing' | 'draft' | 'sent' | 'failed' | 'interrupted' | 'skipped' | 'uncertain'
 /** `all_chats`: responde qualquer conversa (inclusive grupos), sem lista de permissão. Ausente = só a lista. */
-export interface MessageConfig<Id> { chats: Id[]; agent_id: string; auto_reply: boolean; all_chats?: boolean }
+/** Naturalidade das respostas automáticas: atraso proporcional ao texto, "digitando…", partes e limite por hora. */
+export type Natural = 'off' | 'standard' | 'max'
+export interface MessageConfig<Id> { chats: Id[]; agent_id: string; auto_reply: boolean; all_chats?: boolean; natural?: Natural }
 export interface MessageDelivery<Id> {
   id: string; chat_id: Id; text: string; received_at: number; status: MessageStatus
   reply: string | null; conversation_id: string | null

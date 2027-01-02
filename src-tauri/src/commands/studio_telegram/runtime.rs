@@ -1,4 +1,5 @@
 //! One opt-in receiver. Durable cursor before generation, durable send attempt before HTTP.
+use crate::commands::humanize::{self, Natural};
 use super::{bot_call, check_main, get_me, read_token, OPERATION};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -8,7 +9,7 @@ use tokio_util::sync::CancellationToken;
 
 #[derive(Clone, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct Config { pub chats: Vec<i64>, pub agent_id: String, pub auto_reply: bool, #[serde(default)] pub all_chats: bool }
+pub struct Config { pub chats: Vec<i64>, pub agent_id: String, pub auto_reply: bool, #[serde(default)] pub all_chats: bool, #[serde(default)] pub natural: Natural }
 impl Config {
     /// A conversa está na lista, ou qualquer conversa quando `all_chats` está ligado.
     fn allows(&self, chat: i64) -> bool { self.all_chats || self.chats.contains(&chat) }
@@ -235,7 +236,7 @@ pub async fn studio_telegram_finish(app: tauri::AppHandle, window: tauri::Webvie
         save(&app, &saved)?;
         active.inflight = None;
     }
-    if auto_reply { send(&app, &session_id, &delivery_id).await?; }
+    if auto_reply { send(&app, &session_id, &delivery_id, true).await?; }
     Ok(())
 }
 
@@ -255,30 +256,77 @@ fn prepare_send(saved: &mut Saved, id: &str) -> Result<Value, String> {
     row.status = "uncertain".into();
     Ok(json!({ "chat_id": row.chat_id, "text": reply, "reply_parameters": { "message_id": row.message_id, "allow_sending_without_reply": false }, "link_preview_options": { "is_disabled": true } }))
 }
-async fn send(app: &tauri::AppHandle, session_id: &str, id: &str) -> Result<(), String> {
+/// `auto` = resposta automática: só ela usa a naturalidade (atraso, "digitando…", partes e limite por hora).
+/// O envio manual, clicado pelo usuário, sai na hora e em uma única mensagem.
+async fn send(app: &tauri::AppHandle, session_id: &str, id: &str, auto: bool) -> Result<(), String> {
     let _send = SEND.try_lock().map_err(|_| "Já existe um envio em andamento.".to_string())?;
     let (cancel, _) = session(session_id).await?;
-    let (body, value) = {
+    let (level, reply, incoming, chat) = {
         let _lock = OPERATION.lock().await;
         session(session_id).await?;
-        let value = token().await?;
-        let mut saved = load(app)?;
-        let body = prepare_send(&mut saved, id)?;
-        save(app, &saved)?;
-        (body, value)
+        let saved = load(app)?;
+        let row = saved.history.iter().find(|row| row.id == id).ok_or("Resposta não encontrada.")?;
+        (if auto { saved.config.natural } else { Natural::Off }, row.reply.clone().unwrap_or_default(), row.text.chars().count(), row.chat_id)
     };
-    let result = bot_call(&value, "sendMessage", body.clone(), cancel).await?;
-    if result["message_id"].as_i64().is_none() || result["chat"]["id"] != body["chat_id"] { return Err("O Telegram não confirmou o destino da resposta. Confira o chat; o envio não será repetido.".into()); }
+    // Acima do limite por hora a resposta fica como rascunho para revisão manual.
+    if auto && !humanize::can_send("telegram", level) { return Ok(()); }
+    let value = token().await?;
+    let steps = humanize::plan(level, incoming, &reply, humanize::started_take(id), humanize::unit);
+    let first: std::sync::Arc<std::sync::Mutex<Option<Value>>> = Default::default();
+    let result = humanize::deliver(steps, &cancel,
+        || { let (value, cancel) = (value.clone(), cancel.clone()); async move { let _ = bot_call(&value, "sendChatAction", json!({ "chat_id": chat, "action": "typing" }), cancel).await; } },
+        |index, part| {
+            let (app, value, cancel, first, session_id, id) = (app.clone(), value.clone(), cancel.clone(), first.clone(), session_id.to_string(), id.to_string());
+            async move {
+                let mut body = if index == 0 {
+                    let _lock = OPERATION.lock().await;
+                    session(&session_id).await?;
+                    let mut saved = load(&app)?;
+                    let body = prepare_send(&mut saved, &id)?;
+                    save(&app, &saved)?;
+                    *first.lock().unwrap() = Some(body.clone());
+                    body
+                } else {
+                    let mut body = first.lock().unwrap().clone().ok_or("Envio em partes sem a primeira parte.")?;
+                    if let Some(object) = body.as_object_mut() { object.remove("reply_parameters"); }
+                    body
+                };
+                body["text"] = json!(part);
+                let result = bot_call(&value, "sendMessage", body.clone(), cancel).await?;
+                if result["message_id"].as_i64().is_none() || result["chat"]["id"] != body["chat_id"] { return Err("O Telegram não confirmou o destino da resposta. Confira o chat; o envio não será repetido.".into()); }
+                Ok::<(), String>(())
+            }
+        }).await;
+    result?;
+    if auto { humanize::record_sent("telegram"); }
     let _lock = OPERATION.lock().await;
     let mut saved = load(app)?;
     if let Some(row) = saved.history.iter_mut().find(|row| row.id == id) { row.status = "sent".into(); }
     save(app, &saved)
 }
 
+/// Sinais de presença durante a geração: "read" marca o início do atendimento; "typing" mostra "digitando…".
+/// O Telegram não tem confirmação de leitura; só o indicador de digitação.
+#[tauri::command]
+pub async fn studio_telegram_presence(app: tauri::AppHandle, window: tauri::WebviewWindow, session_id: String, delivery_id: String, kind: String) -> Result<(), String> {
+    check_main(&window)?;
+    if !["read", "typing"].contains(&kind.as_str()) { return Err("Sinal de presença inválido.".into()); }
+    let (cancel, _) = session(&session_id).await?;
+    let (level, chat) = {
+        let saved = load(&app)?;
+        let row = saved.history.iter().find(|row| row.id == delivery_id && row.status == "processing" && row.bot_id == saved.bot_id && saved.config.allows(row.chat_id)).ok_or("Mensagem indisponível para presença.")?;
+        (saved.config.natural, row.chat_id)
+    };
+    if level == Natural::Off { return Ok(()); }
+    if kind == "read" { humanize::started_mark(&delivery_id); return Ok(()); }
+    let value = token().await?;
+    bot_call(&value, "sendChatAction", json!({ "chat_id": chat, "action": "typing" }), cancel).await.map(|_| ())
+}
+
 #[tauri::command]
 pub async fn studio_telegram_send(app: tauri::AppHandle, window: tauri::WebviewWindow, session_id: String, delivery_id: String) -> Result<(), String> {
     check_main(&window)?;
-    send(&app, &session_id, &delivery_id).await
+    send(&app, &session_id, &delivery_id, false).await
 }
 #[tauri::command]
 pub async fn studio_telegram_discard(app: tauri::AppHandle, window: tauri::WebviewWindow, delivery_id: String) -> Result<(), String> {
@@ -309,14 +357,14 @@ pub async fn studio_telegram_delete_delivery(app: tauri::AppHandle, window: taur
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn saved() -> Saved { Saved { bot_id: 42, config: Config { chats: vec![123, -100456], agent_id: "agent-1".into(), auto_reply: false, all_chats: false }, ..Saved::default() } }
+    fn saved() -> Saved { Saved { bot_id: 42, config: Config { chats: vec![123, -100456], agent_id: "agent-1".into(), auto_reply: false, all_chats: false, natural: Natural::Off }, ..Saved::default() } }
     fn update(id: i64, chat: i64, date: i64, bot: bool) -> Value {
         json!({"update_id":id,"message":{"message_id":id+1,"chat":{"id":chat,"type": if chat < 0 { "supergroup" } else { "private" }},"date":date,"from":{"is_bot":bot},"text":"Olá"}})
     }
     #[test]
     fn config_requires_an_explicit_agent_and_closed_chat_list() {
         assert!(saved().config.validate().is_ok());
-        for config in [Config::default(), Config { chats: vec![0], agent_id: "agent".into(), auto_reply: true, all_chats: false }, Config { chats: vec![123], agent_id: "../agent".into(), auto_reply: false, all_chats: false }] {
+        for config in [Config::default(), Config { chats: vec![0], agent_id: "agent".into(), auto_reply: true, all_chats: false, natural: Natural::Off }, Config { chats: vec![123], agent_id: "../agent".into(), auto_reply: false, all_chats: false, natural: Natural::Off }] {
             assert!(config.validate().is_err());
         }
     }
